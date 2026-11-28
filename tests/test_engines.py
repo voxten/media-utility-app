@@ -177,6 +177,16 @@ def test_update_installs_into_staging_and_swaps_it_in(engines_root, settings, ct
     assert sorted(p.name for p in engines_root.iterdir()) == ["yt-dlp"]
 
 
+def test_update_of_one_engine_leaves_the_others(engines_root, settings, ctx, monkeypatch):
+    _update_ready(settings)
+    calls = []
+    monkeypatch.setattr(deps_installer, "_run_pip", lambda *args, **kwargs: calls.append(args))
+
+    assert deps_installer.update_engines(ctx, settings, "gallery-dl")["updated"] == []
+    assert calls == []
+    assert engines.downloaded_version("yt-dlp") is None
+
+
 def test_update_info_without_hashes_is_checked_again_first(engines_root, settings, ctx, monkeypatch):
     settings.update({"engineLatest": {"yt-dlp": {"version": "2099.1.1", "pins": {"yt-dlp-ejs": "0.9.1"}}}})
     monkeypatch.setattr(engines, "_fetch_pypi", _pypi({

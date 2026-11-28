@@ -156,7 +156,8 @@ export const api = {
     openLogs: () => call<void>("system", "open_logs"),
     engines: () => call<EngineInfo[]>("system", "engines"),
     checkEngines: () => call<EngineInfo[]>("system", "check_engines"),
-    updateEngines: () => call<JobId>("system", "update_engines"),
+    /** Updates every engine with a newer version, or only `id`. */
+    updateEngines: (id?: string) => call<JobId>("system", "update_engines", id ?? null),
     resetEngines: () => call<EngineInfo[]>("system", "reset_engines"),
     restart: () => call<void>("system", "restart"),
     clipboardLink: () => call<ClipboardLink | null>("system", "clipboard_link"),

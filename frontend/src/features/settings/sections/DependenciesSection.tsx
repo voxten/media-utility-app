@@ -48,6 +48,7 @@ function DependencyRowItem({ dep, onRefresh }: { dep: Dependency; onRefresh: () 
 
   const tools = dep.usedBy.map((id) => t(`tools.${id}.name`)).join(", ");
   const detailText = dep.detail ? (dep.detail.startsWith("settings.") ? t(dep.detail) : dep.detail) : "";
+  const size = !dep.ok && dep.installable && dep.sizeEstimate ? t("settings.deps.downloadSize", { size: dep.sizeEstimate }) : "";
 
   return (
     <SettingRow
@@ -56,7 +57,7 @@ function DependencyRowItem({ dep, onRefresh }: { dep: Dependency; onRefresh: () 
       title={t(`settings.deps.${dep.id}`, { defaultValue: dep.id })}
       description={
         <>
-          {t("settings.usedBy", { tools })}
+          {[t("settings.usedBy", { tools }), size].filter(Boolean).join(" · ")}
           {detailText && (
             <>
               <br />
@@ -74,12 +75,19 @@ function DependencyRowItem({ dep, onRefresh }: { dep: Dependency; onRefresh: () 
         </Badge>
       ) : (
         <div className={styles.depActions}>
-          <Badge appearance="tint" color={dep.required ? "danger" : "warning"} icon={<Warning16Filled />}>
-            {dep.required ? t("settings.depMissing") : t("settings.depOptional")}
-          </Badge>
+          {(dep.required || !dep.installable) && (
+            <Badge appearance="tint" color={dep.required ? "danger" : "warning"} icon={<Warning16Filled />}>
+              {dep.required ? t("settings.depMissing") : t("settings.depOptional")}
+            </Badge>
+          )}
           {dep.installable && (
-            <Button appearance="primary" size="small" icon={<ArrowDownload16Regular />} onClick={install}>
-              {t("settings.deps.install")} {dep.sizeEstimate ? `(${dep.sizeEstimate})` : ""}
+            <Button
+              appearance={dep.required ? "primary" : "secondary"}
+              size="small"
+              icon={<ArrowDownload16Regular />}
+              onClick={install}
+            >
+              {t("settings.deps.install")}
             </Button>
           )}
         </div>

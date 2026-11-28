@@ -261,10 +261,11 @@ class SystemApi(_Namespace):
     def check_engines(self) -> List[Dict[str, Any]]:
         return engines.check_updates(self._ctx.settings)
 
-    def update_engines(self) -> str:
+    def update_engines(self, engine_id: Optional[str] = None) -> str:
+        """Updates every engine with a newer version, or only ``engine_id``."""
         return self._ctx.jobs.submit(
             "download.engines",
-            lambda ctx: deps_installer.update_engines(ctx, self._ctx.settings),
+            lambda ctx: deps_installer.update_engines(ctx, self._ctx.settings, engine_id),
             title="engines.updateTitle",
             limited=False,
         )

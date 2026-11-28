@@ -352,9 +352,10 @@ export function createMockBackend(emit: Emit) {
         ),
       engines: () => ok(engines),
       check_engines: () => ok(engines),
-      update_engines: () => {
-        engines = engines.map((e) => (e.updateAvailable ? { ...e, updateAvailable: false, restartRequired: true, downloaded: true } : e));
-        return simulateJob("download.engines", "engines.updateTitle", { updated: ["yt-dlp"], engines }, 3000);
+      update_engines: (id: string | null) => {
+        const updated = engines.filter((e) => e.updateAvailable && (id == null || e.id === id)).map((e) => e.id);
+        engines = engines.map((e) => (updated.includes(e.id) ? { ...e, updateAvailable: false, restartRequired: true, downloaded: true } : e));
+        return simulateJob("download.engines", "engines.updateTitle", { updated, engines }, 3000);
       },
       reset_engines: () => {
         engines = engines.map((e) => ({ ...e, restartRequired: e.downloaded !== e.restartRequired, downloaded: false }));

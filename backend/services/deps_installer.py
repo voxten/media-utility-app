@@ -498,10 +498,14 @@ def _verify_engine(engine_id: str, folder: Path) -> None:
         raise RuntimeError(f"{engine_id}: {error.splitlines()[-1] if error else 'verification failed'}")
 
 
-def update_engines(ctx: JobContext, settings: Any) -> Dict[str, Any]:
-    """Installs newer yt-dlp / gallery-dl next to the bundled ones; they take effect after a restart."""
+def update_engines(ctx: JobContext, settings: Any, engine_id: Optional[str] = None) -> Dict[str, Any]:
+    """Installs newer yt-dlp / gallery-dl (only ``engine_id`` when given) next to the bundled ones; they take effect after a restart."""
     def pending_engines() -> List[engines.Engine]:
-        return [engines.get_engine(item["id"]) for item in engines.status(settings) if item["updateAvailable"]]
+        return [
+            engines.get_engine(item["id"])
+            for item in engines.status(settings)
+            if item["updateAvailable"] and engine_id in (None, item["id"])
+        ]
 
     latest: Dict[str, Any] = settings.get("engineLatest") or {}
     pending = pending_engines()

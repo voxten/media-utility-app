@@ -17,7 +17,7 @@ export const useSettingsStyles = makeStyles({
   hint: { color: tokens.colorNeutralForeground3 },
   depDetail: { color: tokens.colorNeutralForeground3, wordBreak: "break-all" },
   depActions: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" },
-  depProgress: { display: "flex", flexDirection: "column", gap: "4px", minWidth: "220px", maxWidth: "320px" },
+  depProgress: { display: "flex", flexDirection: "column", gap: "4px", width: "200px", maxWidth: "100%" },
   depProgressHeader: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" },
   progressStatus: { color: tokens.colorNeutralForeground2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   actionRow: {

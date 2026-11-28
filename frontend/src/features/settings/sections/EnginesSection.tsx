@@ -3,13 +3,11 @@ import { Badge, Button, Skeleton, SkeletonItem, Spinner, Switch } from "@fluentu
 import {
   ArrowClockwise16Regular,
   ArrowDownload16Regular,
-  ArrowDownload24Regular,
   ArrowSync16Regular,
   ArrowSync24Regular,
   ArrowUndo16Regular,
   CheckmarkCircle16Filled,
   CloudArrowDown24Regular,
-  Warning16Filled,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../../components/notify";
@@ -33,21 +31,12 @@ function EngineBadge({ engine }: { engine: EngineInfo }) {
       </Badge>
     );
   }
-  if (engine.updateAvailable) {
-    return (
-      <Badge appearance="tint" color="warning" icon={<Warning16Filled />}>
-        {t("settings.engines.newVersion", { version: engine.latest })}
-      </Badge>
-    );
-  }
-  if (engine.latest) {
-    return (
-      <Badge appearance="tint" color="success" icon={<CheckmarkCircle16Filled />}>
-        {t("settings.engines.upToDate")}
-      </Badge>
-    );
-  }
-  return null;
+  if (engine.updateAvailable || !engine.latest) return null;
+  return (
+    <Badge appearance="tint" color="success" icon={<CheckmarkCircle16Filled />}>
+      {t("settings.engines.upToDate")}
+    </Badge>
+  );
 }
 
 export function EnginesSection() {
@@ -56,7 +45,7 @@ export function EnginesSection() {
   const notify = useNotify();
   const settings = useSettings((s) => s.settings)!;
   const updateSettings = useSettings((s) => s.update);
-  const { engines, jobId, checking, load, check, update, reset } = useEngines();
+  const { engines, jobId, engineId, checking, load, check, update, reset } = useEngines();
   const job = useJob(jobId);
   const running = job?.status === "running";
 
@@ -69,7 +58,9 @@ export function EnginesSection() {
   };
 
   const list = engines ?? [];
-  const canUpdate = !running && list.some((e) => e.updateAvailable);
+  const installingName = job?.params.name;
+  const installingId =
+    typeof installingName === "string" ? installingName : (engineId ?? list.find((e) => e.updateAvailable)?.id);
   const needsRestart = list.some((e) => e.restartRequired);
   const canRestore = !running && list.some((e) => e.downloaded);
 
@@ -92,11 +83,6 @@ export function EnginesSection() {
           >
             {t("settings.engines.check")}
           </Button>
-          {canUpdate && (
-            <Button appearance="primary" size="small" icon={<ArrowDownload16Regular />} onClick={run(update, "engines.failed")}>
-              {t("engines.update")}
-            </Button>
-          )}
           {needsRestart && !running && (
             <Button appearance="primary" size="small" icon={<ArrowClockwise16Regular />} onClick={run(api.system.restart, "engines.failed")}>
               {t("engines.restart")}
@@ -116,16 +102,33 @@ export function EnginesSection() {
               key={engine.id}
               icon={CloudArrowDown24Regular}
               title={engine.id}
-              description={engine.version ? t("settings.version", { version: engine.version }) : undefined}
+              description={
+                [
+                  engine.version ? t("settings.version", { version: engine.version }) : "",
+                  engine.updateAvailable ? t("settings.engines.newVersion", { version: engine.latest }) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || undefined
+              }
             >
-              <EngineBadge engine={engine} />
+              {running && engine.id === installingId ? (
+                <InstallProgress job={job} onCancel={() => api.jobs.cancel(job.id)} />
+              ) : engine.updateAvailable ? (
+                !running && (
+                  <Button
+                    appearance="primary"
+                    size="small"
+                    icon={<ArrowDownload16Regular />}
+                    onClick={run(() => update(engine.id), "engines.failed")}
+                  >
+                    {t("engines.update")}
+                  </Button>
+                )
+              ) : (
+                <EngineBadge engine={engine} />
+              )}
             </SettingRow>
           ))
-        )}
-        {running && (
-          <SettingRow icon={ArrowDownload24Regular} title={t("engines.updateTitle")}>
-            <InstallProgress job={job} onCancel={() => api.jobs.cancel(job.id)} />
-          </SettingRow>
         )}
         <SettingRow icon={ArrowSync24Regular} title={t("settings.engines.autoCheck")}>
           <Switch
