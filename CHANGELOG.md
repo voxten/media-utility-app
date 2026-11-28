@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The app shows this file (and its Polish translation, [CHANGELOG.pl.md](CHANGELOG.pl.md)) under "What's new", so every release goes into both files.
 
+## [0.17.0] - 2026-11-28
+
+### Added
+
+- **Photo downloader** (formerly Instagram downloader) saves photos and post videos from Instagram, TikTok photo posts, Facebook stories and any site gallery-dl knows, such as X, Pinterest, Reddit and Imgur. It sits with **Video downloader** in a new Download category on the sidebar and the Home page.
+- **Video downloader** says when a link holds photos and opens it in **Photo downloader** with one click, instead of failing with "no video". **Photo downloader** does the same for a link that holds only a video.
+- Facebook stories download in both tools: videos in **Video downloader**, photos in **Photo downloader**. Settings → Files has a Facebook cookie file field, used by both. The download queue saves the photos of TikTok photo posts and Facebook stories.
+- A copied or pasted link (tray, global shortcut, browser bookmark, quick start on Home) to a TikTok photo post, a Facebook story or photo, Pinterest or Imgur opens in **Photo downloader**; Facebook and fb.watch videos open in **Video downloader**.
+- Settings → Appearance: a window background choice (Mica, Mica Alt or Solid; Mica now covers the whole window, cards stay solid), an animations switch, and an accent color for buttons, selection, switches and progress bars: indigo, the Windows accent (followed when it changes) or one of eight presets.
+
+### Changed
+
+- The result of a finished run, with "Show in folder" and "Send to", is shown in the bar at the bottom of every tool instead of a card at the top of the page.
+- **Photo downloader** errors name the site instead of Instagram, and say when a link is gone or the site limits requests. A sign-in error points to the cookie file or Cookies from a browser.
+
 ## [0.16.0] - 2026-11-21
 
 ### Added

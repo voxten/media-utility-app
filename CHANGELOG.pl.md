@@ -2,6 +2,21 @@
 
 Polskie tłumaczenie [CHANGELOG.md](CHANGELOG.md), pokazywane w aplikacji przy polskim języku. Każde wydanie trzeba dopisać w obu plikach.
 
+## [0.17.0] - 2026-11-28
+
+### Dodano
+
+- **Pobieranie zdjęć** (wcześniej Pobieranie z Instagrama) zapisuje zdjęcia i filmy z postów z Instagrama, posty ze zdjęciami z TikToka, relacje z Facebooka i wszystko z serwisów, które zna gallery-dl, np. X, Pinterest, Reddit i Imgur. Narzędzie jest razem z **Pobieraniem wideo** w nowej kategorii Pobieranie na pasku bocznym i stronie Start.
+- **Pobieranie wideo** mówi, że pod linkiem są zdjęcia, i jednym kliknięciem otwiera go w **Pobieraniu zdjęć**, zamiast kończyć się błędem „brak filmu”. **Pobieranie zdjęć** robi to samo z linkiem, pod którym jest tylko film.
+- Relacje z Facebooka da się pobrać w obu narzędziach: filmy w **Pobieraniu wideo**, zdjęcia w **Pobieraniu zdjęć**. Ustawienia → Pliki mają pole pliku cookies Facebooka, z którego korzystają oba. Kolejka pobierania zapisuje zdjęcia z postów ze zdjęciami z TikToka i z relacji z Facebooka.
+- Skopiowany albo wklejony link (zasobnik, skrót klawiszowy, zakładka w przeglądarce, szybki start na stronie Start) do posta ze zdjęciami z TikToka, relacji lub zdjęcia z Facebooka, Pinteresta albo Imgura otwiera się w **Pobieraniu zdjęć**, a filmy z Facebooka i fb.watch w **Pobieraniu wideo**.
+- Ustawienia → Wygląd: wybór tła okna (Mica, Mica Alt albo Jednolite; Mica obejmuje teraz całe okno, karty zostają pełne), przełącznik animacji i kolor akcentu dla przycisków, zaznaczenia, przełączników i pasków postępu: indygo, kolor akcentu z Windows (zmienia się razem z nim) albo jeden z ośmiu gotowych.
+
+### Zmieniono
+
+- Wynik zakończonego zadania, z przyciskami „Pokaż w folderze” i „Wyślij do”, pojawia się na pasku na dole każdego narzędzia zamiast karty u góry strony.
+- Błędy **Pobierania zdjęć** mówią o serwisie zamiast o Instagramie i podają, gdy pod linkiem już nic nie ma albo serwis ogranicza zapytania. Błąd logowania wskazuje plik cookies albo Ciasteczka z przeglądarki.
+
 ## [0.16.0] - 2026-11-21
 
 ### Dodano

@@ -6,7 +6,7 @@ Windows desktop toolbox for media, documents and text. It is a native window (py
 |---|---|
 | Video downloader | YouTube, TikTok, X and other sites via yt-dlp: format table, audio only, subtitles, cover art and metadata, playlists with per-entry picks, a batch queue with a quality or audio format for every link, a download archive that skips links saved before, a queue that resumes after a restart, can be reordered and downloads 1–3 links at once with a speed limit, part of a video by time range or chapter, SponsorBlock for YouTube and cookies from a cookie file or straight from a browser |
 | Video & audio converter | MP4, MKV, MOV, WebM and MP3, M4A, OGG, Opus, WAV, FLAC: H.264, H.265 and AV1 encoded on the graphics card (NVENC, Quick Sync, AMF) or the processor, a container-only change without re-encoding, every sound track and subtitles kept, quality presets or a target file size (two-pass), trim on a timeline, scale down, remove or extract the sound, loudness normalization, several files at once |
-| Instagram downloader | Posts, carousels, reels, stories, highlights and whole profiles in full quality, picked from a preview grid (yt-dlp for posts, gallery-dl for stories and profiles) |
+| Photo downloader | Photos and post videos in full quality, picked from a preview grid: Instagram posts, carousels, reels, stories, highlights and whole profiles, TikTok photo posts, Facebook stories and any site gallery-dl knows (X, Pinterest, Reddit, Imgur…); a video link is handed to Video downloader and a photo link back |
 | Audio-video sync | Waveform and frame timeline for fixing out-of-sync audio, short preview clips, export by stream copy or re-encode |
 | Video to GIF | A clip of a video as GIF, WebP or APNG: frame range, frame rate, width, speed, crop, reverse, size estimate |
 | GIF editor | Trim, crop, resize, rotate, speed, reverse and boomerang for GIF, WebP and APNG; colour count, dithering, lossy compression and a size limit (optional gifsicle) |
@@ -35,7 +35,7 @@ Other features:
 - **Download engine updates:** newer yt-dlp and gallery-dl install from Settings, are checked before use and can be rolled back;
 - **Add-ons:** PyTorch, rembg, model weights (BiRefNet, Real-ESRGAN, LaMa, Whisper), FFmpeg and gifsicle install from Settings; model weights, FFmpeg and gifsicle are checked against pinned SHA-256 checksums and Python add-ons install at pinned versions;
 - `Ctrl+K` command palette; `Ctrl+Enter` runs, `Esc` cancels and `Ctrl+O` adds files in every tool;
-- light, dark and system themes, Windows 11 Mica backdrop, Polish and English interface;
+- light, dark and system themes, Windows 11 Mica or Mica Alt under the whole window, an accent color (indigo, the Windows accent or a preset), an animations switch, Polish and English interface;
 - "What's new" in Settings shows [CHANGELOG.md](CHANGELOG.md) / [CHANGELOG.pl.md](CHANGELOG.pl.md).
 
 ## Installing
