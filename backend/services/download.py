@@ -23,6 +23,7 @@ from backend.core import thumbs, whisper_models
 from backend.core.jobs import JobCancelled, JobContext
 from backend.core.paths import app_data_dir, unique_path
 from backend.services import transcribe
+from backend.services.facebook_story import PHOTOS_KEY, FacebookStoryIE
 
 AUTO_FORMAT = "bestvideo+bestaudio/best"
 AUTO_FORMAT_YOUTUBE = AUTO_FORMAT
@@ -73,14 +74,11 @@ class TikTokProfileIE(TikTokUserIE):
                 time.sleep(2.0 * (attempt + 1))
 
 
-TIKTOK_PHOTOS_KEY = "tiktok_photos"
-
-
 class TikTokPostIE(TikTokIE):
     """TikTok post that also accepts ``/photo/`` links and keeps the images of photo posts.
 
     yt-dlp handles only ``/video/`` links and reduces a photo post to its soundtrack. Each entry
-    under ``TIKTOK_PHOTOS_KEY`` lists the mirror URLs of one image.
+    under ``PHOTOS_KEY`` lists the mirror URLs of one image.
     """
 
     _VALID_URL = TikTokIE._VALID_URL.replace(")/video)/", ")/(?:video|photo))/")
@@ -95,7 +93,7 @@ class TikTokPostIE(TikTokIE):
             if isinstance(mirrors, list) and any(url_or_none(u) for u in mirrors)
         ]
         if photos:
-            info[TIKTOK_PHOTOS_KEY] = photos
+            info[PHOTOS_KEY] = photos
         return info
 
 
@@ -127,6 +125,10 @@ def is_instagram(url: str) -> bool:
     return _host_is(url, "instagram.com")
 
 
+def is_facebook(url: str) -> bool:
+    return _host_is(url, "facebook.com", "fb.com", "fb.watch")
+
+
 def sanitize_x_url(url: str) -> str:
     """Strip trailing ``/video/N`` markers from X/Twitter URLs (they cause 404s)."""
     url = url.strip()
@@ -142,6 +144,8 @@ def cookie_file_for(url: str, cookies: Dict[str, Optional[str]]) -> Optional[str
         path = cookies.get("x")
     elif is_instagram(url):
         path = cookies.get("instagram")
+    elif is_facebook(url):
+        path = cookies.get("facebook")
     else:
         return None
     return path if path and Path(path).is_file() else None
@@ -153,6 +157,8 @@ COOKIE_BROWSERS = ("firefox", "chrome", "edge", "brave", "opera", "vivaldi")
 # yt-dlp cannot read a running Chromium browser's cookie database, nor decrypt app-bound cookies.
 BROWSER_COOKIE_HINTS = ("cookie database", "decrypt", "DPAPI", "cookies from browser")
 SPONSOR_CATEGORIES = ["sponsor", "selfpromo", "interaction"]
+# Fragments of yt-dlp errors for links without a video (photo posts, galleries, sites it does not know).
+NO_VIDEO_HINTS = ("no video", "unsupported url", "no media")
 
 
 def browser_cookies(cookies: Dict[str, Optional[str]]) -> Optional[str]:
@@ -203,7 +209,7 @@ def _base_opts(url: str, cookies: Dict[str, Optional[str]]) -> Dict[str, Any]:
 
 
 def _extract(ydl: yt_dlp.YoutubeDL, url: str, **kwargs: Any) -> Optional[Dict[str, Any]]:
-    for ie_class in (TikTokProfileIE, TikTokPostIE):
+    for ie_class in (TikTokProfileIE, TikTokPostIE, FacebookStoryIE):
         if ie_class.suitable(url):
             ie = ie_class()
             ydl.add_info_extractor(ie)
@@ -293,6 +299,29 @@ def _fetch_thumbnail(url: Optional[str], size: Tuple[int, int] = (480, 270)) -> 
     return None
 
 
+def _photos_instead(url: str, message: str) -> bool:
+    """The check found no video and the photo downloader can read the link instead."""
+    from backend.services import instagram
+
+    return not message.startswith("download.error.") and any(h in message.lower() for h in NO_VIDEO_HINTS) and instagram.handles(url)
+
+
+def _photos_redirect(url: str) -> Dict[str, Any]:
+    """Probe result for a link that holds photos: the page offers the photo downloader instead of formats."""
+    return {
+        "url": url,
+        "title": "",
+        "uploader": "",
+        "duration": None,
+        "viewCount": None,
+        "thumbnail": None,
+        "isPlaylist": False,
+        "entries": [],
+        "formats": {"video": [], "audio": [], "muxed": []},
+        "redirect": "instagram",
+    }
+
+
 def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[str, Any]:
     url = sanitize_x_url(url)
     ctx.progress(None, "download.status.probing")
@@ -301,9 +330,14 @@ def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[
     try:
         info = _extract_listing(url, opts)
     except yt_dlp.utils.DownloadError as exc:
-        raise RuntimeError(explain_error(url, opts, exc)) from exc
+        message = explain_error(url, opts, exc)
+        if _photos_instead(url, message):
+            return _photos_redirect(url)
+        raise RuntimeError(message) from exc
     if not info:
         raise RuntimeError("download.error.noMedia")
+    if info.get(PHOTOS_KEY):
+        return _photos_redirect(url)
 
     ctx.check_cancelled()
     ctx.progress(90, "download.status.thumbnail")
@@ -364,7 +398,6 @@ def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[
         "viewCount": info.get("view_count"),
         "thumbnail": _fetch_thumbnail(info.get("thumbnail")),
         "isPlaylist": False,
-        "photoCount": len(info.get(TIKTOK_PHOTOS_KEY) or []),
         "chapters": [
             {"title": c.get("title") or "", "start": float(c.get("start_time") or 0), "end": float(c.get("end_time") or 0)}
             for c in info.get("chapters") or []
@@ -722,8 +755,8 @@ class UniqueYoutubeDL(yt_dlp.YoutubeDL):
 
 
 def _download_photos(ydl: yt_dlp.YoutubeDL, info: Dict[str, Any], hook: "_ProgressHook") -> Dict[str, Any]:
-    """Save every image of a TikTok photo post as ``<name> 1.jpg``, ``<name> 2.jpg``…"""
-    photos = info[TIKTOK_PHOTOS_KEY]
+    """Save every image of a photo post (TikTok, Facebook story) as ``<name> 1.jpg``, ``<name> 2.jpg``…"""
+    photos = info[PHOTOS_KEY]
     base = Path(ydl.prepare_filename({**info, "ext": "jpg"}))
     headers = {"Referer": info.get("webpage_url") or ""}
     paths: List[Path] = []
@@ -784,7 +817,7 @@ def _run_ydl(
     photos: bool = False,
     skip_archived: bool = False,
 ) -> Dict[str, Any]:
-    """Download ``url``; with ``photos``, a TikTok photo post saves its images instead of its soundtrack.
+    """Download ``url``; with ``photos``, a photo post saves its images (a TikTok one instead of its soundtrack).
 
     With ``skip_archived``, a link already in the download archive is not downloaded and the result
     is ``{"skipped": True, "title": …}``; otherwise the archive is only written to.
@@ -800,7 +833,7 @@ def _run_ydl(
             info = _extract(ydl, url, download=False, process=False)
             if skip_archived and ydl.in_download_archive(info):
                 return {"skipped": True, "title": info.get("title") or ""}
-            if photos and TikTokPostIE.suitable(url) and info.get(TIKTOK_PHOTOS_KEY):
+            if photos and info.get(PHOTOS_KEY):
                 return _download_photos(ydl, info, hook)
             info = ydl.process_ie_result(info, download=True)
             path = info.get("filepath") or ydl.prepare_filename(info)

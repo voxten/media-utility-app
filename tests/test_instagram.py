@@ -87,12 +87,69 @@ def test_parse_url(url, kind, parts):
         "https://www.instagram.com/explore/",
         "https://www.instagram.com/stories/highlights/",
         "https://www.instagram.com/accounts/login/",
-        "https://www.youtube.com/watch?v=x",
     ],
 )
-def test_parse_url_rejects_other_links(url):
+def test_parse_url_rejects_other_instagram_links(url):
     with pytest.raises(RuntimeError, match="instagram.error.notSupported"):
         instagram.parse_url(url)
+
+
+@pytest.mark.parametrize(
+    ("url", "kind"),
+    [
+        ("https://www.tiktok.com/@user/photo/7300000000000000000", "tiktok"),
+        ("https://www.facebook.com/stories/100012345678/UzpfSVNDOjE/", "fbstory"),
+        ("https://www.pinterest.com/pin/123456789/", "gallery"),
+        ("https://imgur.com/a/abcde", "gallery"),
+        ("https://www.youtube.com/watch?v=x", "video"),
+    ],
+)
+def test_parse_url_other_sites(url, kind):
+    assert instagram.parse_url(url)[0] == kind
+
+
+def test_parse_url_rejects_unknown_sites():
+    with pytest.raises(RuntimeError, match="instagram.error.siteNotSupported"):
+        instagram.parse_url("https://example.com/some/page")
+
+
+def test_handles_photo_sites_but_not_video_only_sites():
+    assert instagram.handles("https://www.pinterest.com/pin/123456789/")
+    assert instagram.handles("https://www.instagram.com/p/ABC123/")
+    assert not instagram.handles("https://www.youtube.com/watch?v=x")
+
+
+def test_photo_slides_keep_mirrors_and_referer():
+    [slide] = instagram._photo_slides([["not a url", "https://a.example/1.jpg", "https://b.example/1.jpg"]], "https://www.tiktok.com/")
+    assert slide["url"] == "https://a.example/1.jpg"
+    assert slide["mirrors"] == ["https://a.example/1.jpg", "https://b.example/1.jpg"]
+    assert slide["headers"] == {"Referer": "https://www.tiktok.com/"}
+
+
+class _FakeExtractor:
+    category = "pinterest"
+    root = "https://www.pinterest.com"
+
+    class session:  # noqa: N801 - stands in for a requests session
+        headers = {"User-Agent": "UA"}
+
+
+def test_gallery_slide_kinds():
+    ex = _FakeExtractor()
+    image = instagram._gallery_slide("https://i.example/a.jpg", {"extension": "jpg", "width": 800}, ex)
+    video = instagram._gallery_slide("https://v.example/a.mp4", {"extension": "mp4"}, ex)
+    ytdl = instagram._gallery_slide("ytdl:https://v.example/watch", {}, ex)
+    assert (image["kind"], image["thumbnail"], image["width"]) == ("image", "https://i.example/a.jpg", 800)
+    assert image["headers"] == {"Referer": "https://www.pinterest.com/", "User-Agent": "UA"}
+    assert (video["kind"], video["thumbnail"]) == ("video", None)
+    assert (ytdl["kind"], ytdl["url"], ytdl["ytdl"]) == ("video", "https://v.example/watch", True)
+    assert instagram._gallery_slide("text:hello", {}, ex) is None
+
+
+def test_gallery_user_reads_nested_author():
+    assert instagram._gallery_user({"author": {"name": "Ann"}}) == "Ann"
+    assert instagram._gallery_user({"username": "bob"}) == "bob"
+    assert instagram._gallery_user({}) == ""
 
 
 def test_item_marks_carousels():
@@ -107,13 +164,21 @@ def test_stories_and_profiles_need_cookies():
 
 
 def test_login_errors_map_to_cookie_hint():
-    err = instagram._wrap_errors(JobContext(), RuntimeError("ERROR: [Instagram] X: This content isn't available to everyone"))
+    err = instagram._wrap_errors(
+        JobContext(), "https://www.instagram.com/p/A/", RuntimeError("ERROR: [Instagram] X: This content isn't available to everyone")
+    )
     assert str(err) == "instagram.error.loginRequired"
+    other = instagram._wrap_errors(JobContext(), "https://x.com/u/status/1", RuntimeError("requires logged-in cookies"))
+    assert str(other) == "instagram.error.siteLoginRequired"
 
 
 def test_rate_limit_is_reported():
-    err = instagram._wrap_errors(JobContext(), RuntimeError("x: Unable to download JSON metadata: HTTP Error 429: Too Many Requests"))
+    err = instagram._wrap_errors(
+        JobContext(), "https://www.instagram.com/p/A/", RuntimeError("x: Unable to download JSON metadata: HTTP Error 429: Too Many Requests")
+    )
     assert str(err) == "instagram.error.rateLimited"
+    other = instagram._wrap_errors(JobContext(), "https://imgur.com/a/x", RuntimeError("HTTP Error 429: Too Many Requests"))
+    assert str(other) == "instagram.error.siteRateLimited"
 
 
 def test_instagram_cookie_file_is_used(tmp_path):

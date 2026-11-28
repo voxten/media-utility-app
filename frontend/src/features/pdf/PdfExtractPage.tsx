@@ -3,7 +3,6 @@ import { DocumentExtract24Regular } from "../../app/customIcons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../components/notify";
 import { ToolPage } from "../../components/Page";
-import { ResultCard } from "../../components/ResultCard";
 import { api } from "../../lib/bridge";
 import { fileName, formatBytes, joinPath } from "../../lib/format";
 import { useJobRunner } from "../../lib/useJobRunner";
@@ -64,14 +63,12 @@ export default function PdfExtractPage() {
           </Button>
         }
         result={
-          extract.result && (
-            <ResultCard
-              title={t("pdf.toast.extractSuccess")}
-              detail={`${formatBytes(extract.result.bytes)} · ${t("pdf.extract.chars", { count: extract.result.charCount })}`}
-              path={extract.result.outPath}
-              sourceToolId="pdf_extract"
-            />
-          )
+          extract.result && {
+            title: t("pdf.toast.extractSuccess"),
+            detail: `${formatBytes(extract.result.bytes)} · ${t("pdf.extract.chars", { count: extract.result.charCount })}`,
+            path: extract.result.outPath,
+            sourceToolId: "pdf_extract",
+          }
         }
       />
     </ToolPage>

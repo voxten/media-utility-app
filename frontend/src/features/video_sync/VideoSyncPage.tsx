@@ -15,7 +15,6 @@ import { useNotify } from "../../components/notify";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
 import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { SliderField } from "../../components/SliderField";
 import { api } from "../../lib/bridge";
@@ -317,13 +316,14 @@ export default function VideoSyncPage() {
             />
           </Field>
         </div>
-
-        {runner.result && (
-          <ResultCard title={t("video_sync.export.success")} path={runner.result.outputPath} sourceToolId="video_sync" />
-        )}
       </Panel>
 
-      <ActionBar job={runner.job} idleText={video ? t("common.idle.ready") : t("common.idle.pickFile")} onCancel={runner.cancel}>
+      <ActionBar
+        job={runner.job}
+        idleText={video ? t("common.idle.ready") : t("common.idle.pickFile")}
+        result={runner.result && { title: t("video_sync.export.success"), path: runner.result.outputPath, sourceToolId: "video_sync" }}
+        onCancel={runner.cancel}
+      >
         <Button appearance="primary" icon={<Save16Regular />} disabled={!canExport} onClick={startExport}>
           {t("video_sync.export.action")}
         </Button>

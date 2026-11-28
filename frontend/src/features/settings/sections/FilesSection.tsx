@@ -9,7 +9,7 @@ import { dialogFilter } from "../../../lib/fileTypes";
 import { useSettings } from "../../../stores/settings";
 import { useSettingsStyles } from "./styles";
 
-const COOKIE_SITES = ["youtube", "x", "instagram"] as const;
+const COOKIE_SITES = ["youtube", "x", "instagram", "facebook"] as const;
 const BROWSERS = ["", "firefox", "chrome", "edge", "brave", "opera", "vivaldi"] as const;
 
 export function FilesSection() {

@@ -8,8 +8,6 @@ import {
   ArrowMinimize24Filled,
   ArrowMinimize24Regular,
   bundleIcon,
-  Camera24Filled,
-  Camera24Regular,
   ClosedCaption24Filled,
   ClosedCaption24Regular,
   Crop24Filled,
@@ -32,6 +30,8 @@ import {
   ImageArrowForward24Regular,
   ImageEdit24Filled,
   ImageEdit24Regular,
+  ImageMultiple24Filled,
+  ImageMultiple24Regular,
   PersonVoice24Filled,
   PersonVoice24Regular,
   ScanText24Filled,
@@ -53,7 +53,7 @@ import {
 } from "./customIcons";
 import type { MediaKind } from "../lib/fileTypes";
 
-export type CategoryId = "video" | "gif" | "image" | "text" | "pdf" | "system" | "generators";
+export type CategoryId = "download" | "video" | "gif" | "image" | "text" | "pdf" | "system" | "generators";
 
 export interface ToolDefinition {
   id: string;
@@ -67,9 +67,10 @@ export interface ToolDefinition {
   needsFfmpeg?: boolean;
 }
 
-export const CATEGORIES: CategoryId[] = ["video", "gif", "image", "text", "pdf", "system", "generators"];
+export const CATEGORIES: CategoryId[] = ["download", "video", "gif", "image", "text", "pdf", "system", "generators"];
 
 export const CATEGORY_ACCENTS: Record<CategoryId, string> = {
+  download: "#4d9a1f",
   video: "#e0475b",
   gif: "#8b5cf6",
   image: "#3b82f6",
@@ -81,6 +82,7 @@ export const CATEGORY_ACCENTS: Record<CategoryId, string> = {
 
 /** Shown next to the category name on the Home page. */
 export const CATEGORY_ICONS: Record<CategoryId, FluentIcon> = {
+  download: ArrowDownload24Regular,
   video: Video24Regular,
   gif: Gif24Regular,
   image: Image24Regular,
@@ -94,8 +96,8 @@ export const SETTINGS_ACCENT = "#5b6b7f";
 
 export const TOOLS: ToolDefinition[] = [
   { id: "media_convert", category: "video", icon: bundleIcon(VideoSwitch24Filled, VideoSwitch24Regular), accent: CATEGORY_ACCENTS.video, accepts: { video: true, audio: true }, needsFfmpeg: true },
-  { id: "download", category: "video", icon: bundleIcon(ArrowDownload24Filled, ArrowDownload24Regular), accent: CATEGORY_ACCENTS.video, needsFfmpeg: true },
-  { id: "instagram", category: "video", icon: bundleIcon(Camera24Filled, Camera24Regular), accent: CATEGORY_ACCENTS.video },
+  { id: "download", category: "download", icon: bundleIcon(ArrowDownload24Filled, ArrowDownload24Regular), accent: CATEGORY_ACCENTS.download, needsFfmpeg: true },
+  { id: "instagram", category: "download", icon: bundleIcon(ImageMultiple24Filled, ImageMultiple24Regular), accent: CATEGORY_ACCENTS.download },
   { id: "video_sync", category: "video", icon: bundleIcon(Timeline24Filled, Timeline24Regular), accent: CATEGORY_ACCENTS.video, accepts: { video: true }, needsFfmpeg: true },
   { id: "video_to_gif", category: "gif", icon: bundleIcon(FilmstripImage24Filled, FilmstripImage24Regular), accent: CATEGORY_ACCENTS.gif, accepts: { video: true }, needsFfmpeg: true },
   { id: "gif_editor", category: "gif", icon: bundleIcon(Gif24Filled, Gif24Regular), accent: CATEGORY_ACCENTS.gif, accepts: { gif: true } },

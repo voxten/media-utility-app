@@ -24,7 +24,6 @@ import { useNotify } from "../../components/notify";
 import { Columns } from "../../components/Columns";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { SliderField } from "../../components/SliderField";
 import { TrimTimeline } from "../../components/timeline/TrimTimeline";
 import { TrimFields } from "../../components/timeline/TrimFields";
@@ -347,14 +346,6 @@ export default function GifEditorPage() {
           )}
         </Panel>
 
-        {single && (
-          <ResultCard
-            title={t("gif_editor.done")}
-            detail={`${single.width} × ${single.height} px · ${formatBytes(single.originalSize)} → ${formatBytes(single.size)}`}
-            path={single.dest}
-            sourceToolId="gif_editor"
-          />
-        )}
         {result && !single && result.results.length > 0 && (
           <AfterGallery
             title={t("transfer.processedTitle")}
@@ -381,7 +372,19 @@ export default function GifEditorPage() {
         )}
       </Columns>
 
-      <ActionBar job={job.job} idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")} onCancel={job.cancel}>
+      <ActionBar
+        job={job.job}
+        idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")}
+        result={
+          single && {
+            title: t("gif_editor.done"),
+            detail: `${single.width} × ${single.height} px · ${formatBytes(single.originalSize)} → ${formatBytes(single.size)}`,
+            path: single.dest,
+            sourceToolId: "gif_editor",
+          }
+        }
+        onCancel={job.cancel}
+      >
         <Button icon={<Eye16Regular />} disabled={!info || previewing || job.running || cropping} onClick={runPreview}>
           {previewing ? t("common.loading") : t("gif.preview")}
         </Button>

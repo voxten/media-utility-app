@@ -18,7 +18,7 @@ def test_settings_defaults_persist_and_deep_merge(tmp_path):
     s.update({"theme": "dark", "cookies": {"youtube": "C:/c.txt"}})
     reloaded = Settings(path)
     assert reloaded.get("theme") == "dark"
-    assert reloaded.get("cookies") == {"youtube": "C:/c.txt", "x": "", "instagram": ""}
+    assert reloaded.get("cookies") == {"youtube": "C:/c.txt", "x": "", "instagram": "", "facebook": ""}
 
 
 

@@ -5,7 +5,6 @@ import { DocumentSplit24Regular } from "../../app/customIcons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../components/notify";
 import { ToolPage } from "../../components/Page";
-import { ResultCard } from "../../components/ResultCard";
 import { api } from "../../lib/bridge";
 import { useJobRunner } from "../../lib/useJobRunner";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
@@ -149,15 +148,13 @@ export default function PdfSplitPage() {
         }
         pageMarks={{ marks, onToggle: togglePage, toolbar }}
         result={
-          split.result && (
-            <ResultCard
-              title={t("pdf.toast.splitSuccess", { count: split.result.count })}
-              path={split.result.outDir}
-              folder
-              files={split.result.files}
-              sourceToolId="pdf_split"
-            />
-          )
+          split.result && {
+            title: t("pdf.toast.splitSuccess", { count: split.result.count }),
+            path: split.result.outDir,
+            folder: true,
+            files: split.result.files,
+            sourceToolId: "pdf_split",
+          }
         }
       >
         <Field label={t("pdf.split.mode")}>

@@ -13,7 +13,7 @@ export interface Settings {
   backdrop: Backdrop;
   animations: boolean;
   outputDir: string;
-  cookies: { youtube: string; x: string; instagram: string };
+  cookies: { youtube: string; x: string; instagram: string; facebook: string };
   cookiesFromBrowser: "" | "firefox" | "chrome" | "edge" | "brave" | "opera" | "vivaldi";
   maxConcurrency: number;
   desktopNotifications: boolean;
@@ -598,9 +598,13 @@ export interface InstagramItem {
 
 export interface InstagramListing {
   url: string;
-  kind: "post" | "stories" | "profile";
+  kind: "post" | "stories" | "profile" | "gallery" | "video";
   uploader: string;
+  /** "@user" on Instagram and TikTok, the plain name elsewhere; "" when the site gave none. */
+  title?: string;
   items: InstagramItem[];
+  /** Set when the link holds a video only: the tool that downloads it. */
+  redirect?: "download";
 }
 
 export interface InstagramResult {

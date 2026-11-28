@@ -21,6 +21,7 @@
     "runningJobs_other": "{{count}} tasks running"
   },
   "categories": {
+    "download": "Download",
     "video": "Video",
     "gif": "GIF",
     "image": "Images",
@@ -35,8 +36,8 @@
       "description": "Download video and audio from YouTube, X and more."
     },
     "instagram": {
-      "name": "Instagram downloader",
-      "description": "Save photos and videos from Instagram posts, carousels, stories and whole profiles."
+      "name": "Photo downloader",
+      "description": "Save photos and videos from posts, carousels, stories and profiles: Instagram, TikTok, Facebook, X and more."
     },
     "video_sync": {
       "name": "Audio-video sync",
@@ -123,7 +124,7 @@
     "greeting": "Welcome to Media Studio",
     "subtitle": "Pick a tool to get started. Tasks run in the background, so you can switch between tools freely.",
     "recentTools": "Recently used",
-    "quickStartPlaceholder": "Paste a video link or drop files",
+    "quickStartPlaceholder": "Paste a link to a video or photos, or drop files",
     "quickStartOpen": "Open",
     "quickStartBrowse": "Choose files",
     "recentJobs": "Recent tasks",
@@ -155,9 +156,10 @@
     "cookieSites": {
       "youtube": "YouTube",
       "x": "X (Twitter)",
-      "instagram": "Instagram"
+      "instagram": "Instagram",
+      "facebook": "Facebook"
     },
-    "cookiesHint": "Leave empty to use a file from %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt).",
+    "cookiesHint": "Leave empty to use a file from %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt).",
     "dependencies": "Dependencies",
     "deps": {
       "ffmpeg": "FFmpeg",
@@ -837,8 +839,6 @@
     "noFormats": "No formats in this category.",
     "playlistBadge_one": "Playlist / Folder ({{count}} video)",
     "playlistBadge_other": "Playlist / Folder ({{count}} videos)",
-    "photos_one": "{{count}} photo",
-    "photos_other": "{{count}} photos",
     "downloadPlaylist_one": "Download playlist ({{count}} video)",
     "downloadPlaylist_other": "Download playlist ({{count}} videos)",
     "retryFailed_one": "Retry failed ({{count}})",
@@ -878,12 +878,8 @@
       "done": "Download finished",
       "error": "Download failed",
       "probeError": "Could not read the link",
-      "batchDone_one": "Queue finished: {{ok}} downloaded, {{count}} failed",
-      "batchDone_other": "Queue finished: {{ok}} downloaded, {{count}} failed",
       "addedToBatch_one": "Added {{count}} link to queue",
-      "addedToBatch_other": "Added {{count}} links to queue",
-      "batchDoneSkipped_one": "Queue finished: {{ok}} downloaded, {{count}} failed, {{skipped}} skipped",
-      "batchDoneSkipped_other": "Queue finished: {{ok}} downloaded, {{count}} failed, {{skipped}} skipped"
+      "addedToBatch_other": "Added {{count}} links to queue"
     },
     "batchFormat": {
       "mode": "Download",
@@ -918,7 +914,9 @@
       "start": "From",
       "end": "To"
     },
-    "skip": "Skip"
+    "skip": "Skip",
+    "photosTitle": "This link holds photos",
+    "openInPhotos": "Open in Photo downloader"
   },
   "upscale": {
     "status": {
@@ -1339,9 +1337,9 @@
     "openOutputFolder": "Show output folder"
   },
   "instagram": {
-    "urlPlaceholder": "https://www.instagram.com/…",
-    "emptyTitle": "Paste a link to a post, story or profile",
-    "emptyBody": "Photos, videos and every slide of a carousel are saved in full quality. Stories and whole profiles need an Instagram cookie file.",
+    "urlPlaceholder": "https://…",
+    "emptyTitle": "Paste a link to a post, photo, story or profile",
+    "emptyBody": "Photos, post videos and whole carousels are saved in full quality: Instagram, TikTok, Facebook, X, Pinterest, Reddit and more. Stories, profiles and some posts need a cookies file.",
     "selectAll": "Select all",
     "selectNone": "Select none",
     "stop": "Stop",
@@ -1352,7 +1350,7 @@
     "downloadCount_other": "Download {{count}} files",
     "saved": "Saved files",
     "idle": {
-      "empty": "Paste a link to an Instagram post, story or profile",
+      "empty": "Paste a link to a post, story or profile",
       "ready": "Choose what to download"
     },
     "status": {
@@ -1371,7 +1369,12 @@
       "storyExpired": "This story is no longer available. Stories disappear after 24 hours.",
       "noPosts": "This profile has no posts, or it is private and you do not follow it.",
       "rateLimited": "Instagram is limiting requests from this account. Wait a few minutes and try again.",
-      "itemsGone": "The chosen posts are no longer on Instagram. Check the link again."
+      "itemsGone": "The selected items are no longer at this link. Check the link again.",
+      "siteNotSupported": "This link cannot be read. Paste a link to a post, photo, gallery or profile.",
+      "siteLoginRequired": "The site did not share this without signing in. Add the site's cookie file in Settings → Cookie files, or choose a browser under Cookies from a browser, and try again.",
+      "siteRateLimited": "The site is limiting requests. Wait a few minutes and try again.",
+      "notFound": "Nothing was found at this link: the post or account may have been removed.",
+      "isVideo": "This link holds a video. Download it in the Video downloader."
     },
     "toast": {
       "probeError": "Could not read the post",
@@ -1382,11 +1385,13 @@
       "failed_other": "{{count}} items could not be saved; see the job log."
     },
     "carouselN": "Carousel {{n}}",
-    "storiesOf": "Stories of @{{user}}",
+    "storiesOf": "Stories: {{user}}",
     "log": {
       "itemFailed": "{{name}}: {{error}}",
-      "itemGone": "{{name}}: no longer on Instagram"
-    }
+      "itemGone": "{{name}}: no longer at this link"
+    },
+    "isVideoTitle": "This link holds a video",
+    "openInVideo": "Open in Video downloader"
   },
   "video_sync": {
     "dropTitle": "Drop a video file here or click to browse",

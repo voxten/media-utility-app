@@ -25,7 +25,7 @@ from backend.core.engines import CHECK_FLAG, activate_engines, run_check_main
 from backend.core.paths import app_data_dir, clean_cache, migrate_to_local, resource_path
 from backend.core.settings import Settings
 
-DEV_URL = "http://localhost:5173"
+DEV_URL = "http://localhost:5175"
 BACKGROUND = {"dark": "#1f1f1f", "light": "#fafafa"}
 
 

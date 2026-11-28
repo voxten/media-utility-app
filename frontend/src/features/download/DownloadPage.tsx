@@ -18,6 +18,7 @@ import {
 } from "@fluentui/react-components";
 import {
   Add16Regular,
+  ArrowRight16Regular,
   ArrowClockwise16Regular,
   Dismiss16Regular,
   Play16Regular,
@@ -29,7 +30,7 @@ import {
   Video24Regular,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { ActionBar } from "../../components/ActionBar";
+import { ActionBar, type ActionBarResult } from "../../components/ActionBar";
 import { confirm } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
 import { LogPanel } from "../../components/LogPanel";
@@ -51,10 +52,10 @@ import { probedForm, useDownloadForm } from "./store";
 import type { BatchItem, ProbeResult } from "./types";
 import type { PendingQueue } from "../../lib/types";
 import { errorMessage } from "../../lib/errors";
-import { ResultCard } from "../../components/ResultCard";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { queueOrder, runningItems } from "../../components/jobCard/targets";
 import { retryFailedLinks } from "../../stores/jobs";
+import { openLink } from "../../lib/clipboardLink";
 
 const TEMPLATE_TOKENS = ["{title}", "{id}", "{ext}"];
 
@@ -201,6 +202,16 @@ export default function DownloadPage() {
       .catch((err) => notify.error(errorMessage(t, err)));
   };
 
+  const barResult: ActionBarResult | null | undefined =
+    form.tab === "batch"
+      ? batch.result && { title: t("download.status.batchDone"), path: batch.result.outdir, folder: true, sourceToolId: "download" }
+      : download.result && {
+          title: t("download.toast.done"),
+          detail: [download.result.title, download.result.size ? formatBytes(download.result.size) : ""].filter(Boolean).join(" · "),
+          path: download.result.path,
+          sourceToolId: "download",
+        };
+
   const queueJobId = batch.job?.status === "running" ? batch.job.id : null;
 
   const reorderQueue = (next: number[]) => {
@@ -318,7 +329,7 @@ export default function DownloadPage() {
   const canDownload =
     form.tab === "batch"
       ? urls.length > 0 && !!outdir
-      : !running && !!outdir && !!form.probe && (form.probe.isPlaylist ? selectedUrls.length > 0 : !!form.formatId);
+      : !running && !!outdir && !!form.probe && !form.probe.redirect && (form.probe.isPlaylist ? selectedUrls.length > 0 : !!form.formatId);
   const showBatchFormat = form.tab === "batch" || !!form.probe?.isPlaylist;
 
   const canClear =
@@ -433,15 +444,23 @@ export default function DownloadPage() {
               </div>
             </Panel>
 
-            {download.result && (
-              <ResultCard
-                title={t("download.toast.done")}
-                detail={[download.result.title, download.result.size ? formatBytes(download.result.size) : ""].filter(Boolean).join(" · ")}
-                path={download.result.path}
-                sourceToolId="download"
-              />
-            )}
-            {form.probe ? (
+            {form.probe?.redirect ? (
+              <MessageBar intent="info" layout="multiline">
+                <MessageBarBody>
+                  <MessageBarTitle>{t("download.photosTitle")}</MessageBarTitle>
+                </MessageBarBody>
+                <MessageBarActions>
+                  <Button
+                    size="small"
+                    appearance="primary"
+                    icon={<ArrowRight16Regular />}
+                    onClick={() => form.probe && openLink({ url: form.probe.url, target: "instagram" })}
+                  >
+                    {t("download.openInPhotos")}
+                  </Button>
+                </MessageBarActions>
+              </MessageBar>
+            ) : form.probe ? (
               <ProbeResultPanel probe={form.probe} />
             ) : (
               !probe.running && (
@@ -455,18 +474,6 @@ export default function DownloadPage() {
           </>
         ) : (
           <>
-            {batch.result && !batch.running && (
-              <ResultCard
-                title={
-                  batch.result.skipped
-                    ? t("download.toast.batchDoneSkipped", { ok: batch.result.succeeded, count: batch.result.failed, skipped: batch.result.skipped })
-                    : t("download.toast.batchDone", { ok: batch.result.succeeded, count: batch.result.failed })
-                }
-                path={batch.result.outdir}
-                folder
-                sourceToolId="download"
-              />
-            )}
             <BatchQueue
               queue={queue}
               running={batch.running}
@@ -484,14 +491,17 @@ export default function DownloadPage() {
       <ActionBar
         job={activeJob?.status === "running" || activeJob?.status === "error" ? activeJob : undefined}
         detail={detail}
+        result={barResult}
         idleText={
           form.tab === "batch"
             ? urls.length
               ? t("download.idle.batch", { count: urls.length })
               : t("download.idle.batchEmpty")
-            : form.probe
-              ? t("download.idle.ready")
-              : t("download.idle.empty")
+            : form.probe?.redirect
+              ? ""
+              : form.probe
+                ? t("download.idle.ready")
+                : t("download.idle.empty")
         }
         onCancel={() => (batch.running ? batch.cancel() : download.running ? download.cancel() : probe.cancel())}
       >

@@ -7,7 +7,6 @@ import { FileList } from "../../components/FileList";
 import { useNotify } from "../../components/notify";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { api } from "../../lib/bridge";
 import { ALL_IMAGE_EXTENSIONS, dialogFilter, formatList, formatOptions } from "../../lib/fileTypes";
@@ -138,15 +137,13 @@ export default function PdfConvertPage() {
           pageRange={{ value: pageRange, onChange: setPageRange }}
           result={
             toImages.result &&
-            toImages.result.files?.length > 0 && (
-              <ResultCard
-                title={t("pdf.toast.toImagesSuccess", { count: toImages.result.count })}
-                path={toImages.result.outDir}
-                folder
-                files={toImages.result.files}
-                sourceToolId="pdf_convert"
-              />
-            )
+            toImages.result.files?.length > 0 && {
+              title: t("pdf.toast.toImagesSuccess", { count: toImages.result.count }),
+              path: toImages.result.outDir,
+              folder: true,
+              files: toImages.result.files,
+              sourceToolId: "pdf_convert",
+            }
           }
         >
           <div className={styles.settingsRow}>
@@ -189,20 +186,19 @@ export default function PdfConvertPage() {
                 onNameChange={(next) => form.set({ pdfName: next })}
                 defaultName={t("pdf.convert.defaultPdfName")}
               />
-
-              {fromImages.result && (
-                <ResultCard
-                  title={t("pdf.toast.fromImagesSuccess", { count: fromImages.result.pageCount })}
-                  path={fromImages.result.outPath}
-                  sourceToolId="pdf_convert"
-                />
-              )}
             </Panel>
           )}
 
           <ActionBar
             job={fromImages.job}
             idleText={imageFiles.length ? t("common.idle.filesReady", { count: imageFiles.length }) : t("converter.idle.pickFiles")}
+            result={
+              fromImages.result && {
+                title: t("pdf.toast.fromImagesSuccess", { count: fromImages.result.pageCount }),
+                path: fromImages.result.outPath,
+                sourceToolId: "pdf_convert",
+              }
+            }
             onCancel={fromImages.cancel}
           >
             <Button appearance="primary" icon={<DocumentPdf24Regular />} disabled={!canFromImages} onClick={startFromImages}>

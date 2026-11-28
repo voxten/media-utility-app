@@ -9,7 +9,6 @@ import { useNotify } from "../../components/notify";
 import { Columns } from "../../components/Columns";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { api } from "../../lib/bridge";
 import { allFilesFilter, AUDIO_EXTENSIONS, dialogFilter, formatList, formatName, VIDEO_EXTENSIONS } from "../../lib/fileTypes";
@@ -195,17 +194,7 @@ export default function TranscribePage() {
         </Panel>
 
         {result && (
-          <>
-            <ResultCard
-              title={t("transcribe.done")}
-              detail={t("transcribe.doneDetail", {
-                language: languages.find((l) => l.value === result.language)?.label ?? result.language,
-                elapsed: formatDuration(result.elapsed),
-              })}
-              path={result.outPath}
-              sourceToolId="transcribe"
-            />
-            <Panel
+          <Panel
               title={t("transcribe.transcript")}
               actions={
                 <Button appearance="subtle" icon={<Copy16Regular />} onClick={() => copyText(result)}>
@@ -225,12 +214,26 @@ export default function TranscribePage() {
                   ))}
                 </div>
               )}
-            </Panel>
-          </>
+          </Panel>
         )}
       </Columns>
 
-      <ActionBar job={job.job} idleText={media ? t("common.idle.ready") : t("common.idle.pickFile")} onCancel={job.cancel}>
+      <ActionBar
+        job={job.job}
+        idleText={media ? t("common.idle.ready") : t("common.idle.pickFile")}
+        result={
+          result && {
+            title: t("transcribe.done"),
+            detail: t("transcribe.doneDetail", {
+              language: languages.find((l) => l.value === result.language)?.label ?? result.language,
+              elapsed: formatDuration(result.elapsed),
+            }),
+            path: result.outPath,
+            sourceToolId: "transcribe",
+          }
+        }
+        onCancel={job.cancel}
+      >
         <Button
           appearance="primary"
           icon={<ClosedCaption24Regular />}

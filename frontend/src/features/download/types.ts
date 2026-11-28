@@ -31,7 +31,8 @@ export interface ProbeResult {
   viewCount: number | null;
   thumbnail: string | null;
   isPlaylist?: boolean;
-  photoCount?: number;
+  /** Set when the link holds photos rather than a video: the tool that downloads them. */
+  redirect?: "instagram";
   chapters?: Array<{ title: string; start: number; end: number }>;
   entries?: PlaylistEntry[];
   formats: Record<Mode, Format[]>;

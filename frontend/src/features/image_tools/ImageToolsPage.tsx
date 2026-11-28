@@ -22,7 +22,6 @@ import type { CropRect } from "../../components/InteractiveCropOverlay";
 import { useNotify } from "../../components/notify";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { api } from "../../lib/bridge";
 import { dialogFilter, formatList, formatName, IMAGE_EXTENSIONS, imageFormatLabel, type ImageOutputFormat } from "../../lib/fileTypes";
@@ -422,15 +421,6 @@ export default function ImageToolsPage() {
         </div>
       </Panel>
 
-      {saved && (
-        <ResultCard
-          title={t("imageTools.toast.saveSuccess")}
-          detail={`${saved.width} × ${saved.height} px · ${formatBytes(saved.bytes)}`}
-          path={saved.outPath}
-          sourceToolId="image_tools"
-        />
-      )}
-
       {result && result.results.length > 0 && (
         <AfterGallery
           title={t("transfer.processedTitle")}
@@ -447,7 +437,19 @@ export default function ImageToolsPage() {
         />
       )}
 
-      <ActionBar job={job.job} idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")} onCancel={job.cancel}>
+      <ActionBar
+        job={job.job}
+        idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")}
+        result={
+          saved && {
+            title: t("imageTools.toast.saveSuccess"),
+            detail: `${saved.width} × ${saved.height} px · ${formatBytes(saved.bytes)}`,
+            path: saved.outPath,
+            sourceToolId: "image_tools",
+          }
+        }
+        onCancel={job.cancel}
+      >
         <Button icon={<Copy16Regular />} disabled={!transformed} onClick={copyToClipboard}>
           {t("imageTools.copyClipboard")}
         </Button>

@@ -1,12 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, Input, makeStyles, mergeClasses, Spinner, tokens, Tooltip } from "@fluentui/react-components";
+import {
+  Button,
+  Checkbox,
+  Input,
+  makeStyles,
+  mergeClasses,
+  MessageBar,
+  MessageBarActions,
+  MessageBarBody,
+  MessageBarTitle,
+  Spinner,
+  tokens,
+  Tooltip,
+} from "@fluentui/react-components";
 import {
   ArrowDownload16Filled,
-  Camera24Regular,
+  ArrowRight16Regular,
   ClipboardPaste16Regular,
   Dismiss16Regular,
   Image24Regular,
   ImageMultiple16Filled,
+  ImageMultiple24Regular,
   Link24Regular,
   Search16Regular,
   Stop16Regular,
@@ -20,7 +34,6 @@ import { useNotify } from "../../components/notify";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
 import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { ResultCard } from "../../components/ResultCard";
 import { api } from "../../lib/bridge";
 import { formatBytes, formatDuration } from "../../lib/format";
 import type { InstagramItem, InstagramListing, InstagramResult } from "../../lib/types";
@@ -28,6 +41,7 @@ import { useJobRunner } from "../../lib/useJobRunner";
 import { useInstagramForm } from "./store";
 import { errorMessage } from "../../lib/errors";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
+import { openLink } from "../../lib/clipboardLink";
 
 // Above this many saved files the result shows the folder instead of a thumbnail per file.
 const GALLERY_LIMIT = 40;
@@ -144,7 +158,7 @@ export default function InstagramPage() {
   // A profile streams its posts page by page while it is being checked.
   const items: InstagramItem[] = post?.items ?? (probe.running ? ((probe.job?.partials ?? []) as InstagramItem[]) : []);
   const fileCount = post ? post.items.reduce((sum, it) => sum + (selected.includes(it.index) ? it.count : 0), 0) : 0;
-  const title = post?.uploader ? `@${post.uploader}` : "Instagram";
+  const title = post ? post.title || new URL(post.url).hostname.replace(/^www\./, "") : "";
 
   const startDownload = () => {
     if (!post || selected.length === 0) return;
@@ -213,9 +227,20 @@ export default function InstagramPage() {
         </div>
       </Panel>
 
-      {items.length > 0 ? (
+      {post?.redirect ? (
+        <MessageBar intent="info" layout="multiline">
+          <MessageBarBody>
+            <MessageBarTitle>{t("instagram.isVideoTitle")}</MessageBarTitle>
+          </MessageBarBody>
+          <MessageBarActions>
+            <Button size="small" appearance="primary" icon={<ArrowRight16Regular />} onClick={() => openLink({ url: post.url, target: "download" })}>
+              {t("instagram.openInVideo")}
+            </Button>
+          </MessageBarActions>
+        </MessageBar>
+      ) : items.length > 0 ? (
         <Panel
-          title={post?.kind === "stories" ? t("instagram.storiesOf", { user: post.uploader }) : title}
+          title={post?.kind === "stories" ? t("instagram.storiesOf", { user: title }) : title}
           actions={
             post && (
               <Button
@@ -268,7 +293,7 @@ export default function InstagramPage() {
       ) : (
         !probe.running && (
           <Panel>
-            <EmptyState icon={Camera24Regular} title={t("instagram.emptyTitle")}>
+            <EmptyState icon={ImageMultiple24Regular} title={t("instagram.emptyTitle")}>
               {t("instagram.emptyBody")}
             </EmptyState>
           </Panel>
@@ -278,16 +303,6 @@ export default function InstagramPage() {
       <Panel title={t("download.output")}>
         <OutputFolderField value={form.outdir} onChange={(dir) => form.set({ outdir: dir })} />
       </Panel>
-
-      {form.result && form.result.files.length > GALLERY_LIMIT && (
-        <ResultCard
-          title={t("instagram.toast.done", { count: form.result.files.length })}
-          path={form.result.outdir}
-          folder
-          sourceToolId="instagram"
-          detail={resultDetail}
-        />
-      )}
 
       {savedItems.length > 0 && form.result && form.result.files.length <= GALLERY_LIMIT && (
         <AfterGallery
@@ -301,7 +316,17 @@ export default function InstagramPage() {
 
       <ActionBar
         job={activeJob?.status === "running" || activeJob?.status === "error" ? activeJob : undefined}
-        idleText={post ? t("instagram.idle.ready") : t("instagram.idle.empty")}
+        idleText={post?.redirect ? "" : post ? t("instagram.idle.ready") : t("instagram.idle.empty")}
+        result={
+          form.result &&
+          form.result.files.length > GALLERY_LIMIT && {
+            title: t("instagram.toast.done", { count: form.result.files.length }),
+            path: form.result.outdir,
+            folder: true,
+            sourceToolId: "instagram",
+            detail: resultDetail,
+          }
+        }
         onCancel={() => (download.running ? download.cancel() : probe.cancel())}
       >
         {probe.running && items.length > 0 && (

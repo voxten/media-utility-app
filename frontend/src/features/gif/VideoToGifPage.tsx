@@ -10,7 +10,6 @@ import { useNotify } from "../../components/notify";
 import { Columns } from "../../components/Columns";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { SliderField } from "../../components/SliderField";
 import { TrimTimeline } from "../../components/timeline/TrimTimeline";
@@ -269,18 +268,21 @@ export default function VideoToGifPage() {
             outputSeconds={clipSeconds}
           />
         </Panel>
-
-        {result && (
-          <ResultCard
-            title={t("video_to_gif.done")}
-            detail={`${result.width} × ${result.height} px · ${t("video_to_gif.frameCount", { count: result.frames })} · ${formatBytes(result.size)}`}
-            path={result.outPath}
-            sourceToolId="video_to_gif"
-          />
-        )}
       </Columns>
 
-      <ActionBar job={job.job} idleText={video ? t("common.idle.ready") : t("common.idle.pickFile")} onCancel={job.cancel}>
+      <ActionBar
+        job={job.job}
+        idleText={video ? t("common.idle.ready") : t("common.idle.pickFile")}
+        result={
+          result && {
+            title: t("video_to_gif.done"),
+            detail: `${result.width} × ${result.height} px · ${t("video_to_gif.frameCount", { count: result.frames })} · ${formatBytes(result.size)}`,
+            path: result.outPath,
+            sourceToolId: "video_to_gif",
+          }
+        }
+        onCancel={job.cancel}
+      >
         <Button icon={<Eye16Regular />} disabled={previewing || job.running || cropping} onClick={runPreview}>
           {previewing ? t("common.loading") : t("gif.preview")}
         </Button>

@@ -34,7 +34,7 @@ export default defineConfig({
   base: "./",
   plugins: [react(), contentSecurityPolicy()],
   server: {
-    port: 5173,
+    port: 5175,
     strictPort: true,
     // The in-app "What's new" dialog bundles the changelogs from the repository root.
     fs: { allow: [".", "../CHANGELOG.md", "../CHANGELOG.pl.md"] },

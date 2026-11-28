@@ -11,7 +11,6 @@ import { useNotify } from "../../components/notify";
 import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { Select, type SelectOption } from "../../components/Select";
 import { TrimTimeline } from "../../components/timeline/TrimTimeline";
 import { TrimFields } from "../../components/timeline/TrimFields";
@@ -272,20 +271,25 @@ export default function MediaConvertPage() {
           </Panel>
         )}
 
-        {result && result.converted > 0 && (
-          <ResultCard
-            title={t("media_convert.done", { count: result.converted })}
-            path={result.outPath ?? result.outputDir}
-            folder={!result.outPath}
-            files={result.files}
-            sourceToolId="media_convert"
-            detail={`${formatBytes(result.inBytes)} → ${formatBytes(result.outBytes)}`}
-          />
-        )}
         {runner.job && runner.job.logs.length > 0 && <LogPanel logs={runner.job.logs} />}
       </Columns>
 
-      <ActionBar job={runner.job} idleText={idleText} onCancel={runner.cancel}>
+      <ActionBar
+        job={runner.job}
+        idleText={idleText}
+        result={
+          result &&
+          result.converted > 0 && {
+            title: t("media_convert.done", { count: result.converted }),
+            path: result.outPath ?? result.outputDir,
+            folder: !result.outPath,
+            files: result.files,
+            sourceToolId: "media_convert",
+            detail: `${formatBytes(result.inBytes)} → ${formatBytes(result.outBytes)}`,
+          }
+        }
+        onCancel={runner.cancel}
+      >
         <Button appearance="primary" icon={<Play16Filled />} disabled={!canStart} onClick={start}>
           {t("media_convert.start")}
         </Button>

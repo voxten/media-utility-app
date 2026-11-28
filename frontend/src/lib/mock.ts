@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS: Settings = {
   backdrop: "none",
   animations: true,
   outputDir: "C:\\Users\\demo\\Downloads",
-  cookies: { youtube: "", x: "", instagram: "" },
+  cookies: { youtube: "", x: "", instagram: "", facebook: "" },
   cookiesFromBrowser: "",
   maxConcurrency: 4,
   desktopNotifications: true,
@@ -506,7 +506,7 @@ export function createMockBackend(emit: Emit) {
           duration: 754,
           viewCount: 128_400,
           thumbnail: fakePhoto(1),
-          photoCount: url.includes("/photo/") ? 4 : 0,
+          ...(url.includes("/photo/") ? { redirect: "instagram" } : {}),
           chapters: [
             { title: "Intro", start: 0, end: 62 },
             { title: "Setup", start: 62, end: 410 },
@@ -627,6 +627,7 @@ export function createMockBackend(emit: Emit) {
           url,
           kind: profile ? "profile" : url.includes("/stories/") ? "stories" : "post",
           uploader: "demo.account",
+          title: "@demo.account",
           items: Array.from({ length: profile ? 18 : 4 }, (_, index) => ({
             index,
             key: `demo.account_DemoPost${index + 1}`,

@@ -23,7 +23,6 @@ import { useNotify } from "../../components/notify";
 import { Columns } from "../../components/Columns";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { SliderField } from "../../components/SliderField";
 import { api } from "../../lib/bridge";
@@ -309,15 +308,6 @@ export default function CompressorPage() {
               }
             />
           )}
-
-          {result?.outPath && (
-            <ResultCard
-              title={t("compressor.toast.success")}
-              detail={result.results[0]?.noGain ? t("compressor.noGain") : undefined}
-              path={result.outPath}
-              sourceToolId="compressor"
-            />
-          )}
         </Panel>
 
         {result && !result.outPath && result.results.length > 0 && (
@@ -350,7 +340,19 @@ export default function CompressorPage() {
         )}
       </Columns>
 
-      <ActionBar job={job.job} idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")} onCancel={job.cancel}>
+      <ActionBar
+        job={job.job}
+        idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")}
+        result={
+          !!result?.outPath && {
+            title: t("compressor.toast.success"),
+            detail: result.results[0]?.noGain ? t("compressor.noGain") : undefined,
+            path: result.outPath,
+            sourceToolId: "compressor",
+          }
+        }
+        onCancel={job.cancel}
+      >
         <Button appearance="primary" icon={<ArrowMinimize24Regular />} disabled={!canStart} onClick={start}>
           {files.length > 1 ? t("compressor.compressAll", { count: files.length }) : t("compressor.compressAction")}
         </Button>

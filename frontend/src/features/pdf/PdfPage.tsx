@@ -60,7 +60,6 @@ import { usePdfMergeForm, type MergePage, type PdfPageItem } from "./store";
 import { errorMessage } from "../../lib/errors";
 import { useOutputDir } from "../../components/OutputFolderField";
 import { PdfOutputFields, pdfName } from "./PdfOutputFields";
-import { ResultCard } from "../../components/ResultCard";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 
 interface InspectResult {
@@ -456,13 +455,6 @@ export default function PdfPage() {
             onNameChange={setOutputName}
             defaultName={t("pdf.defaultName")}
           />
-          {merge.result && (
-            <ResultCard
-              title={t("pdf.toast.merged", { count: merge.result.pageCount })}
-              path={merge.result.outPath}
-              sourceToolId="pdf"
-            />
-          )}
         </Panel>
       )}
 
@@ -471,6 +463,7 @@ export default function PdfPage() {
       <ActionBar
         job={merge.job ?? inspect.job}
         idleText={pages.length ? t("pdf.idle.ready", { count: pages.length }) : t("pdf.idle.empty")}
+        result={merge.result && { title: t("pdf.toast.merged", { count: merge.result.pageCount }), path: merge.result.outPath, sourceToolId: "pdf" }}
         onCancel={merge.running ? merge.cancel : inspect.cancel}
       >
         <Button appearance="primary" icon={<Merge16Filled />} disabled={!canMerge} onClick={startMerge}>

@@ -13,6 +13,14 @@ from backend.core import clipboard
         ("https://x.com/user/status/1", "download"),
         ("https://twitter.com/user/status/1", "download"),
         ("https://www.instagram.com/p/xyz/", "instagram"),
+        ("https://www.tiktok.com/@user/photo/7300000000000000000", "instagram"),
+        ("https://www.tiktok.com/@user/video/7300000000000000000", "download"),
+        ("https://www.facebook.com/stories/100012345678/UzpfSVNDOjE/", "instagram"),
+        ("https://www.facebook.com/photo/?fbid=123", "instagram"),
+        ("https://www.facebook.com/someone/photos/a.1/2/", "instagram"),
+        ("https://www.facebook.com/watch/?v=123", "download"),
+        ("https://fb.watch/abc/", "download"),
+        ("https://www.pinterest.com/pin/123/", "instagram"),
     ],
 )
 def test_supported_links(text, target):

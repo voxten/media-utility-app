@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useDownloadForm } from "../features/download/store";
 import { useInstagramForm } from "../features/instagram/store";
 import { useSettings } from "../stores/settings";
-import { appendToQueue, isNewLink, linkFromText, openClipboardLink } from "./clipboardLink";
+import { appendToQueue, isNewLink, linkFromText, linkTarget, openClipboardLink } from "./clipboardLink";
 import type { Settings } from "./types";
 
 const youtube = { url: "https://youtu.be/abc", target: "download" as const };
@@ -84,8 +84,33 @@ describe("linkFromText", () => {
     expect(linkFromText("watch https://vimeo.com/123.")).toEqual({ url: "https://vimeo.com/123", target: "download" });
   });
 
-  it("sends Instagram links to the Instagram tool", () => {
+  it("sends Instagram links to the photo downloader", () => {
     expect(linkFromText("https://www.instagram.com/p/xyz/")).toEqual({ url: "https://www.instagram.com/p/xyz/", target: "instagram" });
+  });
+
+  it("keeps photo links out of a video queue", () => {
+    expect(linkFromText("https://youtu.be/a https://www.tiktok.com/@u/photo/1 https://youtu.be/b")).toEqual({
+      url: "https://youtu.be/a",
+      target: "download",
+      urls: ["https://youtu.be/a", "https://youtu.be/b"],
+    });
+  });
+});
+
+describe("linkTarget", () => {
+  it.each([
+    ["https://www.tiktok.com/@user/photo/123", "instagram"],
+    ["https://www.tiktok.com/@user/video/123", "download"],
+    ["https://www.facebook.com/stories/1/abc/", "instagram"],
+    ["https://www.facebook.com/photo/?fbid=1", "instagram"],
+    ["https://www.facebook.com/someone/photos/a.1/2/", "instagram"],
+    ["https://www.facebook.com/watch/?v=1", "download"],
+    ["https://pin.it/abc", "instagram"],
+    ["https://imgur.com/a/abc", "instagram"],
+    ["https://vimeo.com/1", "download"],
+    ["not a url", "download"],
+  ])("%s → %s", (url, target) => {
+    expect(linkTarget(url)).toBe(target);
   });
 
   it("queues several video links without repeats", () => {

@@ -3,7 +3,6 @@ import { DocumentCompress24Regular } from "../../app/customIcons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../components/notify";
 import { ToolPage } from "../../components/Page";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { api } from "../../lib/bridge";
 import { fileName, formatBytes, joinPath } from "../../lib/format";
@@ -80,22 +79,18 @@ export default function PdfCompressPage() {
           </Button>
         }
         result={
-          compress.result && (
-            <ResultCard
-              title={t("pdf.toast.compressSuccess")}
-              detail={
-                compress.result.noGain
-                  ? t("pdf.compress.noGain", { size: formatBytes(compress.result.inBytes) })
-                  : t("pdf.compress.result", {
-                      before: formatBytes(compress.result.inBytes),
-                      after: formatBytes(compress.result.outBytes),
-                      percent: compress.result.savedPercent,
-                    })
-              }
-              path={compress.result.outPath}
-              sourceToolId="pdf_compress"
-            />
-          )
+          compress.result && {
+            title: t("pdf.toast.compressSuccess"),
+            detail: compress.result.noGain
+              ? t("pdf.compress.noGain", { size: formatBytes(compress.result.inBytes) })
+              : t("pdf.compress.result", {
+                  before: formatBytes(compress.result.inBytes),
+                  after: formatBytes(compress.result.outBytes),
+                  percent: compress.result.savedPercent,
+                }),
+            path: compress.result.outPath,
+            sourceToolId: "pdf_compress",
+          }
         }
       >
         <Field label={t("pdf.compress.preset")} className={styles.field}>

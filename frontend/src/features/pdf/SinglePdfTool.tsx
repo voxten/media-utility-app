@@ -1,11 +1,11 @@
-// Layout shared by PDF tools that work on one document: drop zone, selected file with options, result,
-// page previews and the action bar.
+// Layout shared by PDF tools that work on one document: drop zone, selected file with options,
+// page previews and the action bar with the result.
 
 import { useMemo, type ReactNode } from "react";
 import { Button, Caption1, makeStyles, tokens } from "@fluentui/react-components";
 import { ArrowRight16Regular, Delete16Regular, DocumentPdf24Regular, ErrorCircle24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { ActionBar } from "../../components/ActionBar";
+import { ActionBar, type ActionBarResult } from "../../components/ActionBar";
 import { Columns } from "../../components/Columns";
 import { DropZone } from "../../components/DropZone";
 import { EmptyState } from "../../components/EmptyState";
@@ -39,8 +39,8 @@ interface SinglePdfToolProps {
   /** Folder picked in the tool ("" = the default output folder). */
   outputDir: string;
   onOutputDirChange: (dir: string) => void;
-  /** Result of the last run; while shown it carries "Send to" for the output instead of the input. */
-  result?: ReactNode;
+  /** Result of the last run, shown in the action bar; while shown it carries "Send to" for the output instead of the input. */
+  result?: ActionBarResult | null | false;
   /** Tool options shown under the selected file. */
   children?: ReactNode;
   /** Page range text ("1-3, 5") that the page grid shows and edits by clicking pages. */
@@ -128,7 +128,6 @@ export function SinglePdfTool({
       </Caption1>
       {children}
       <OutputFolderField value={outputDir} onChange={onOutputDirChange} />
-      {result}
     </Panel>
   );
 
@@ -157,7 +156,7 @@ export function SinglePdfTool({
       )}
       {preview.dialog}
 
-      <ActionBar job={job} idleText={file ? t("common.idle.ready") : t("pdf.idle.empty")} onCancel={onCancel}>
+      <ActionBar job={job} idleText={file ? t("common.idle.ready") : t("pdf.idle.empty")} result={result} onCancel={onCancel}>
         {action}
       </ActionBar>
     </>

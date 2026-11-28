@@ -13,8 +13,13 @@ MAX_SCAN_CHARS = 10_000
 
 URL_PATTERN = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 TARGETS = {
-    "download": ("youtube.com", "youtu.be", "tiktok.com", "x.com", "twitter.com"),
-    "instagram": ("instagram.com",),
+    "download": ("youtube.com", "youtu.be", "tiktok.com", "x.com", "twitter.com", "facebook.com", "fb.watch"),
+    "instagram": ("instagram.com", "pinterest.com", "pin.it", "imgur.com"),
+}
+# Paths of photo posts on sites whose other links are videos: they open in the photo downloader.
+PHOTO_PATHS = {
+    "tiktok.com": re.compile(r"/@[^/]+/photo/"),
+    "facebook.com": re.compile(r"/(?:stories/|photo(?:\.php|/|s/|$)|[^/]+/photos/)"),
 }
 
 
@@ -52,18 +57,25 @@ def read_text() -> str:
         user32.CloseClipboard()
 
 
-def _target(host: str) -> Optional[str]:
+def _on(host: str, domain: str) -> bool:
+    return host == domain or host.endswith(f".{domain}")
+
+
+def _target(host: str, path: str) -> Optional[str]:
     host = host.lower()
+    if any(_on(host, domain) and pattern.match(path) for domain, pattern in PHOTO_PATHS.items()):
+        return "instagram"
     for target, domains in TARGETS.items():
-        if any(host == d or host.endswith(f".{d}") for d in domains):
+        if any(_on(host, d) for d in domains):
             return target
     return None
 
 
 def link_target(url: str) -> Optional[str]:
-    """The tool a link from one of the TARGETS sites opens in, or None for any other site."""
+    """The tool a link from one of the TARGETS sites opens in ("instagram" is the photo downloader), or None for any other site."""
     try:
-        return _target(urlparse(url).hostname or "")
+        parsed = urlparse(url)
+        return _target(parsed.hostname or "", parsed.path or "/")
     except ValueError:
         return None
 
@@ -89,7 +101,7 @@ def find_links(text: str) -> List[Dict[str, str]]:
 
 
 def find_link(text: str) -> Optional[Dict[str, Any]]:
-    """The copied link as ``{"url", "target"}``; target is "download" or "instagram".
+    """The copied link as ``{"url", "target"}``; target is "download" or "instagram" (the photo downloader).
 
     Two or more video links go to the download queue together: the first of them, target
     "download", plus all of them in ``urls``. Otherwise the first supported link.

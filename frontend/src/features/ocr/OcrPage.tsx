@@ -21,7 +21,6 @@ import { useNotify } from "../../components/notify";
 import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
 import { ToolPage } from "../../components/Page";
 import { Panel } from "../../components/Panel";
-import { ResultCard } from "../../components/ResultCard";
 import { Select } from "../../components/Select";
 import { api } from "../../lib/bridge";
 import { errorMessage } from "../../lib/errors";
@@ -259,14 +258,6 @@ export default function OcrPage() {
           />
         </Panel>
 
-        {pdfResult?.outPath && (
-          <ResultCard
-            title={t("ocr.pdfDone")}
-            detail={t("ocr.pdfDetail", { recognized: pdfResult.recognized, total: pdfResult.pageCount })}
-            path={pdfResult.outPath}
-            sourceToolId="ocr"
-          />
-        )}
         {pdfResult && form.searchablePdf && !pdfResult.outPath && pdfResult.recognized === 0 && (
           <MessageBar intent="info">
             <MessageBarBody>{t("ocr.pdfHadText")}</MessageBarBody>
@@ -303,7 +294,19 @@ export default function OcrPage() {
         )}
       </Columns>
 
-      <ActionBar job={job.job} idleText={t("common.idle.ready")} onCancel={job.cancel}>
+      <ActionBar
+        job={job.job}
+        idleText={t("common.idle.ready")}
+        result={
+          !!pdfResult?.outPath && {
+            title: t("ocr.pdfDone"),
+            detail: t("ocr.pdfDetail", { recognized: pdfResult.recognized, total: pdfResult.pageCount }),
+            path: pdfResult.outPath,
+            sourceToolId: "ocr",
+          }
+        }
+        onCancel={job.cancel}
+      >
         <Button appearance="primary" icon={<ScanText24Regular />} disabled={!canStart} onClick={start}>
           {t("ocr.start")}
         </Button>

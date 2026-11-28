@@ -41,9 +41,14 @@ function remember(link: ClipboardLink) {
   useSettings.getState().update({ clipboardLastLink: key }).catch(() => undefined);
 }
 
-/** Opens the link in its download tool: several video links go to the queue, a single one is checked right away unless `probe` is false. */
+/** Opens the link in its download tool and remembers it, so the clipboard watcher does not offer it again. */
 export function openClipboardLink(link: ClipboardLink) {
   remember(link);
+  openLink(link);
+}
+
+/** Several video links go to the queue; a single link is checked right away in its tool unless `probe` is false. */
+export function openLink(link: ClipboardLink) {
   if (isQueue(link)) {
     const form = useDownloadForm.getState();
     form.set({ tab: "batch", batchText: appendToQueue(form.batchText, link.urls) });
@@ -58,7 +63,27 @@ export function openClipboardLink(link: ClipboardLink) {
 }
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/gi;
-const isInstagram = (url: string) => /^https?:\/\/([a-z0-9-]+\.)*instagram\.com(\/|$)/i.test(url);
+const PHOTO_SITES = ["instagram.com", "pinterest.com", "pin.it", "imgur.com", "flickr.com", "deviantart.com", "artstation.com"];
+// Paths of photo posts on sites whose other links are videos.
+const PHOTO_PATHS: Record<string, RegExp> = {
+  "tiktok.com": /^\/@[^/]+\/photo\//,
+  "facebook.com": /^\/(?:stories\/|photo(?:\.php|\/|s\/|$)|[^/]+\/photos\/)/,
+};
+
+const onSite = (host: string, site: string) => host === site || host.endsWith(`.${site}`);
+
+/** The download tool for a link: "instagram" (the photo downloader) for photo sites and photo posts, else "download". */
+export function linkTarget(url: string): ClipboardLink["target"] {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return "download";
+  }
+  const host = parsed.hostname.toLowerCase();
+  const photoPost = Object.entries(PHOTO_PATHS).some(([site, path]) => onSite(host, site) && path.test(parsed.pathname));
+  return photoPost || PHOTO_SITES.some((site) => onSite(host, site)) ? "instagram" : "download";
+}
 
 /**
  * A link typed or pasted by the user (Home quick start). Unlike the clipboard watcher, any site is accepted,
@@ -67,10 +92,10 @@ const isInstagram = (url: string) => /^https?:\/\/([a-z0-9-]+\.)*instagram\.com(
 export function linkFromText(text: string): ClipboardLink | null {
   const urls = [...new Set((text.match(URL_PATTERN) ?? []).map((url) => url.replace(/[.,;:!?)\]}]+$/, "")))];
   if (!urls.length) return null;
-  const videos = urls.filter((url) => !isInstagram(url));
+  const videos = urls.filter((url) => linkTarget(url) === "download");
   if (videos.length > 1) return { url: videos[0], target: "download", urls: videos };
   const url = videos[0] ?? urls[0];
-  return { url, target: isInstagram(url) ? "instagram" : "download" };
+  return { url, target: linkTarget(url) };
 }
 
 /** A link worth offering: not the one offered last time and not already in its tool. */

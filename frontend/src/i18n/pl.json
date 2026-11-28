@@ -23,6 +23,7 @@
     "runningJobs_other": "{{count}} zadania w toku"
   },
   "categories": {
+    "download": "Pobieranie",
     "video": "Wideo",
     "gif": "GIF",
     "image": "Obrazy",
@@ -37,8 +38,8 @@
       "description": "Pobieraj filmy i audio z YouTube, X i innych serwisów."
     },
     "instagram": {
-      "name": "Pobieranie z Instagrama",
-      "description": "Zapisuj zdjęcia i filmy z postów, karuzel, relacji i całych profili na Instagramie."
+      "name": "Pobieranie zdjęć",
+      "description": "Zapisuj zdjęcia i filmy z postów, karuzel, relacji i profili: Instagram, TikTok, Facebook, X i inne."
     },
     "video_sync": {
       "name": "Synchronizacja audio-wideo",
@@ -125,7 +126,7 @@
     "greeting": "Witaj w Media Studio",
     "subtitle": "Wybierz narzędzie, aby zacząć. Zadania działają w tle, więc możesz przełączać się między nimi.",
     "recentTools": "Ostatnio używane",
-    "quickStartPlaceholder": "Wklej link do filmu albo upuść pliki",
+    "quickStartPlaceholder": "Wklej link do filmu lub zdjęć albo upuść pliki",
     "quickStartOpen": "Otwórz",
     "quickStartBrowse": "Wybierz pliki",
     "recentJobs": "Ostatnie zadania",
@@ -157,9 +158,10 @@
     "cookieSites": {
       "youtube": "YouTube",
       "x": "X (Twitter)",
-      "instagram": "Instagram"
+      "instagram": "Instagram",
+      "facebook": "Facebook"
     },
-    "cookiesHint": "Pozostaw puste, aby użyć pliku z %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt).",
+    "cookiesHint": "Pozostaw puste, aby użyć pliku z %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt).",
     "dependencies": "Zależności",
     "deps": {
       "ffmpeg": "FFmpeg",
@@ -899,10 +901,6 @@
     "playlistBadge_few": "Playlista / Folder ({{count}} filmy)",
     "playlistBadge_many": "Playlista / Folder ({{count}} filmów)",
     "playlistBadge_other": "Playlista / Folder ({{count}} filmów)",
-    "photos_one": "{{count}} zdjęcie",
-    "photos_few": "{{count}} zdjęcia",
-    "photos_many": "{{count}} zdjęć",
-    "photos_other": "{{count}} zdjęcia",
     "downloadPlaylist_one": "Pobierz playlistę ({{count}} film)",
     "downloadPlaylist_few": "Pobierz playlistę ({{count}} filmy)",
     "downloadPlaylist_many": "Pobierz playlistę ({{count}} filmów)",
@@ -950,18 +948,10 @@
       "done": "Pobieranie zakończone",
       "error": "Pobieranie nie powiodło się",
       "probeError": "Nie udało się odczytać linku",
-      "batchDone_one": "Kolejka zakończona: {{ok}} pobrano, {{count}} błąd",
-      "batchDone_few": "Kolejka zakończona: {{ok}} pobrano, {{count}} błędy",
-      "batchDone_many": "Kolejka zakończona: {{ok}} pobrano, {{count}} błędów",
-      "batchDone_other": "Kolejka zakończona: {{ok}} pobrano, {{count}} błędu",
       "addedToBatch_one": "Dopisano {{count}} link do kolejki",
       "addedToBatch_few": "Dopisano {{count}} linki do kolejki",
       "addedToBatch_many": "Dopisano {{count}} linków do kolejki",
-      "addedToBatch_other": "Dopisano {{count}} linku do kolejki",
-      "batchDoneSkipped_one": "Kolejka zakończona: {{ok}} pobrano, {{count}} błąd, {{skipped}} pominięto",
-      "batchDoneSkipped_few": "Kolejka zakończona: {{ok}} pobrano, {{count}} błędy, {{skipped}} pominięto",
-      "batchDoneSkipped_many": "Kolejka zakończona: {{ok}} pobrano, {{count}} błędów, {{skipped}} pominięto",
-      "batchDoneSkipped_other": "Kolejka zakończona: {{ok}} pobrano, {{count}} błędu, {{skipped}} pominięto"
+      "addedToBatch_other": "Dopisano {{count}} linku do kolejki"
     },
     "batchFormat": {
       "mode": "Pobieraj",
@@ -1002,7 +992,9 @@
       "start": "Od",
       "end": "Do"
     },
-    "skip": "Pomiń"
+    "skip": "Pomiń",
+    "photosTitle": "Pod tym linkiem są zdjęcia",
+    "openInPhotos": "Otwórz w pobieraniu zdjęć"
   },
   "upscale": {
     "status": {
@@ -1443,9 +1435,9 @@
     "openOutputFolder": "Pokaż folder wyjściowy"
   },
   "instagram": {
-    "urlPlaceholder": "https://www.instagram.com/…",
-    "emptyTitle": "Wklej link do posta, relacji lub profilu",
-    "emptyBody": "Zdjęcia, filmy i wszystkie slajdy karuzeli zapisują się w pełnej jakości. Relacje i całe profile wymagają pliku cookies Instagrama.",
+    "urlPlaceholder": "https://…",
+    "emptyTitle": "Wklej link do posta, zdjęcia, relacji lub profilu",
+    "emptyBody": "Zdjęcia, filmy z postów i całe karuzele zapisują się w pełnej jakości: Instagram, TikTok, Facebook, X, Pinterest, Reddit i inne. Relacje, profile i część postów wymagają pliku cookies.",
     "selectAll": "Zaznacz wszystko",
     "selectNone": "Odznacz wszystko",
     "stop": "Zatrzymaj",
@@ -1458,7 +1450,7 @@
     "downloadCount_other": "Pobierz {{count}} pliku",
     "saved": "Zapisane pliki",
     "idle": {
-      "empty": "Wklej link do posta, relacji lub profilu z Instagrama",
+      "empty": "Wklej link do posta, relacji lub profilu",
       "ready": "Wybierz, co pobrać"
     },
     "status": {
@@ -1477,7 +1469,12 @@
       "storyExpired": "Ta relacja nie jest już dostępna. Relacje znikają po 24 godzinach.",
       "noPosts": "Ten profil nie ma postów albo jest prywatny i go nie obserwujesz.",
       "rateLimited": "Instagram ogranicza zapytania z tego konta. Odczekaj kilka minut i spróbuj ponownie.",
-      "itemsGone": "Wybranych postów już nie ma na Instagramie. Sprawdź link jeszcze raz."
+      "itemsGone": "Wybranych pozycji nie ma już pod tym linkiem. Sprawdź link jeszcze raz.",
+      "siteNotSupported": "Tego linku nie da się odczytać. Wklej link do posta, zdjęcia, galerii lub profilu.",
+      "siteLoginRequired": "Serwis nie udostępnił tego bez logowania. Dodaj plik cookies tego serwisu w Ustawieniach → Pliki cookies albo wybierz przeglądarkę w Ciasteczkach z przeglądarki i spróbuj ponownie.",
+      "siteRateLimited": "Serwis ogranicza zapytania. Odczekaj kilka minut i spróbuj ponownie.",
+      "notFound": "Pod tym linkiem nic nie ma: post albo konto mogły zostać usunięte.",
+      "isVideo": "Pod tym linkiem jest film. Pobierz go w pobieraniu wideo."
     },
     "toast": {
       "probeError": "Nie udało się odczytać posta",
@@ -1492,11 +1489,13 @@
       "failed_other": "Nie udało się zapisać {{count}} pozycji; szczegóły w logu zadania."
     },
     "carouselN": "Karuzela {{n}}",
-    "storiesOf": "Relacje @{{user}}",
+    "storiesOf": "Relacje: {{user}}",
     "log": {
       "itemFailed": "{{name}}: {{error}}",
-      "itemGone": "{{name}}: już nie ma tego na Instagramie"
-    }
+      "itemGone": "{{name}}: nie ma tego już pod linkiem"
+    },
+    "isVideoTitle": "Pod tym linkiem jest film",
+    "openInVideo": "Otwórz w pobieraniu wideo"
   },
   "video_sync": {
     "dropTitle": "Upuść plik wideo tutaj lub kliknij, aby wybrać",
