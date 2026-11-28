@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The app shows this file (and its Polish translation, [CHANGELOG.pl.md](CHANGELOG.pl.md)) under "What's new", so every release goes into both files.
 
+## [0.17.1] - 2026-11-28
+
+### Changed
+
+- Settings → Download engines: an engine with a new version has its own "Update" button and shows the new version next to the current one. The installation progress shows in that engine's row instead of a new row below the engines.
+- Settings → Dependencies takes less room: an add-on that can be installed shows only an "Install" button, with the download size under its name, and the installation progress is narrower.
+
 ## [0.17.0] - 2026-11-28
 
 ### Added

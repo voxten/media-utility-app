@@ -2,6 +2,13 @@
 
 Polskie tłumaczenie [CHANGELOG.md](CHANGELOG.md), pokazywane w aplikacji przy polskim języku. Każde wydanie trzeba dopisać w obu plikach.
 
+## [0.17.1] - 2026-11-28
+
+### Zmieniono
+
+- Ustawienia → Silnik pobierania: silnik z nową wersją ma własny przycisk „Aktualizuj”, a nowa wersja jest podana obok obecnej. Postęp instalacji widać w wierszu silnika zamiast w nowym wierszu pod silnikami.
+- Ustawienia → Zależności zajmują mniej miejsca: dodatek, który można zainstalować, ma tylko przycisk „Zainstaluj”, rozmiar pobrania jest pod jego nazwą, a postęp instalacji jest węższy.
+
 ## [0.17.0] - 2026-11-28
 
 ### Dodano
