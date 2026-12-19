@@ -23,7 +23,7 @@ from backend.core.paths import unique_path
 from backend.services.download import (
     AUTO_FORMAT,
     COOKIE_BROWSERS,
-    TikTokPostIE,
+    TIKTOK_DRAMA_HINT,
     UniqueYoutubeDL,
     _base_opts,
     _extract,
@@ -31,6 +31,7 @@ from backend.services.download import (
     clean_error_message,
     cookie_file_for,
     is_instagram,
+    is_tiktok_post,
 )
 from backend.services.facebook_story import PHOTOS_KEY, FacebookStoryIE
 
@@ -152,7 +153,7 @@ def _video_site(url: str) -> bool:
 def handles(url: str) -> bool:
     """Whether this tool can list ``url``, without any network request."""
     url = url.strip()
-    return is_instagram(url) or TikTokPostIE.suitable(url) or FacebookStoryIE.suitable(url) or _gallery_knows(url)
+    return is_instagram(url) or is_tiktok_post(url) or FacebookStoryIE.suitable(url) or _gallery_knows(url)
 
 
 def parse_url(url: str) -> Tuple[str, Dict[str, Optional[str]]]:
@@ -164,7 +165,7 @@ def parse_url(url: str) -> Tuple[str, Dict[str, Optional[str]]]:
     """
     url = url.strip()
     if not is_instagram(url):
-        if TikTokPostIE.suitable(url):
+        if is_tiktok_post(url):
             return "tiktok", {}
         if FacebookStoryIE.suitable(url):
             return "fbstory", {}
@@ -223,6 +224,8 @@ def _photo_slides(photos: List[List[str]], referer: str) -> List[Dict[str, Any]]
 def _list_tiktok(ydl: yt_dlp.YoutubeDL, url: str) -> Dict[str, Any]:
     info = _extract(ydl, url, download=False, process=False) or {}
     if not info.get(PHOTOS_KEY):
+        if info.get("_type") != "playlist" and not info.get("formats"):
+            raise RuntimeError("instagram.error.noMedia")
         return {"kind": "video", "uploader": "", "subdir": None, "entries": []}
     user = info.get("uploader") or info.get("channel")
     slides = _photo_slides(info[PHOTOS_KEY], "https://www.tiktok.com/")
@@ -451,7 +454,7 @@ def _opts(url: str, cookies: Dict[str, Optional[str]]) -> Dict[str, Any]:
     return opts
 
 
-def _wrap_errors(ctx: JobContext, url: str, exc: Exception) -> Exception:
+def _wrap_errors(ctx: JobContext, url: str, exc: Exception, logged_in: bool = False) -> Exception:
     if isinstance(exc, JobCancelled) or ctx.cancelled:
         return JobCancelled()
     from gallery_dl import exception as gdl_exception
@@ -466,6 +469,8 @@ def _wrap_errors(ctx: JobContext, url: str, exc: Exception) -> Exception:
     if isinstance(exc, gdl_exception.NotFoundError):
         return RuntimeError("instagram.error.noUser" if instagram else "instagram.error.notFound")
     message = clean_error_message(str(exc))
+    if TIKTOK_DRAMA_HINT in message:
+        return RuntimeError("download.error.tiktokDramaUnavailable" if logged_in else "download.error.tiktokDramaLoginOrApp")
     if "HTTP Error 429" in message:
         return rate_limited
     if any(hint in message for hint in LOGIN_HINTS):
@@ -537,13 +542,14 @@ def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[
             ctx.partial(item)
         ctx.progress(None, "instagram.status.listing", {"count": len(items)})
 
+    cookie_file = cookie_file_for(url, cookies) or browser_cookies(cookies)
     try:
         with yt_dlp.YoutubeDL(_opts(url, cookies)) as ydl:
             listing = _list(
-                ydl, url, cookie_file_for(url, cookies) or browser_cookies(cookies), on_page, lambda: ctx.job_id in _stop_requests
+                ydl, url, cookie_file, on_page, lambda: ctx.job_id in _stop_requests
             )
     except Exception as exc:
-        raise _wrap_errors(ctx, url, exc) from exc
+        raise _wrap_errors(ctx, url, exc, logged_in=bool(cookie_file)) from exc
     finally:
         _stop_requests.discard(ctx.job_id)
     if listing["kind"] == "video":
@@ -553,7 +559,7 @@ def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[
     _listings[url] = (time.monotonic(), listing)
     ctx.progress(100, "instagram.status.probed")
     uploader = listing["uploader"]
-    handle = uploader and (is_instagram(url) or TikTokPostIE.suitable(url))
+    handle = uploader and (is_instagram(url) or is_tiktok_post(url))
     return {"url": url, "kind": listing["kind"], "uploader": uploader, "title": f"@{uploader}" if handle else uploader, "items": items}
 
 
@@ -665,6 +671,7 @@ def download(
     file_keys: List[str] = []
     failed = 0
     size = 0
+    cookie_file = cookie_file_for(url, cookies or {}) or browser_cookies(cookies or {})
     try:
         opts = _opts(url, cookies or {})
         with yt_dlp.YoutubeDL(opts) as ydl:
@@ -673,7 +680,7 @@ def download(
                 listing = _list(
                     ydl,
                     url,
-                    cookie_file_for(url, cookies or {}) or browser_cookies(cookies or {}),
+                    cookie_file,
                     lambda entries: ctx.check_cancelled(),
                     wanted=set(keys) if keys else None,
                 )
@@ -731,7 +738,7 @@ def download(
                     failed += 1
                     ctx.log("instagram.log.itemFailed", "error", name=entry["stem"], error=error)
     except Exception as exc:
-        raise _wrap_errors(ctx, url, exc) from exc
+        raise _wrap_errors(ctx, url, exc, logged_in=bool(cookie_file)) from exc
     ctx.progress(100, "instagram.status.done")
     return {
         "files": files,

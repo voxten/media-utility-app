@@ -2,7 +2,7 @@
 
 import { useCompressorForm, type CompressMode } from "../features/compressor/store";
 import { FORMATS as IMAGE_FORMATS, INPUT_FORMATS, useConverterForm } from "../features/converter/store";
-import { useDownloadForm } from "../features/download/store";
+import { restoredTemplate, useDownloadForm } from "../features/download/store";
 import { editsFromOperations, useGifEditorForm, useVideoToGifForm } from "../features/gif/store";
 import { setGifOutput } from "../features/gif/useGifOutput";
 import { useInstagramForm } from "../features/instagram/store";
@@ -334,7 +334,7 @@ const TARGETS: Record<string, Target> = {
         formatId: "",
         audioCodec: text(o.audioCodec, form.audioCodec),
         outdir: text(o.outdir),
-        template: text(o.template, form.template),
+        template: restoredTemplate(o.template, form.template),
         sponsorblock: o.sponsorblock === true,
         restore: {
           mode: pick(o.mode, ["video", "audio", "muxed"] as const, "video"),
@@ -359,7 +359,7 @@ const TARGETS: Record<string, Target> = {
         audioCodec: text(o.audioCodec, form.audioCodec),
         maxHeight: num(o.maxHeight, 0),
         outdir: text(o.outdir),
-        template: text(o.template, form.template),
+        template: restoredTemplate(o.template, form.template),
         sponsorblock: o.sponsorblock === true,
         lastBatch: null,
       });

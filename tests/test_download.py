@@ -295,6 +295,23 @@ def test_long_titles_are_shortened_to_fit_windows_paths():
     assert len(str(deep / f"{stem}.mp4")) <= download.MAX_PATH_CHARS
 
 
+def test_shortening_keeps_the_media_id():
+    parent = Path("C:/Users/someone/Downloads")
+    stem = download.fit_stem(parent, "a" * 300 + " [1862345678901234567]", ".mp4", "1862345678901234567")
+    assert stem.endswith("a [1862345678901234567]") and len(stem) == download.MAX_STEM_CHARS
+    assert download.fit_stem(parent, "a" * 300 + "_abc", ".mp4", "abc").endswith("a_abc")
+    assert download.fit_stem(parent, "abc " + "a" * 300, ".mp4", "abc").startswith("abc a")
+    assert download.fit_stem(parent, "a" * 300, ".mp4", "missing") == "a" * download.MAX_STEM_CHARS
+
+
+def test_default_template_gives_same_titled_posts_different_names(tmp_path):
+    opts = {"outtmpl": download.output_template(str(tmp_path), download.DEFAULT_TEMPLATE)}
+    for post_id in ("1862345678901234567", "1862345678901234568"):
+        with download.UniqueYoutubeDL(opts, target_ext="mp4") as ydl:
+            path = Path(ydl.prepare_filename({"id": post_id, "title": "Someone - " + "x" * 300, "ext": "mp4"}))
+        assert path.name.startswith("Someone - xxx") and path.name.endswith(f"x [{post_id}].mp4")
+
+
 def test_unique_youtube_dl_shortens_a_long_title(tmp_path):
     opts = {"outtmpl": str(Path(tmp_path) / "%(title)s.%(ext)s")}
     with download.UniqueYoutubeDL(opts, target_ext="mp4") as ydl:
@@ -380,3 +397,130 @@ def test_unique_youtube_dl_reserves_names_across_threads(tmp_path):
     for ydl in instances:
         ydl.close()
     assert len(set(names)) == 3
+
+
+def test_tiktok_url_helpers_and_cookie_matching(tmp_path):
+    assert download.is_tiktok("https://www.tiktok.com/@u/video/1")
+    assert download.is_tiktok("https://vm.tiktok.com/ZN8xcLXxq/")
+    assert download.is_tiktok("https://vt.tiktok.com/ZSe4FqkKd")
+    assert not download.is_tiktok("https://nottiktok.com/@u/video/1")
+
+    for post_url in (
+        "https://vm.tiktok.com/ZN8xcLXxq/",
+        "https://vt.tiktok.com/ZSe4FqkKd",
+        "https://www.tiktok.com/t/ZTRC5xgJp",
+        "https://www.tiktok.com/@u/video/123",
+        "https://www.tiktok.com/@u/photo/123",
+    ):
+        assert download.is_tiktok_post(post_url)
+    assert not download.is_tiktok_post("https://www.tiktok.com/@u")
+
+    cookie = tmp_path / "tt.txt"
+    cookie.write_text("# Netscape HTTP Cookie File\n")
+    cookies = {"tiktok": str(cookie)}
+    assert download.cookie_file_for("https://www.tiktok.com/@u/video/1", cookies) == str(cookie)
+    assert download.cookie_file_for("https://vm.tiktok.com/ZN8xcLXxq/", cookies) == str(cookie)
+
+
+def test_tiktok_post_ie_handles_silent_photo_post_and_drama_error(monkeypatch):
+    import pytest
+    from yt_dlp.utils import ExtractorError
+
+    ie = download.TikTokPostIE()
+
+    monkeypatch.setattr(
+        download.TikTokIE,
+        "_parse_aweme_video_web",
+        lambda self, aweme, webpage_url, video_id, extract_flat=False: {
+            "id": video_id,
+            "formats": None if extract_flat else [],
+        },
+    )
+    photo_detail = {
+        "imagePost": {
+            "images": [
+                {"imageURL": {"urlList": ["https://cdn.example/1.jpg", "https://cdn.example/1b.jpg"]}},
+            ]
+        }
+    }
+    info = ie._parse_aweme_video_web(photo_detail, "https://www.tiktok.com/@u/photo/1", "1", extract_flat=False)
+    assert info[download.PHOTOS_KEY] == [["https://cdn.example/1.jpg", "https://cdn.example/1b.jpg"]]
+    assert info["formats"] == []
+
+    flat_info = ie._parse_aweme_video_web(photo_detail, "https://www.tiktok.com/@u/photo/1", "1", extract_flat=True)
+    assert flat_info["formats"] is None
+
+    drama_detail = {"dramaInfo": {"dramaID": "99"}}
+    with pytest.raises(ExtractorError, match=download.TIKTOK_DRAMA_HINT):
+        ie._parse_aweme_video_web(drama_detail, "https://www.tiktok.com/@u/video/2", "2", extract_flat=False)
+
+
+def test_explain_error_maps_tiktok_drama():
+    err = Exception(f"ERROR: [TikTokPost] 1: {download.TIKTOK_DRAMA_HINT}: no playable web video stream")
+    url = "https://vm.tiktok.com/ZN8xcLXxq/"
+    assert download.explain_error(url, {}, err) == "download.error.tiktokDramaLoginOrApp"
+    assert download.explain_error(url, {"cookiefile": "tt.txt"}, err) == "download.error.tiktokDramaUnavailable"
+    assert download.explain_error(url, {"cookiesfrombrowser": ("firefox",)}, err) == "download.error.tiktokDramaUnavailable"
+
+
+def test_photos_instead_rejects_tiktok_posts():
+    msg = "[TikTokPost] 1: No video formats found!"
+    assert not download._photos_instead("https://vm.tiktok.com/ZN8xcLXxq/", msg)
+    assert not download._photos_instead("https://www.tiktok.com/@u/video/123", msg)
+    assert download._photos_instead("https://www.pinterest.com/pin/123/", "Unsupported URL")
+
+
+def test_extract_resolves_tiktok_short_link(monkeypatch):
+    import yt_dlp
+
+    target = "https://www.tiktok.com/@u/video/123456"
+    calls = []
+
+    class FakeYdl:
+        def __init__(self):
+            self.added = []
+
+        def add_info_extractor(self, ie):
+            self.added.append(ie.ie_key())
+
+        def extract_info(self, url, ie_key=None, **kwargs):
+            calls.append((url, ie_key, kwargs))
+            if ie_key == download.TikTokVMIE.ie_key():
+                return {"_type": "url", "url": target}
+            return {"id": "123456"}
+
+    ydl = FakeYdl()
+    result = download._extract(ydl, "https://vm.tiktok.com/ZN8xcLXxq/", download=False)
+    assert result == {"id": "123456"}
+    assert calls[0] == ("https://vm.tiktok.com/ZN8xcLXxq/", download.TikTokVMIE.ie_key(), {"download": False, "process": False})
+    assert calls[1] == (target, download.TikTokPostIE.ie_key(), {"download": False})
+
+
+def test_extract_listing_skips_processing_for_photo_posts(monkeypatch):
+    processed = []
+
+    class FakeYdl:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def process_ie_result(self, info, download=True):
+            processed.append((info, download))
+            return {**info, "processed": True}
+
+    monkeypatch.setattr(download.yt_dlp, "YoutubeDL", FakeYdl)
+    monkeypatch.setattr(download, "_extract", lambda ydl, url, **kw: {download.PHOTOS_KEY: [["https://cdn.example/1.jpg"]]})
+    assert download._extract_listing("https://www.tiktok.com/@u/photo/1", {}) == {
+        download.PHOTOS_KEY: [["https://cdn.example/1.jpg"]]
+    }
+    assert processed == []
+
+    monkeypatch.setattr(download, "_extract", lambda ydl, url, **kw: {"id": "10", "formats": [{"url": "https://v.mp4"}]})
+    res = download._extract_listing("https://www.tiktok.com/@u/video/10", {})
+    assert res["processed"] is True
+    assert processed == [({"id": "10", "formats": [{"url": "https://v.mp4"}]}, False)]

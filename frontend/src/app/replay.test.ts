@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useConverterForm } from "../features/converter/store";
-import { probedForm, useDownloadForm } from "../features/download/store";
+import { DEFAULT_TEMPLATE, probedForm, useDownloadForm } from "../features/download/store";
 import type { ProbeResult } from "../features/download/types";
 import { useMediaConvertForm } from "../features/media_convert/store";
 import { usePdfMergeForm } from "../features/pdf/store";
@@ -101,6 +101,16 @@ describe("open with these settings", () => {
     expect(probedForm(result, { mode: "audio", formatId: "gone", clipStart: "", clipEnd: "" })).toMatchObject({ mode: "audio", formatId: "140", clip: false });
     expect(probedForm(result, { mode: "muxed", formatId: "18", clipStart: "", clipEnd: "" })).toMatchObject({ mode: "video", formatId: "137" });
     expect(probedForm(result, null)).toMatchObject({ mode: "video", formatId: "137", clip: false });
+  });
+
+  it("keeps a chosen file name template but not the old default that gave same-titled posts one name", async () => {
+    const start = (template: string) =>
+      openWithSettings({ method: "download.start", args: [{ url: "https://x.com/a/status/1", formatId: "", outdir: "C:\\dl", template }] });
+    await start("{id}.{ext}");
+    expect(useDownloadForm.getState().template).toBe("{id}.{ext}");
+    useDownloadForm.setState({ template: DEFAULT_TEMPLATE });
+    await start("{title}.{ext}");
+    expect(useDownloadForm.getState().template).toBe(DEFAULT_TEMPLATE);
   });
 
   it("asks the merge page to read the pages again in their order", async () => {

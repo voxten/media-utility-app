@@ -159,9 +159,10 @@
       "youtube": "YouTube",
       "x": "X (Twitter)",
       "instagram": "Instagram",
-      "facebook": "Facebook"
+      "facebook": "Facebook",
+      "tiktok": "TikTok"
     },
-    "cookiesHint": "Pozostaw puste, aby użyć pliku z %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt).",
+    "cookiesHint": "Pozostaw puste, aby użyć pliku z %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt, tiktok_cookies.txt).",
     "dependencies": "Zależności",
     "deps": {
       "ffmpeg": "FFmpeg",
@@ -876,7 +877,9 @@
       "xLoginRequired": "X udostępnia filmy tylko zalogowanym. Dodaj plik cookies X w Ustawieniach → Pliki cookies i spróbuj ponownie.",
       "noMedia": "Pod tym linkiem nie znaleziono nic do pobrania.",
       "noPendingQueue": "Nie ma niedokończonej kolejki do wznowienia.",
-      "browserCookies": "Nie udało się odczytać ciasteczek z przeglądarki {{browser}}. Zamknij ją i spróbuj ponownie albo użyj Firefoksa lub pliku cookies."
+      "browserCookies": "Nie udało się odczytać ciasteczek z przeglądarki {{browser}}. Zamknij ją i spróbuj ponownie albo użyj Firefoksa lub pliku cookies.",
+      "tiktokDramaLoginOrApp": "To odcinek TikTok Short Drama — TikTok nie udostępnia jego wideo bez zalogowania albo jest dostępny tylko w aplikacji TikTok lub w wybranych regionach. Spróbuj dodać plik cookies TikToka w Ustawieniach → Pliki cookies albo włączyć Ciasteczka z przeglądarki.",
+      "tiktokDramaUnavailable": "Ten odcinek TikTok Short Drama nie udostępnia strumienia wideo w przeglądarce — prawdopodobnie jest dostępny tylko w aplikacji TikTok albo w innym regionie."
     },
     "single": "Pojedynczy link",
     "batch": "Kolejka",

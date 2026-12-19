@@ -221,3 +221,49 @@ def test_stopping_a_profile_keeps_loaded_posts(monkeypatch):
     assert feed.fetched == 5
     assert len(instagram._listings[url][1]["entries"]) == 5
     assert ctx.job_id not in instagram._stop_requests
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://vm.tiktok.com/ZN8xcLXxq/",
+        "https://vt.tiktok.com/ZSe4FqkKd",
+        "https://www.tiktok.com/t/ZTRC5xgJp",
+    ],
+)
+def test_parse_url_routes_short_tiktok_links_to_tiktok(url):
+    assert instagram.handles(url)
+    assert instagram.parse_url(url) == ("tiktok", {})
+
+
+def test_list_tiktok_cases(monkeypatch):
+    monkeypatch.setattr(
+        instagram,
+        "_extract",
+        lambda ydl, url, **kwargs: {
+            "id": "1",
+            "uploader": "u",
+            download.PHOTOS_KEY: [["https://cdn.example/1.jpg"]],
+        },
+    )
+    photos = instagram._list_tiktok(object(), "https://vm.tiktok.com/ZN8xcLXxq/")
+    assert photos["kind"] == "post" and photos["uploader"] == "u" and len(photos["entries"]) == 1
+
+    monkeypatch.setattr(
+        instagram,
+        "_extract",
+        lambda ydl, url, **kwargs: {"id": "2", "formats": [{"url": "https://cdn.example/v.mp4"}]},
+    )
+    video = instagram._list_tiktok(object(), "https://vm.tiktok.com/ZN8xcLXxq/")
+    assert video == {"kind": "video", "uploader": "", "subdir": None, "entries": []}
+
+    monkeypatch.setattr(instagram, "_extract", lambda ydl, url, **kwargs: {"id": "3", "formats": []})
+    with pytest.raises(RuntimeError, match="instagram.error.noMedia"):
+        instagram._list_tiktok(object(), "https://vm.tiktok.com/ZN8xcLXxq/")
+
+
+def test_wrap_errors_maps_tiktok_drama():
+    exc = RuntimeError(f"ERROR: [TikTokPost] 1: {download.TIKTOK_DRAMA_HINT}: no playable web video stream")
+    url = "https://vm.tiktok.com/ZN8xcLXxq/"
+    assert str(instagram._wrap_errors(JobContext(), url, exc)) == "download.error.tiktokDramaLoginOrApp"
+    assert str(instagram._wrap_errors(JobContext(), url, exc, logged_in=True)) == "download.error.tiktokDramaUnavailable"

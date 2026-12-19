@@ -34,6 +34,10 @@ DEFAULT_COOKIES = {
         resource_path("cookies", "facebook_cookies.txt"),
         app_data_dir() / "cookies" / "facebook_cookies.txt",
     ],
+    "tiktok": [
+        resource_path("cookies", "tiktok_cookies.txt"),
+        app_data_dir() / "cookies" / "tiktok_cookies.txt",
+    ],
 }
 LANG_POLISH = 0x15
 LEGACY_COOKIES = {
@@ -62,7 +66,7 @@ def default_settings() -> Dict[str, Any]:
         "backdrop": "mica",  # mica | micaAlt | none; to or from none applies on next start
         "animations": True,  # False turns animations off even when Windows has them on
         "outputDir": str(default_output_dir()),
-        "cookies": {"youtube": "", "x": "", "instagram": "", "facebook": ""},
+        "cookies": {"youtube": "", "x": "", "instagram": "", "facebook": "", "tiktok": ""},
         "cookiesFromBrowser": "",  # "" | firefox | chrome | edge | brave | opera | vivaldi
         "maxConcurrency": min(4, os.cpu_count() or 4),
         "desktopNotifications": True,

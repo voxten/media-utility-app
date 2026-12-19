@@ -38,6 +38,15 @@ interface DownloadForm {
   set: (patch: Partial<Omit<DownloadForm, "set">>) => void;
 }
 
+/** The media id tells apart posts with the same title (X and TikTok titles repeat often). */
+export const DEFAULT_TEMPLATE = "{title} [{id}].{ext}";
+const OLD_DEFAULT_TEMPLATE = "{title}.{ext}";
+
+/** Template of a download opened from the task history; one saved with the old default gives way to ``current``. */
+export function restoredTemplate(saved: unknown, current: string): string {
+  return typeof saved === "string" && saved && saved !== OLD_DEFAULT_TEMPLATE ? saved : current;
+}
+
 export const useDownloadForm = create<DownloadForm>((set) => ({
   tab: "single",
   url: "",
@@ -51,7 +60,7 @@ export const useDownloadForm = create<DownloadForm>((set) => ({
   batchText: "",
   lastBatch: null,
   outdir: "",
-  template: "{title}.{ext}",
+  template: DEFAULT_TEMPLATE,
   autoProbe: false,
   restore: null,
   sponsorblock: false,

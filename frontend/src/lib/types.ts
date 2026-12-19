@@ -13,7 +13,7 @@ export interface Settings {
   backdrop: Backdrop;
   animations: boolean;
   outputDir: string;
-  cookies: { youtube: string; x: string; instagram: string; facebook: string };
+  cookies: { youtube: string; x: string; instagram: string; facebook: string; tiktok: string };
   cookiesFromBrowser: "" | "firefox" | "chrome" | "edge" | "brave" | "opera" | "vivaldi";
   maxConcurrency: number;
   desktopNotifications: boolean;

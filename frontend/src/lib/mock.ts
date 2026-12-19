@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS: Settings = {
   backdrop: "none",
   animations: true,
   outputDir: "C:\\Users\\demo\\Downloads",
-  cookies: { youtube: "", x: "", instagram: "", facebook: "" },
+  cookies: { youtube: "", x: "", instagram: "", facebook: "", tiktok: "" },
   cookiesFromBrowser: "",
   maxConcurrency: 4,
   desktopNotifications: true,

@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 import yt_dlp
 import yt_dlp.postprocessor.ffmpeg as yt_dlp_ffmpeg
-from yt_dlp.extractor.tiktok import TikTokIE, TikTokUserIE
+from yt_dlp.extractor.tiktok import TikTokIE, TikTokUserIE, TikTokVMIE
 from yt_dlp.networking import Request
 from yt_dlp.postprocessor import EmbedThumbnailPP, PostProcessor
 from yt_dlp.utils import ExtractorError, Popen, PostProcessingError, mimetype2ext, traverse_obj, url_or_none
@@ -31,7 +31,8 @@ AUTO_FORMAT_GENERIC = AUTO_FORMAT
 AUDIO_CODECS = ("mp3", "wav", "m4a", "flac", "aac", "opus")
 # Audio formats yt-dlp can put a cover image into; the others only get the metadata.
 COVER_CODECS = ("mp3", "m4a", "flac", "opus")
-DEFAULT_TEMPLATE = "{title}.{ext}"
+# The media id tells apart posts with the same title (X and TikTok titles repeat often).
+DEFAULT_TEMPLATE = "{title} [{id}].{ext}"
 SUBTITLE_MODES = ("site", "auto")
 # Share of a download's progress bar left for subtitles (fetching them or transcribing with Whisper).
 SUBTITLE_SHARE = 0.3
@@ -94,6 +95,8 @@ class TikTokPostIE(TikTokIE):
         ]
         if photos:
             info[PHOTOS_KEY] = photos
+        elif not extract_flat and not info.get("formats") and aweme_detail.get("dramaInfo"):
+            raise ExtractorError(f"{TIKTOK_DRAMA_HINT}: no playable web video stream", expected=True)
         return info
 
 
@@ -129,6 +132,15 @@ def is_facebook(url: str) -> bool:
     return _host_is(url, "facebook.com", "fb.com", "fb.watch")
 
 
+def is_tiktok(url: str) -> bool:
+    return _host_is(url, "tiktok.com", "tiktokv.com")
+
+
+def is_tiktok_post(url: str) -> bool:
+    url = url.strip()
+    return TikTokPostIE.suitable(url) or TikTokVMIE.suitable(url)
+
+
 def sanitize_x_url(url: str) -> str:
     """Strip trailing ``/video/N`` markers from X/Twitter URLs (they cause 404s)."""
     url = url.strip()
@@ -146,6 +158,8 @@ def cookie_file_for(url: str, cookies: Dict[str, Optional[str]]) -> Optional[str
         path = cookies.get("instagram")
     elif is_facebook(url):
         path = cookies.get("facebook")
+    elif is_tiktok(url):
+        path = cookies.get("tiktok")
     else:
         return None
     return path if path and Path(path).is_file() else None
@@ -159,6 +173,7 @@ BROWSER_COOKIE_HINTS = ("cookie database", "decrypt", "DPAPI", "cookies from bro
 SPONSOR_CATEGORIES = ["sponsor", "selfpromo", "interaction"]
 # Fragments of yt-dlp errors for links without a video (photo posts, galleries, sites it does not know).
 NO_VIDEO_HINTS = ("no video", "unsupported url", "no media")
+TIKTOK_DRAMA_HINT = "TikTok Short Drama"
 
 
 def browser_cookies(cookies: Dict[str, Optional[str]]) -> Optional[str]:
@@ -172,6 +187,8 @@ def explain_error(url: str, opts: Dict[str, Any], exc: Exception) -> str:
     if opts.get("cookiesfrombrowser") and any(hint.lower() in message.lower() for hint in BROWSER_COOKIE_HINTS):
         return f"download.error.browserCookies|{json.dumps({'browser': opts['cookiesfrombrowser'][0]})}"
     logged_in = opts.get("cookiefile") or opts.get("cookiesfrombrowser")
+    if TIKTOK_DRAMA_HINT in message:
+        return "download.error.tiktokDramaUnavailable" if logged_in else "download.error.tiktokDramaLoginOrApp"
     if is_x(url) and not logged_in and any(hint in message for hint in X_LOGIN_HINTS):
         return "download.error.xLoginRequired"
     return message
@@ -208,7 +225,16 @@ def _base_opts(url: str, cookies: Dict[str, Optional[str]]) -> Dict[str, Any]:
     return opts
 
 
+def _resolve_tiktok_short(ydl: yt_dlp.YoutubeDL, url: str) -> str:
+    """Follow a short TikTok link (vm.tiktok.com, vt.tiktok.com, tiktok.com/t/…) to its target URL."""
+    if not TikTokVMIE.suitable(url):
+        return url
+    info = ydl.extract_info(url, ie_key=TikTokVMIE.ie_key(), download=False, process=False) or {}
+    return info.get("url") or url
+
+
 def _extract(ydl: yt_dlp.YoutubeDL, url: str, **kwargs: Any) -> Optional[Dict[str, Any]]:
+    url = _resolve_tiktok_short(ydl, url)
     for ie_class in (TikTokProfileIE, TikTokPostIE, FacebookStoryIE):
         if ie_class.suitable(url):
             ie = ie_class()
@@ -219,7 +245,10 @@ def _extract(ydl: yt_dlp.YoutubeDL, url: str, **kwargs: Any) -> Optional[Dict[st
 
 def _extract_listing(url: str, opts: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     with yt_dlp.YoutubeDL(opts) as ydl:
-        return _extract(ydl, url, download=False)
+        info = _extract(ydl, url, download=False, process=False)
+        if not info or info.get(PHOTOS_KEY):
+            return info
+        return ydl.process_ie_result(info, download=False)
 
 
 def classify_formats(url: str, raw_formats: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
@@ -303,6 +332,8 @@ def _photos_instead(url: str, message: str) -> bool:
     """The check found no video and the photo downloader can read the link instead."""
     from backend.services import instagram
 
+    if is_tiktok_post(url):
+        return False
     return not message.startswith("download.error.") and any(h in message.lower() for h in NO_VIDEO_HINTS) and instagram.handles(url)
 
 
@@ -329,7 +360,7 @@ def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[
     opts["extract_flat"] = "in_playlist"
     try:
         info = _extract_listing(url, opts)
-    except yt_dlp.utils.DownloadError as exc:
+    except (yt_dlp.utils.DownloadError, ExtractorError) as exc:
         message = explain_error(url, opts, exc)
         if _photos_instead(url, message):
             return _photos_redirect(url)
@@ -642,11 +673,23 @@ MAX_STEM_CHARS = 150
 MIN_STEM_CHARS = 16
 
 
-def fit_stem(parent: Path, stem: str, suffix: str) -> str:
-    """``stem`` shortened so the file and its work files stay within the Windows path limit."""
+def fit_stem(parent: Path, stem: str, suffix: str, keep: str = "") -> str:
+    """``stem`` shortened so the file and its work files stay within the Windows path limit.
+
+    When ``stem`` contains ``keep`` (the media id), the text before its last occurrence is shortened
+    and the id with what follows it stays, so long same-titled posts still get different names.
+    """
     room = max(MIN_STEM_CHARS, min(MAX_STEM_CHARS, MAX_PATH_CHARS - len(str(parent)) - len(suffix) - 1))
     if len(stem) <= room:
         return stem
+    at = stem.rfind(keep) if keep else -1
+    if at > 0:
+        head = stem[:at]
+        title = re.sub(r"[\W_]+$", "", head)
+        tail = head[len(title) :] + stem[at:]
+        title = title[: room - len(tail)].rstrip(" .")
+        if title and len(tail) < room:
+            return title + tail
     return stem[:room].rstrip(" .") or stem[:room]
 
 
@@ -738,7 +781,7 @@ class UniqueYoutubeDL(yt_dlp.YoutubeDL):
         if "_unique_stem" not in info_dict:
             p = Path(fn)
             target_ext = f".{self.target_ext}" if self.target_ext else p.suffix
-            stem = fit_stem(p.parent, p.stem, max(target_ext, p.suffix, key=len))
+            stem = fit_stem(p.parent, p.stem, max(target_ext, p.suffix, key=len), str(info_dict.get("id") or ""))
             unique, counter = stem, 1
             with _reserved_lock:
                 while self._taken(p.parent, unique, (target_ext, p.suffix)):
@@ -835,6 +878,8 @@ def _run_ydl(
                 return {"skipped": True, "title": info.get("title") or ""}
             if photos and info.get(PHOTOS_KEY):
                 return _download_photos(ydl, info, hook)
+            if info.get(PHOTOS_KEY) and not any(f.get("acodec") not in (None, "none") for f in info.get("formats") or []):
+                raise RuntimeError("errors.noAudio")
             info = ydl.process_ie_result(info, download=True)
             path = info.get("filepath") or ydl.prepare_filename(info)
             p = Path(path)

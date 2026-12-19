@@ -15,6 +15,7 @@ from backend.core.settings import Settings, validate_patch
     [
         {"theme": "dark", "language": "en", "maxConcurrency": 1},
         {"cookies": {"youtube": "C:/cookies.txt"}},
+        {"cookies": {"tiktok": "C:/tt.txt"}},
         {"outputDir": "D:/Wyniki ąę", "closeToTray": False, "customFfmpegPath": ""},
         {"gifOutput": {"format": "gif", "lossy": 30}, "transcribe": {"model": "base"}, "downloadSubtitles": "auto"},
         {"clipboardLastLink": "https://x.com/a/status/1", "lastSeenVersion": "0.13.0", "engineUpdateCheck": False},

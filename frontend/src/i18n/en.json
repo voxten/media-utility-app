@@ -157,9 +157,10 @@
       "youtube": "YouTube",
       "x": "X (Twitter)",
       "instagram": "Instagram",
-      "facebook": "Facebook"
+      "facebook": "Facebook",
+      "tiktok": "TikTok"
     },
-    "cookiesHint": "Leave empty to use a file from %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt).",
+    "cookiesHint": "Leave empty to use a file from %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt, tiktok_cookies.txt).",
     "dependencies": "Dependencies",
     "deps": {
       "ffmpeg": "FFmpeg",
@@ -816,7 +817,9 @@
       "xLoginRequired": "X shares videos only with signed-in users. Add an X cookie file in Settings → Cookie files and try again.",
       "noMedia": "Nothing to download was found at this link.",
       "noPendingQueue": "There is no unfinished queue to resume.",
-      "browserCookies": "Could not read cookies from {{browser}}. Close the browser and try again, or use Firefox or a cookie file."
+      "browserCookies": "Could not read cookies from {{browser}}. Close the browser and try again, or use Firefox or a cookie file.",
+      "tiktokDramaLoginOrApp": "This is a TikTok Short Drama episode — TikTok does not serve its video without signing in, or it is only available in the TikTok app or selected regions. Try adding a TikTok cookie file in Settings → Cookie files or enabling Cookies from a browser.",
+      "tiktokDramaUnavailable": "This TikTok Short Drama episode does not provide a web video stream — it is likely only available in the TikTok app or in another region."
     },
     "single": "Single link",
     "batch": "Queue",
