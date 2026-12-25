@@ -1,10 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
-  Badge,
-  Button,
   Caption1,
   Checkbox,
-  Field,
   makeStyles,
   Menu,
   MenuItem,
@@ -12,44 +9,36 @@ import {
   MenuPopover,
   MenuTrigger,
   mergeClasses,
-  Tab,
-  TabList,
   Text,
   tokens,
-  Tooltip,
 } from "@fluentui/react-components";
 import {
   ArrowDownload16Regular,
-  CheckmarkStarburst16Filled,
   Delete16Regular,
   FolderOpen16Regular,
   FolderSearch24Regular,
-  Image24Regular,
   MoreHorizontal16Regular,
   Open16Regular,
-  Search16Filled,
   SelectAllOn16Regular,
-  Video24Regular,
   Warning16Regular,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { ActionBar } from "../../components/ActionBar";
 import { confirm } from "../../components/ConfirmDialog";
+import { DropZone } from "../../components/DropZone";
 import { EmptyState } from "../../components/EmptyState";
-import { LogPanel } from "../../components/LogPanel";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { PathPicker } from "../../components/PathPicker";
-import { SliderField } from "../../components/SliderField";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsHint } from "../../components/SettingsPanel";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSegmented, UiSlider, UiStatus } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { useOpenPath } from "../../lib/useOpenPath";
 import { dialogFilter } from "../../lib/fileTypes";
-import { dirName, formatBytes, formatDuration } from "../../lib/format";
+import { dirName, fileName, formatBytes, formatDuration } from "../../lib/format";
 import { useJobRunner } from "../../lib/useJobRunner";
 import { errorMessage } from "../../lib/errors";
-import { claimDrop, DROP_ZONE_ATTR } from "../../lib/drop";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 
 type Mode = "image" | "video";
@@ -103,64 +92,49 @@ function keeper(group: MediaItem[]): MediaItem {
 }
 
 const useStyles = makeStyles({
-  dropOver: {
-    outline: `2px dashed ${tokens.colorBrandStroke1}`,
-    outlineOffset: "6px",
-    borderRadius: tokens.borderRadiusMedium,
-  },
-  setup: {
-    display: "grid",
-    gridTemplateColumns: "minmax(0, 2fr) minmax(220px, 1fr)",
-    gap: "20px",
-    alignItems: "end",
-    "@media (max-width: 850px)": {
-      gridTemplateColumns: "minmax(0, 1fr)",
-      gap: "12px",
-    },
-  },
-  stats: { display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" },
-  groups: { display: "flex", flexDirection: "column", gap: "14px" },
   group: {
     display: "flex",
     flexDirection: "column",
-    gap: "12px",
-    padding: "14px",
-    borderRadius: tokens.borderRadiusXLarge,
-    backgroundColor: tokens.colorNeutralBackground2,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
+    gap: "10px",
+    "& + &": { marginTop: "20px" },
   },
   groupHead: { display: "flex", alignItems: "center", gap: "10px" },
   groupTitle: { flexGrow: 1 },
-  items: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "10px" },
+  items: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(176px, 1fr))", gap: "10px" },
   item: {
     position: "relative",
     display: "flex",
     flexDirection: "column",
-    borderRadius: tokens.borderRadiusLarge,
+    borderRadius: "10px",
     overflow: "hidden",
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `2px solid transparent`,
-    boxShadow: tokens.shadow2,
+    backgroundColor: "var(--ui-surface-2)",
+    border: "2px solid var(--ui-border)",
     cursor: "pointer",
-    transitionProperty: "border-color, box-shadow",
+    transitionProperty: "border-color",
     transitionDuration: tokens.durationFast,
-    ":hover": { boxShadow: tokens.shadow8 },
+    ":hover": { border: "2px solid var(--ui-border-strong)" },
   },
-  itemSelected: { border: `2px solid ${tokens.colorPaletteRedBorder2}` },
+  itemSelected: {
+    border: "2px solid var(--ui-coral)",
+    ":hover": { border: "2px solid var(--ui-coral)" },
+  },
   thumb: {
     aspectRatio: "16 / 10",
     width: "100%",
     objectFit: "cover",
     display: "block",
-    backgroundColor: tokens.colorNeutralBackground3,
+    backgroundColor: "var(--ui-surface-inset)",
   },
-  noThumb: { aspectRatio: "16 / 10", display: "grid", placeItems: "center", color: tokens.colorNeutralForeground4, backgroundColor: tokens.colorNeutralBackground3 },
-  check: { position: "absolute", top: "6px", left: "6px", backgroundColor: tokens.colorNeutralBackground1, borderRadius: tokens.borderRadiusMedium },
-  keep: { position: "absolute", top: "8px", right: "8px" },
+  noThumb: { aspectRatio: "16 / 10", display: "grid", placeItems: "center", color: "var(--ui-ink-3)", backgroundColor: "var(--ui-surface-inset)" },
+  keep: {
+    position: "absolute",
+    top: "8px",
+    right: "8px",
+  },
   info: { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 10px 10px", minWidth: 0 },
   nameRow: { display: "flex", alignItems: "center", gap: "4px" },
   name: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  muted: { color: tokens.colorNeutralForeground3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  muted: { color: "var(--ui-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 });
 
 function ItemCard({ item, isKeeper, selected, onToggle, onTrash }: { item: MediaItem; isKeeper: boolean; selected: boolean; onToggle: () => void; onTrash: () => void }) {
@@ -173,12 +147,8 @@ function ItemCard({ item, isKeeper, selected, onToggle, onTrash }: { item: Media
   return (
     <div className={mergeClasses(styles.item, selected && styles.itemSelected)} onClick={onToggle} title={item.path}>
       {item.thumb ? <img className={styles.thumb} src={item.thumb} alt="" draggable={false} /> : <div className={styles.noThumb}>—</div>}
-      <Checkbox className={styles.check} checked={selected} onChange={onToggle} onClick={(e) => e.stopPropagation()} aria-label={t("duplicates.select")} />
-      {isKeeper && (
-        <Badge className={styles.keep} color="success" icon={<CheckmarkStarburst16Filled />}>
-          {t("duplicates.best")}
-        </Badge>
-      )}
+      <Checkbox className="ui-image-check is-danger" checked={selected} onChange={onToggle} onClick={(e) => e.stopPropagation()} aria-label={t("duplicates.select")} />
+      {isKeeper && <span className={mergeClasses("ui-image-tag", styles.keep)}>{t("duplicates.best")}</span>}
       <div className={styles.info}>
         <div className={styles.nameRow}>
           <Text weight="semibold" size={200} className={styles.name}>
@@ -186,7 +156,9 @@ function ItemCard({ item, isKeeper, selected, onToggle, onTrash }: { item: Media
           </Text>
           <Menu>
             <MenuTrigger disableButtonEnhancement>
-              <Button appearance="subtle" size="small" icon={<MoreHorizontal16Regular />} onClick={(e) => e.stopPropagation()} aria-label={t("common.more")} />
+              <UiButton size="sm" variant="subtle" iconOnly title={t("common.more")} onClick={(e) => e.stopPropagation()} aria-label={t("common.more")}>
+                <MoreHorizontal16Regular />
+              </UiButton>
             </MenuTrigger>
             <MenuPopover onClick={(e) => e.stopPropagation()}>
               <MenuList>
@@ -217,8 +189,6 @@ export default function DuplicatesPage() {
   const notify = useNotify();
   const form = useForm();
 
-  const [dropOver, setDropOver] = useState(false);
-
   const runner = useJobRunner<ScanResult>("duplicates", {
     onResult: (result) => form.set({ groups: result.groups, scanned: result.scanned, selected: new Set() }),
     onError: (error) => notify.error(t("duplicates.toast.error"), { body: error }),
@@ -243,13 +213,12 @@ export default function DuplicatesPage() {
   const groups = useMemo(() => form.groups ?? [], [form.groups]);
   const fullySelected = useMemo(() => new Set(groups.filter((g) => g.every((i) => form.selected.has(i.path)))), [groups, form.selected]);
   const totals = useMemo(() => {
-    const files = groups.reduce((n, g) => n + g.length, 0);
     const wasted = groups.reduce((n, g) => {
       const keep = keeper(g);
       return n + g.filter((i) => i !== keep).reduce((s, i) => s + i.size, 0);
     }, 0);
     const selectedBytes = groups.flat().filter((i) => form.selected.has(i.path)).reduce((s, i) => s + i.size, 0);
-    return { files, wasted, selectedBytes };
+    return { wasted, selectedBytes };
   }, [groups, form.selected]);
 
   const toggle = (path: string) => {
@@ -305,6 +274,11 @@ export default function DuplicatesPage() {
   const start = () =>
     runner.start(() => api.duplicates.scan(form.folder, form.mode, form.threshold)).catch((err) => notify.error(t("duplicates.toast.error"), { body: errorMessage(t, err) }));
 
+  const changeMode = (mode: Mode) => {
+    runner.reset();
+    form.set({ mode, groups: null, selected: new Set() });
+  };
+
   const changeFolder = (folder: string) => {
     if (folder === useForm.getState().folder) return;
     runner.reset();
@@ -326,144 +300,153 @@ export default function DuplicatesPage() {
 
   useToolShortcuts({ run: canStart && start, open: pickFolder });
 
-  return (
-    <ToolPage toolId="duplicates">
-      <Panel
-        title={t("duplicates.setup")}
-        actions={
-          <TabList size="small" disabled={busy} selectedValue={form.mode} onTabSelect={(_, d) => form.set({ mode: d.value as Mode, groups: null, selected: new Set() })}>
-            <Tab value="image" icon={<Image24Regular />}>
-              {t("duplicates.images")}
-            </Tab>
-            <Tab value="video" icon={<Video24Regular />}>
-              {t("duplicates.videos")}
-            </Tab>
-          </TabList>
-        }
-      >
-        <div
-          {...{ [DROP_ZONE_ATTR]: "" }}
-          className={mergeClasses(styles.setup, dropOver && styles.dropOver)}
-          onDragOver={(e) => {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = "copy";
-            setDropOver(true);
-          }}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropOver(false);
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDropOver(false);
-            claimDrop(e, dropFolder);
-          }}
-        >
-          <Field label={t("duplicates.folder")}>
-            <PathPicker value={form.folder} onChange={changeFolder} disabled={busy} />
-          </Field>
-          <SliderField
-            label={t("duplicates.sensitivity")}
-            hint={t("duplicates.sensitivityHint")}
-            value={form.threshold}
-            min={2}
-            max={24}
-            step={2}
-            onChange={(threshold) => form.set({ threshold })}
-          />
-        </div>
-      </Panel>
-
-      {form.groups && (
-        <Panel
-          title={t("duplicates.results")}
-          actions={
-            groups.length > 0 && (
-              <>
-                <Button appearance="subtle" icon={<SelectAllOn16Regular />} onClick={autoSelect}>
-                  {t("duplicates.autoSelect")}
-                </Button>
-                <Button appearance="subtle" icon={<ArrowDownload16Regular />} onClick={exportCsv}>
-                  {t("duplicates.exportCsv")}
-                </Button>
-              </>
-            )
+  const settings = (
+    <SettingsGroup title={t("duplicates.search")}>
+      <fieldset className="ui-fieldset" disabled={busy}>
+        <UiSegmented<Mode>
+          options={[
+            { value: "image", label: t("duplicates.images") },
+            { value: "video", label: t("duplicates.videos") },
+          ]}
+          value={form.mode}
+          ariaLabel={t("duplicates.search")}
+          onChange={changeMode}
+        />
+        <UiSlider
+          label={
+            <>
+              {t("duplicates.sensitivity")}
+              <SettingsHint text={t("duplicates.sensitivityHint")} />
+            </>
           }
-        >
-          {groups.length === 0 ? (
+          ariaLabel={t("duplicates.sensitivity")}
+          value={form.threshold}
+          min={2}
+          max={24}
+          step={2}
+          onChange={(threshold) => form.set({ threshold })}
+        />
+      </fieldset>
+    </SettingsGroup>
+  );
+
+  return (
+    <Workbench
+      toolId="duplicates"
+      empty={
+        !form.folder && (
+          <DropZone
+            fill
+            allowFolders
+            icon={FolderSearch24Regular}
+            title={t("duplicates.dropTitle")}
+            onFiles={dropFolder}
+            onBrowse={pickFolder}
+          />
+        )
+      }
+      onBrowse={busy ? undefined : pickFolder}
+      browseLabel={t("duplicates.changeFolder")}
+      onFiles={dropFolder}
+      settings={settings}
+      logs={runner.job?.logs}
+    >
+      <FileHead
+        name={fileName(form.folder) || form.folder}
+        title={form.folder}
+        info={
+          groups.length > 0
+            ? [
+                t("duplicates.statGroups", { count: groups.length }),
+                t("duplicates.statWasted", { size: formatBytes(totals.wasted) }),
+              ].join(" · ")
+            : undefined
+        }
+        onRemove={busy ? undefined : () => changeFolder("")}
+      >
+        {groups.length > 0 && (
+          <>
+            <UiButton size="sm" variant="subtle" onClick={autoSelect}>
+              <SelectAllOn16Regular />
+              {t("duplicates.autoSelect")}
+            </UiButton>
+            <UiButton size="sm" variant="subtle" onClick={exportCsv}>
+              <ArrowDownload16Regular />
+              CSV
+            </UiButton>
+          </>
+        )}
+      </FileHead>
+      {groups.length === 0 ? (
+        <div className="ui-wb-preview">
+          {form.groups ? (
             <EmptyState icon={FolderSearch24Regular} title={t("duplicates.noneTitle")}>
               {t("duplicates.noneBody", { count: form.scanned })}
             </EmptyState>
           ) : (
-            <>
-              <div className={styles.stats}>
-                <Badge appearance="tint" size="large">{t("duplicates.statGroups", { count: groups.length })}</Badge>
-                <Badge appearance="tint" size="large">{t("duplicates.statFiles", { count: totals.files })}</Badge>
-                <Badge appearance="tint" size="large" color="warning">
-                  {t("duplicates.statWasted", { size: formatBytes(totals.wasted) })}
-                </Badge>
-                <Caption1 className={styles.muted}>{t("duplicates.scannedOf", { count: form.scanned })}</Caption1>
-              </div>
-              <div className={styles.groups}>
-                {groups.map((group, gi) => {
-                  const keep = keeper(group);
-                  return (
-                    <div key={group[0].path} className={styles.group}>
-                      <div className={styles.groupHead}>
-                        <Text weight="semibold" className={styles.groupTitle}>
-                          {t("duplicates.groupTitle", { index: gi + 1, count: group.length })}
-                        </Text>
-                        {fullySelected.has(group) && (
-                          <Badge appearance="tint" color="danger" icon={<Warning16Regular />}>
-                            {t("duplicates.allSelected")}
-                          </Badge>
-                        )}
-                        <Caption1 className={styles.muted}>{formatBytes(group.reduce((s, i) => s + i.size, 0))}</Caption1>
-                      </div>
-                      <div className={styles.items}>
-                        {group.map((item) => (
-                          <ItemCard
-                            key={item.path}
-                            item={item}
-                            isKeeper={item === keep}
-                            selected={form.selected.has(item.path)}
-                            onToggle={() => toggle(item.path)}
-                            onTrash={() => trash([item.path])}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
+            <EmptyState icon={FolderSearch24Regular} title={t("duplicates.placeholder")} />
           )}
-        </Panel>
+        </div>
+      ) : (
+        <div className="ui-wb-scroll">
+          {groups.map((group, gi) => {
+            const keep = keeper(group);
+            return (
+              <div key={group[0].path} className={styles.group}>
+                <div className={styles.groupHead}>
+                  <Text weight="semibold" className={styles.groupTitle}>
+                    {t("duplicates.groupTitle", { index: gi + 1, count: group.length })}
+                  </Text>
+                  {fullySelected.has(group) && (
+                    <UiStatus tone="error" icon={<Warning16Regular />}>
+                      {t("duplicates.allSelected")}
+                    </UiStatus>
+                  )}
+                  <Caption1 className={styles.muted}>{formatBytes(group.reduce((sum, i) => sum + i.size, 0))}</Caption1>
+                </div>
+                <div className={styles.items}>
+                  {group.map((item) => (
+                    <ItemCard
+                      key={item.path}
+                      item={item}
+                      isKeeper={item === keep}
+                      selected={form.selected.has(item.path)}
+                      onToggle={() => toggle(item.path)}
+                      onTrash={() => trash([item.path])}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
 
-      {runner.job && runner.job.logs.length > 0 && <LogPanel logs={runner.job.logs} title={t("duplicates.logTitle")} />}
-
       <ActionBar
-        job={trashRunner.running ? trashRunner.job : runner.running ? runner.job : undefined}
+        job={trashRunner.running ? trashRunner.job : runner.job}
         idleText={
           form.selected.size
             ? t("duplicates.idle.selected", { count: form.selected.size, size: formatBytes(totals.selectedBytes) })
-            : form.folder
-              ? t("duplicates.idle.ready")
-              : t("duplicates.idle.pickFolder")
+            : ""
         }
         onCancel={trashRunner.running ? trashRunner.cancel : runner.cancel}
       >
-        {form.selected.size > 0 && (
-          <Tooltip content={t("duplicates.trashHint")} relationship="description">
-            <Button icon={<Delete16Regular />} disabled={busy} onClick={() => trash([...form.selected])}>
+        {form.selected.size > 0 ? (
+          <>
+            <UiButton disabled={!canStart} onClick={start}>
+              {t("duplicates.scanAgain")}
+            </UiButton>
+            <UiButton variant="danger" title={t("duplicates.trashHint")} disabled={busy} onClick={() => trash([...form.selected])}>
+              <Delete16Regular />
               {t("duplicates.trashSelected", { count: form.selected.size })}
-            </Button>
-          </Tooltip>
+            </UiButton>
+          </>
+        ) : (
+          <RunButton disabled={!canStart} onClick={start}>
+            {form.groups ? t("duplicates.scanAgain") : t("duplicates.scan")}
+          </RunButton>
         )}
-        <Button appearance="primary" icon={<Search16Filled />} disabled={!canStart} onClick={start}>
-          {t("duplicates.scan")}
-        </Button>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

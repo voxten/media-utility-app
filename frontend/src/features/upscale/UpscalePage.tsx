@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Button, Divider, makeStyles, Switch, Text, Toolbar, Tooltip } from "@fluentui/react-components";
-import { ArrowMaximize16Filled } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { ModelBanner } from "../../components/ModelBanner";
-import { Select } from "../../components/Select";
+import { ModelInstall } from "../../components/ModelBanner";
 import { useNotify } from "../../components/notify";
 import { useSaveOutput } from "../../components/SaveOutput";
+import { SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/SettingsPanel";
 import { SingleImageTool } from "../../components/SingleImageTool";
+import { UiSegmented, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { formatList, IMAGE_EXTENSIONS } from "../../lib/fileTypes";
 import { fileName } from "../../lib/format";
@@ -15,60 +14,13 @@ import { useJobRunner } from "../../lib/useJobRunner";
 import { errorMessage } from "../../lib/errors";
 import { useUpscaleForm, type AlphaMode, type ModelType } from "./store";
 
-const useStyles = makeStyles({
-  toolbar: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: "12px",
-    padding: "0",
-  },
-  optionItem: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-    minWidth: "160px",
-  },
-  modelDropdown: {
-    minWidth: "260px",
-  },
-  scaleDropdown: {
-    minWidth: "130px",
-  },
-  alphaDropdown: {
-    minWidth: "180px",
-  },
-  switchRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    marginTop: "16px",
-  },
-});
-
 const MODELS: Record<ModelType, { depId: string; size: string }> = {
   general: { depId: "upscale_general", size: "~4.8 MB" },
   anime: { depId: "upscale_anime", size: "~17.9 MB" },
 };
 
-function UpscaleModelBanner({ model, onInstalled }: { model: ModelType; onInstalled: () => void }) {
-  const { t } = useTranslation();
-  const m = MODELS[model];
-  return (
-    <ModelBanner
-      depId={m.depId}
-      title={t("upscale.modelPromo.title", { model: t(`upscale.models.${model}`) })}
-      description={t("upscale.modelPromo.desc")}
-      installLabel={t("upscale.modelPromo.installBtn", { size: m.size })}
-      readyMessage={t("upscale.modelPromo.ready")}
-      onInstalled={onInstalled}
-    />
-  );
-}
-
 export default function UpscalePage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
   const form = useUpscaleForm();
   const output = useSaveOutput("upscale", api.upscale.save);
@@ -120,10 +72,6 @@ export default function UpscalePage() {
 
   const run = () => {
     if (!form.image) return;
-    if (!currentModelReady) {
-      notify.warning(t("upscale.idle.needModel"));
-      return;
-    }
 
     const opts: UpscaleOptions = {
       path: form.image.path,
@@ -136,77 +84,66 @@ export default function UpscalePage() {
     runner.start(() => api.upscale.start(opts)).catch((err) => notify.error(errorMessage(t, err)));
   };
 
-  const modelOptions = [
-    { id: "general" as ModelType, label: t("upscale.models.general"), size: MODELS.general.size },
-    { id: "anime" as ModelType, label: t("upscale.models.anime"), size: MODELS.anime.size },
-  ];
-
-  const scaleOptions = [
-    { id: 4 as const, label: t("upscale.options.scale4x") },
-    { id: 2 as const, label: t("upscale.options.scale2x") },
-  ];
+  const modelOptions = (Object.keys(MODELS) as ModelType[]).map((id) => ({ value: id, label: t(`upscale.models.${id}`) }));
 
   const alphaOptions = [
-    { id: "smooth" as AlphaMode, label: t("upscale.options.alphaSmooth") },
-    { id: "ai" as AlphaMode, label: t("upscale.options.alphaAi") },
+    { value: "smooth" as AlphaMode, label: t("upscale.options.alphaSmooth") },
+    { value: "ai" as AlphaMode, label: t("upscale.options.alphaAi") },
   ];
 
-  const toolbar = form.image && !form.result && (
-    <Toolbar className={styles.toolbar} aria-label={t("tools.upscale.name")}>
-      <div className={styles.optionItem}>
-        <Text size={200} weight="semibold">{t("upscale.options.model")}</Text>
-        <Select
-          className={styles.modelDropdown}
-          options={modelOptions.map((m) => ({ value: m.id, label: modelsReady[m.id] ? m.label : `${m.label} (${m.size})` }))}
-          value={form.model}
-          onChange={(model) => form.set({ model })}
-          aria-label={t("upscale.options.model")}
-        />
-      </div>
-
-      <div className={styles.optionItem}>
-        <Text size={200} weight="semibold">{t("upscale.options.scale")}</Text>
-        <Select
-          className={styles.scaleDropdown}
-          options={scaleOptions.map((o) => ({ value: String(o.id), label: o.label }))}
+  const settings = (
+    <>
+      <SettingsGroup title={t("upscale.options.scale")}>
+        <UiSegmented
+          options={[
+            { value: "2", label: t("upscale.options.scale2x") },
+            { value: "4", label: t("upscale.options.scale4x") },
+          ]}
           value={String(form.scale)}
+          ariaLabel={t("upscale.options.scale")}
           onChange={(v) => {
-            const nextScale = Number(v) as 2 | 4;
-            form.set({ scale: nextScale });
-            if (form.sourcePath) output.setName(getDefaultOutFileName(form.sourcePath, nextScale));
+            const scale = Number(v) as 2 | 4;
+            form.set({ scale });
+            if (form.sourcePath) output.setName(getDefaultOutFileName(form.sourcePath, scale));
           }}
-          aria-label={t("upscale.options.scale")}
         />
-      </div>
-
-      {form.image.hasAlpha && (
-        <>
-          <Divider vertical />
-          <div className={styles.optionItem}>
-            <Text size={200} weight="semibold">{t("upscale.options.alphaMode")}</Text>
-            <Select
-              className={styles.alphaDropdown}
-              options={alphaOptions.map((a) => ({ value: a.id, label: a.label }))}
+        <SettingsRow label={t("upscale.options.model")} stacked>
+          <UiSelect
+            options={modelOptions}
+            value={form.model}
+            ariaLabel={t("upscale.options.model")}
+            onChange={(model) => form.set({ model })}
+          />
+        </SettingsRow>
+        {!currentModelReady && (
+          <ModelInstall
+            key={form.model}
+            depId={MODELS[form.model].depId}
+            installLabel={t("upscale.modelPromo.installBtn", { size: MODELS[form.model].size })}
+            readyMessage={t("upscale.modelPromo.ready")}
+            onInstalled={checkModels}
+          />
+        )}
+      </SettingsGroup>
+      {form.image?.hasAlpha && (
+        <SettingsGroup title={t("upscale.options.alphaMode")}>
+          <SettingsRow label={t("upscale.options.alphaMethod")}>
+            <UiSelect
+              options={alphaOptions}
               value={form.alphaMode}
+              ariaLabel={t("upscale.options.alphaMethod")}
               onChange={(alphaMode) => form.set({ alphaMode })}
-              aria-label={t("upscale.options.alphaMode")}
             />
-          </div>
-
-          <div className={styles.switchRow}>
-            <Switch
-              checked={form.antiHalo}
-              onChange={(_, data) => form.set({ antiHalo: data.checked })}
-              label={
-                <Tooltip content={t("upscale.options.antiHaloHint")} relationship="description">
-                  <span>{t("upscale.options.antiHalo")}</span>
-                </Tooltip>
-              }
-            />
-          </div>
-        </>
+          </SettingsRow>
+          <SettingsSwitch
+            label={t("upscale.options.antiHalo")}
+            hint={t("upscale.options.antiHaloHint")}
+            checked={form.antiHalo}
+            onChange={(antiHalo) => form.set({ antiHalo })}
+          />
+        </SettingsGroup>
       )}
-    </Toolbar>
+    </>
   );
 
   return (
@@ -216,24 +153,17 @@ export default function UpscalePage() {
       sourcePath={form.sourcePath}
       result={form.result}
       onLoad={load}
+      onClose={() => form.set({ image: null, sourcePath: "", result: null })}
       dropTitle={t("upscale.dropTitle")}
       dropHint={t("upscale.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
-      banner={!currentModelReady && <UpscaleModelBanner model={form.model} onInstalled={checkModels} />}
-      emptyBanner={!modelsReady.general && <UpscaleModelBanner model="general" onInstalled={checkModels} />}
       caption={form.image && `${form.image.width}×${form.image.height} → ${form.image.width * form.scale}×${form.image.height * form.scale}`}
-      toolbar={toolbar}
+      settings={settings}
       output={output}
       saveExtensions={[".png", ".jpg", ".webp"]}
       job={runner.job}
-      idleText={form.result ? t("upscale.idle.done") : currentModelReady ? t("upscale.idle.ready") : t("upscale.idle.needModel")}
       onCancel={runner.cancel}
+      runLabel={t("upscale.runBtn")}
       onRun={currentModelReady && !runner.running && run}
-      runAction={
-        <Button appearance="primary" icon={<ArrowMaximize16Filled />} disabled={!currentModelReady || runner.running} onClick={run}>
-          {t("upscale.runBtn")}
-        </Button>
-      }
-      resultActions={<Button onClick={() => form.set({ result: null })}>{t("common.backToOptions")}</Button>}
       onContinue={() => form.result && load(form.result.resultPath, true)}
     />
   );

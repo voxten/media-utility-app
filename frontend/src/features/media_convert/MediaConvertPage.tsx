@@ -1,24 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Field, Input, Switch, Tab, TabList } from "@fluentui/react-components";
-import { MusicNote216Regular, Play16Filled, Video16Regular } from "@fluentui/react-icons";
+import { Spinner } from "@fluentui/react-components";
+import { MusicNote2Regular, Video24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
-import { Columns } from "../../components/Columns";
 import { DropZone } from "../../components/DropZone";
 import { FileList } from "../../components/FileList";
-import { LogPanel } from "../../components/LogPanel";
 import { useNotify } from "../../components/notify";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { Select, type SelectOption } from "../../components/Select";
-import { TrimTimeline } from "../../components/timeline/TrimTimeline";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsNumber, SettingsRow, SettingsSwitch } from "../../components/SettingsPanel";
 import { TrimFields } from "../../components/timeline/TrimFields";
+import { TrimTimeline } from "../../components/timeline/TrimTimeline";
+import { SingleFileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiPillGroup, UiSegmented, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
+import { matchesExtensions } from "../../lib/drop";
 import { errorMessage } from "../../lib/errors";
 import { addUnique } from "../../lib/fileList";
-import { AUDIO_EXTENSIONS, dialogFilter, formatList, formatOptions, VIDEO_EXTENSIONS } from "../../lib/fileTypes";
-import { formatBytes } from "../../lib/format";
+import { AUDIO_EXTENSIONS, dialogFilter, formatList, VIDEO_EXTENSIONS } from "../../lib/fileTypes";
+import { formatBytes, formatDuration } from "../../lib/format";
 import type { MediaConvertResult, VideoCodec, VideoEncoders, VideoInfo } from "../../lib/types";
 import { useAcceptFiles } from "../../lib/useAcceptFiles";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
@@ -26,6 +27,7 @@ import { useJobRunner } from "../../lib/useJobRunner";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { useSettings } from "../../stores/settings";
 import { useFrameLoader } from "../gif/useFrameLoader";
+import { useStillFrame } from "../gif/useStillFrame";
 import {
   AUDIO_FORMATS,
   BITRATES,
@@ -47,7 +49,10 @@ const ENCODE_CODECS: Record<VideoFormat, readonly VideoCodec[]> = {
   webm: ["vp9", "av1"],
 };
 const CODEC_LABELS: Record<VideoCodec, string> = { h264: "H.264", hevc: "H.265", av1: "AV1", vp9: "VP9" };
+const DEVICE_LABELS = { nvenc: "NVENC", qsv: "Quick Sync", amf: "AMF" } as const;
+const TARGET_MB_PRESETS = [10, 25, 50, 100];
 
+const isAudioFile = (path: string) => matchesExtensions(path, AUDIO_EXTENSIONS);
 const isVideoFormat = (format: OutputFormat): format is VideoFormat => (VIDEO_FORMATS as readonly string[]).includes(format);
 
 export default function MediaConvertPage() {
@@ -62,6 +67,7 @@ export default function MediaConvertPage() {
   const hardware = useSettings((s) => s.settings?.videoHardwareEncoding ?? true);
   const video = isVideoFormat(form.format);
   const copy = video && form.sizeMode === "copy";
+  const hwDevice = hardware ? encoders?.devices[0] : undefined;
   const av1Ready = hardware && !!encoders?.devices.some((device) => device.codecs.includes("av1"));
   const codecs = isVideoFormat(form.format) ? ENCODE_CODECS[form.format].filter((codec) => codec !== "av1" || av1Ready) : [];
   const codec = codecs.includes(form.codec) ? form.codec : (codecs[0] ?? "h264");
@@ -122,7 +128,6 @@ export default function MediaConvertPage() {
   useIncomingTransfer("media_convert", addFiles);
 
   const canStart = form.files.length > 0 && !!outputDir && !runner.running;
-  const idleText = form.files.length ? t("common.idle.filesReady", { count: form.files.length }) : t("common.idle.pickFiles");
 
   const start = () =>
     runner
@@ -147,139 +152,213 @@ export default function MediaConvertPage() {
 
   useToolShortcuts({ run: canStart && start, open: browse });
 
-  const formatChoices = useMemo<SelectOption<OutputFormat>[]>(() => {
-    const videoChoices = formatOptions(VIDEO_FORMATS).map((o) => ({ ...o, keywords: t("media_convert.video") }));
-    if (copy) return videoChoices.filter((o) => copyFormats.includes(o.value));
-    return [
-      ...videoChoices,
-      ...formatOptions(AUDIO_FORMATS).map((o) => ({ ...o, label: `${o.label} · ${t("media_convert.audioOnly")}`, keywords: t("media_convert.audio") })),
-    ];
-  }, [t, copy, copyFormats]);
-  const codecChoices = codecs.map((value) => ({ value, label: CODEC_LABELS[value] }));
-  const qualityChoices = QUALITIES.map((value) => ({ value, label: t(`media_convert.quality.${value}`) }));
-  const heightChoices = HEIGHTS.map((value) => ({ value, label: value === "0" ? t("media_convert.keepResolution") : `${value}p` }));
-  const bitrateChoices = BITRATES.map((value) => ({ value, label: `${value} kb/s` }));
+  const formatOptions = useMemo(
+    () => [
+      ...VIDEO_FORMATS.filter((f) => !copy || copyFormats.includes(f)),
+      ...(copy ? [] : AUDIO_FORMATS),
+    ].map((f) => ({ value: f as OutputFormat, label: f.toUpperCase() })),
+    [copy, copyFormats],
+  );
+
+  const sizeModes: Array<{ value: SizeMode; label: string }> = [
+    { value: "quality", label: t("media_convert.byQuality") },
+    { value: "size", label: t("media_convert.bySize") },
+  ];
+  if (copyFormats.length > 0) sizeModes.push({ value: "copy", label: t("media_convert.copyOnly") });
 
   const duration = info?.duration ?? 0;
   const range = form.range ?? { start: 0, end: duration };
+  const still = useStillFrame(api.media_convert.frames, info?.hasVideo ? info.path : null, info?.height ?? 0, range.start);
+  const setRange = (start: number, end: number) => form.set({ range: { start, end } });
   const result = runner.result;
 
-  const outputPanel = (
-    <Panel title={t("media_convert.output")}>
-      <Field label={t("media_convert.format")}>
-        <Select searchable options={formatChoices} value={form.format} onChange={(format) => form.set({ format })} />
-      </Field>
-      {video ? (
-        <>
-          <TabList size="small" selectedValue={form.sizeMode} onTabSelect={(_, d) => selectSizeMode(d.value as SizeMode)}>
-            <Tab value="quality">{t("media_convert.byQuality")}</Tab>
-            <Tab value="size">{t("media_convert.bySize")}</Tab>
-            {copyFormats.length > 0 && <Tab value="copy">{t("media_convert.copyOnly")}</Tab>}
-          </TabList>
-          {!copy && (
-            <Field label={t("media_convert.codec")}>
-              <Select options={codecChoices} value={codec} onChange={(value) => form.set({ codec: value })} />
-            </Field>
+  const infoLine =
+    info &&
+    [
+      info.hasVideo && info.width > 0 && `${info.width}×${info.height}`,
+      info.hasVideo && info.fps > 0 && `${Math.round(info.fps)} fps`,
+      info.videoCodec?.toUpperCase(),
+      duration > 0 && formatDuration(duration),
+      formatBytes(info.size),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  const settings = (
+    <>
+      <SettingsGroup title={t("media_convert.output")}>
+        <SettingsRow label={t("media_convert.format")}>
+          <UiSelect<OutputFormat>
+            searchable
+            options={formatOptions}
+            value={form.format}
+            ariaLabel={t("media_convert.format")}
+            onChange={(format) => form.set({ format })}
+          />
+        </SettingsRow>
+        {video && !copy && (
+          <>
+            <SettingsRow label={t("media_convert.codec")}>
+              {hwDevice && <span className="ui-muted">{DEVICE_LABELS[hwDevice.id]}</span>}
+              <UiSelect<VideoCodec>
+                options={codecs.map((c) => ({ value: c, label: CODEC_LABELS[c] }))}
+                value={codec}
+                ariaLabel={t("media_convert.codec")}
+                onChange={(value) => form.set({ codec: value })}
+              />
+            </SettingsRow>
+            <SettingsRow label={t("media_convert.resolution")}>
+              <UiSelect
+                options={HEIGHTS.map((h) => ({ value: h, label: h === "0" ? t("media_convert.keepResolution") : `${h}p` }))}
+                value={form.height}
+                ariaLabel={t("media_convert.resolution")}
+                onChange={(height) => form.set({ height })}
+              />
+            </SettingsRow>
+          </>
+        )}
+        {!video && !LOSSLESS.has(form.format) && (
+          <SettingsRow label={t("media_convert.bitrate")}>
+            <UiSelect
+              options={BITRATES.map((b) => ({ value: b, label: `${b} kb/s` }))}
+              value={form.audioKbps}
+              ariaLabel={t("media_convert.bitrate")}
+              onChange={(audioKbps) => form.set({ audioKbps })}
+            />
+          </SettingsRow>
+        )}
+      </SettingsGroup>
+
+      {video && (
+        <SettingsGroup title={t("media_convert.compression")}>
+          <UiSegmented<SizeMode>
+            value={form.sizeMode}
+            onChange={selectSizeMode}
+            options={sizeModes}
+            ariaLabel={t("media_convert.compression")}
+          />
+          {copy && <p className="ui-set-note">{t("media_convert.copyHint")}</p>}
+          {form.sizeMode === "quality" && (
+            <SettingsRow label={t("media_convert.qualityLabel")}>
+              <UiSelect
+                options={QUALITIES.map((q) => ({ value: q, label: t(`media_convert.quality.${q}`) }))}
+                value={form.quality}
+                ariaLabel={t("media_convert.qualityLabel")}
+                onChange={(quality) => form.set({ quality })}
+              />
+            </SettingsRow>
           )}
-          {copy ? null : form.sizeMode === "quality" ? (
-            <Field label={t("media_convert.qualityLabel")}>
-              <Select options={qualityChoices} value={form.quality} onChange={(quality) => form.set({ quality })} />
-            </Field>
-          ) : (
-            <Field label={t("media_convert.targetSize")} hint={form.files.length > 1 ? t("media_convert.targetSizeEach") : undefined}>
-              <Input
-                type="number"
+          {form.sizeMode === "size" && (
+            <>
+              <SettingsNumber
+                label={form.files.length > 1 ? t("media_convert.targetSizeEach") : t("media_convert.targetSize")}
+                unit="MB"
                 min={1}
                 step={1}
-                value={String(form.targetMb)}
-                contentAfter="MB"
-                onChange={(_, d) => form.set({ targetMb: Math.max(1, Number(d.value) || 1) })}
+                value={form.targetMb}
+                onChange={(value) => form.set({ targetMb: Math.max(1, Number(value) || 1) })}
               />
-            </Field>
+              <UiPillGroup
+                size="sm"
+                value={String(form.targetMb)}
+                onChange={(v) => form.set({ targetMb: Number(v) })}
+                options={TARGET_MB_PRESETS.map((mb) => ({ value: String(mb), label: `${mb} MB` }))}
+              />
+            </>
+          )}
+        </SettingsGroup>
+      )}
+
+      {(video || !copy) && (
+        <SettingsGroup title={t("media_convert.audio")}>
+          {video && (
+            <SettingsSwitch label={t("media_convert.mute")} checked={form.mute} onChange={(mute) => form.set({ mute })} />
           )}
           {!copy && (
-            <Field label={t("media_convert.resolution")}>
-              <Select options={heightChoices} value={form.height} onChange={(height) => form.set({ height })} />
-            </Field>
+            <SettingsSwitch
+              label={t("media_convert.normalize")}
+              checked={form.normalize && !(video && form.mute)}
+              disabled={video && form.mute}
+              onChange={(normalize) => form.set({ normalize })}
+            />
           )}
-          <Switch label={t("media_convert.mute")} checked={form.mute} onChange={(_, d) => form.set({ mute: d.checked })} />
-        </>
-      ) : (
-        !LOSSLESS.has(form.format) && (
-          <Field label={t("media_convert.bitrate")}>
-            <Select options={bitrateChoices} value={form.audioKbps} onChange={(audioKbps) => form.set({ audioKbps })} />
-          </Field>
-        )
+        </SettingsGroup>
       )}
-      {!(video && form.mute) && !copy && (
-        <Switch
-          label={t("media_convert.normalize")}
-          checked={form.normalize}
-          onChange={(_, d) => form.set({ normalize: d.checked })}
-        />
-      )}
-      <OutputFolderField value={form.outputDir} onChange={(dir) => form.set({ outputDir: dir })} />
-    </Panel>
+    </>
   );
 
   return (
-    <ToolPage toolId="media_convert">
-      <Columns side={outputPanel}>
-        <Panel title={t("media_convert.files")}>
+    <Workbench
+      toolId="media_convert"
+      empty={
+        !form.files.length && (
           <DropZone
-            compact={form.files.length > 0}
+            fill
+            icon={Video24Regular}
             title={t("media_convert.dropTitle")}
             hint={formatList(MEDIA_EXTENSIONS)}
-            accept={MEDIA_EXTENSIONS}
             onFiles={addFiles}
             onBrowse={browse}
           />
-          <FileList
-            files={form.files}
-            icon={video ? <Video16Regular /> : <MusicNote216Regular />}
-            onChange={(files) => form.set({ files, range: null })}
-            sourceToolId="media_convert"
+        )
+      }
+      onBrowse={browse}
+      onFiles={addFiles}
+      settings={settings}
+      logs={runner.job?.logs}
+    >
+      {single ? (
+        <>
+          <SingleFileHead
+            path={single}
+            toolId="media_convert"
+            info={infoLine}
+            onRemove={() => form.set({ files: [], range: null })}
           />
-        </Panel>
-
-        {single && duration > 0 && !copy && (
-          <Panel
-            title={t("media_convert.trim")}
-            actions={
-              form.range && (
-                <Button size="small" appearance="subtle" onClick={() => form.set({ range: null })}>
-                  {t("media_convert.wholeFile")}
-                </Button>
-              )
-            }
-          >
-            <TrimTimeline
-              duration={duration}
-              frameAspect={info?.hasVideo && info.height > 0 ? info.width / info.height : 0}
-              loadFrames={loadFrames}
-              start={range.start}
-              end={range.end}
-              onChange={(start, end) => form.set({ range: { start, end } })}
-              snap={0.01}
-            />
-            <TrimFields
-              start={range.start}
-              end={range.end}
-              duration={duration}
-              onChange={(start, end) => form.set({ range: { start, end } })}
-            />
-          </Panel>
-        )}
-
-        {runner.job && runner.job.logs.length > 0 && <LogPanel logs={runner.job.logs} />}
-      </Columns>
+          <div className="ui-wb-preview">
+            {!info ? (
+              <Spinner size="small" />
+            ) : info.thumbnail ? (
+              <img src={still ?? info.thumbnail} alt="" />
+            ) : (
+              <span className="ui-icon-tile">{info.hasVideo ? <Video24Regular /> : <MusicNote2Regular />}</span>
+            )}
+          </div>
+          {duration > 0 && !copy && (
+            <div className="ui-wb-strip">
+              <TrimTimeline
+                duration={duration}
+                frameAspect={info?.hasVideo && info.height > 0 ? info.width / info.height : 0}
+                loadFrames={loadFrames}
+                start={range.start}
+                end={range.end}
+                onChange={setRange}
+                snap={0.01}
+              />
+              <TrimFields start={range.start} end={range.end} duration={duration} onChange={setRange}>
+                {form.range && (
+                  <UiButton size="sm" variant="subtle" onClick={() => form.set({ range: null })}>
+                    {t("media_convert.wholeFile")}
+                  </UiButton>
+                )}
+              </TrimFields>
+            </div>
+          )}
+        </>
+      ) : (
+        <FileList
+          files={form.files}
+          toolId="media_convert"
+          icon={(file) => (isAudioFile(file) ? <MusicNote2Regular /> : <Video24Regular />)}
+          onChange={(files) => form.set({ files, range: null })}
+        />
+      )}
 
       <ActionBar
         job={runner.job}
-        idleText={idleText}
+        fields={<OutputFields dir={form.outputDir} onDirChange={(dir) => form.set({ outputDir: dir })} />}
         result={
-          result &&
-          result.converted > 0 && {
+          !!result?.converted && {
             title: t("media_convert.done", { count: result.converted }),
             path: result.outPath ?? result.outputDir,
             folder: !result.outPath,
@@ -290,10 +369,10 @@ export default function MediaConvertPage() {
         }
         onCancel={runner.cancel}
       >
-        <Button appearance="primary" icon={<Play16Filled />} disabled={!canStart} onClick={start}>
+        <RunButton disabled={!canStart} onClick={start}>
           {t("media_convert.start")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

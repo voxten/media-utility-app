@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { Body1, Body1Strong, Caption1, makeStyles, mergeClasses, shorthands, Subtitle1, tokens } from "@fluentui/react-components";
+import { useTranslation } from "react-i18next";
+import { Body1Strong, Caption1, makeStyles, mergeClasses, shorthands, tokens } from "@fluentui/react-components";
 import { ArrowUpload24Regular, type FluentIcon } from "@fluentui/react-icons";
+import { UiButton } from "../design/controls";
+import { PlusIcon } from "../design/icons";
 import { claimDrop, DROP_ZONE_ATTR, matchesExtensions } from "../lib/drop";
 
 const useStyles = makeStyles({
@@ -9,45 +12,34 @@ const useStyles = makeStyles({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: "6px",
-    padding: "28px 24px",
+    gap: "12px",
+    padding: "32px 24px",
     textAlign: "center",
-    borderRadius: tokens.borderRadiusXLarge,
-    border: `1.5px dashed ${tokens.colorNeutralStroke1}`,
-    backgroundColor: tokens.colorNeutralCardBackground,
-    color: tokens.colorNeutralForeground2,
+    borderRadius: "14px",
+    border: "1px dashed var(--ui-border-strong)",
+    backgroundColor: "transparent",
+    color: "var(--ui-ink-2)",
     cursor: "pointer",
-    transitionProperty: "background-color, border-color, transform",
+    transitionProperty: "background-color, border-color",
     transitionDuration: tokens.durationFast,
     outlineStyle: "none",
-    ":hover": { ...shorthands.borderColor(tokens.colorBrandStroke1), backgroundColor: tokens.colorNeutralCardBackgroundHover },
+    ":hover": { ...shorthands.borderColor(tokens.colorBrandStroke1), backgroundColor: "var(--ui-surface)" },
     ":focus-visible": { ...shorthands.borderColor(tokens.colorStrokeFocus2), ...shorthands.borderStyle("solid") },
   },
   compact: { flexDirection: "row", padding: "14px 20px", gap: "12px", textAlign: "left" },
-  fill: { flexGrow: 1, minHeight: "320px", gap: "12px", padding: "48px 24px" },
+  fill: { flexGrow: 1, minHeight: "320px", padding: "48px 24px" },
   active: {
     ...shorthands.borderColor(tokens.colorBrandStroke1),
     ...shorthands.borderStyle("solid"),
-    backgroundColor: tokens.colorBrandBackground2,
-    transform: "scale(1.005)",
+    backgroundColor: "var(--ui-surface-2)",
   },
-  icon: {
-    color: tokens.colorBrandForeground1,
-    "& svg": { width: "32px", height: "32px" },
-  },
-  iconCompact: { "& svg": { width: "22px", height: "22px" } },
-  iconFill: {
-    width: "72px",
-    height: "72px",
-    display: "grid",
-    placeItems: "center",
-    borderRadius: tokens.borderRadiusCircular,
-    backgroundColor: tokens.colorBrandBackground2,
-    marginBottom: "4px",
-  },
+  iconCompact: { display: "grid", color: "var(--ui-ink-2)", "& svg": { width: "20px", height: "20px" } },
+  iconTile: { "& svg": { width: "20px", height: "20px" } },
   hint: { color: tokens.colorNeutralForeground3 },
   texts: { display: "flex", flexDirection: "column", gap: "2px" },
-  textsFill: { gap: "6px" },
+  textsPanel: { alignItems: "center", gap: "4px" },
+  title: { fontSize: "14.5px", fontWeight: 600, color: "var(--ui-ink)" },
+  panelHint: { maxWidth: "52ch", fontSize: "12.5px", lineHeight: 1.45, color: "var(--ui-ink-2)", textWrap: "balance" },
 });
 
 interface DropZoneProps {
@@ -67,6 +59,7 @@ interface DropZoneProps {
 
 export function DropZone({ title, hint, icon: Icon = ArrowUpload24Regular, accept, allowFolders, compact, fill, onFiles, onBrowse, className }: DropZoneProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [over, setOver] = useState(false);
 
   const accepts = (path: string) => matchesExtensions(path, accept) || (allowFolders && !/\.[^\\/]+$/.test(path));
@@ -74,11 +67,11 @@ export function DropZone({ title, hint, icon: Icon = ArrowUpload24Regular, accep
   return (
     <div
       {...{ [DROP_ZONE_ATTR]: "" }}
-      role="button"
-      tabIndex={0}
+      role={compact ? "button" : undefined}
+      tabIndex={compact ? 0 : undefined}
       className={mergeClasses(styles.zone, compact && styles.compact, fill && styles.fill, over && styles.active, className)}
       onClick={onBrowse}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onBrowse?.()}
+      onKeyDown={compact ? (e) => (e.key === "Enter" || e.key === " ") && onBrowse?.() : undefined}
       onDragEnter={(e) => {
         e.preventDefault();
         setOver(true);
@@ -99,13 +92,34 @@ export function DropZone({ title, hint, icon: Icon = ArrowUpload24Regular, accep
         });
       }}
     >
-      <span className={mergeClasses(styles.icon, compact && styles.iconCompact, fill && styles.iconFill)}>
+      <span className={compact ? styles.iconCompact : mergeClasses("ui-icon-tile", styles.iconTile)}>
         <Icon />
       </span>
-      <div className={mergeClasses(styles.texts, fill && styles.textsFill)}>
-        {fill ? <Subtitle1>{title}</Subtitle1> : <Body1Strong>{title}</Body1Strong>}
-        {hint && (fill ? <Body1 className={styles.hint}>{hint}</Body1> : <Caption1 className={styles.hint}>{hint}</Caption1>)}
-      </div>
+      {compact ? (
+        <div className={styles.texts}>
+          <Body1Strong>{title}</Body1Strong>
+          {hint && <Caption1 className={styles.hint}>{hint}</Caption1>}
+        </div>
+      ) : (
+        <>
+          <div className={mergeClasses(styles.texts, styles.textsPanel)}>
+            <span className={styles.title}>{title}</span>
+            {hint && <span className={styles.panelHint}>{hint}</span>}
+          </div>
+          {onBrowse && (
+            <UiButton
+              variant="primary"
+              onClick={(e) => {
+                e.stopPropagation();
+                onBrowse();
+              }}
+            >
+              <PlusIcon size={14} />
+              {t("common.browse")}
+            </UiButton>
+          )}
+        </>
+      )}
     </div>
   );
 }

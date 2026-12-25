@@ -1,7 +1,7 @@
 // Split view of ImageComparison (draggable divider). Pages use ImageComparison, not this directly.
 
 import React, { useEffect, useRef, useState } from "react";
-import { Caption1, makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
+import { makeStyles, mergeClasses } from "@fluentui/react-components";
 import { ChevronLeft16Filled, ChevronRight16Filled } from "@fluentui/react-icons";
 import { ON_IMAGE } from "../lib/onImage";
 
@@ -25,8 +25,7 @@ const useStyles = makeStyles({
   frame: {
     position: "relative",
     cursor: "ew-resize",
-    boxShadow: tokens.shadow16,
-    borderRadius: tokens.borderRadiusMedium,
+    borderRadius: "4px",
     overflow: "hidden",
     boxSizing: "border-box",
     lineHeight: 0,
@@ -58,7 +57,7 @@ const useStyles = makeStyles({
     width: "2px",
     marginLeft: "-1px",
     backgroundColor: ON_IMAGE.light,
-    boxShadow: `0 0 6px ${ON_IMAGE.outline}`,
+    boxShadow: `0 0 0 1px ${ON_IMAGE.hairline}`,
     zIndex: 3,
     pointerEvents: "none",
   },
@@ -75,7 +74,7 @@ const useStyles = makeStyles({
     justifyContent: "center",
     backgroundColor: ON_IMAGE.light,
     color: ON_IMAGE.dark,
-    boxShadow: tokens.shadow8,
+    boxShadow: `0 0 0 1px ${ON_IMAGE.hairline}`,
     cursor: "ew-resize",
     zIndex: 4,
     pointerEvents: "none",
@@ -83,11 +82,6 @@ const useStyles = makeStyles({
   label: {
     position: "absolute",
     top: "10px",
-    padding: "3px 8px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: ON_IMAGE.scrim,
-    color: ON_IMAGE.light,
-    lineHeight: tokens.lineHeightBase200,
     zIndex: 4,
     pointerEvents: "none",
   },
@@ -268,12 +262,8 @@ export function CompareSlider({
           </div>
         </div>
 
-        <Caption1 className={mergeClasses(styles.label, styles.labelLeft)}>
-          {beforeLabel}
-        </Caption1>
-        <Caption1 className={mergeClasses(styles.label, styles.labelRight)}>
-          {afterLabel}
-        </Caption1>
+        <span className={mergeClasses("ui-image-tag", styles.label, styles.labelLeft)}>{beforeLabel}</span>
+        <span className={mergeClasses("ui-image-tag", styles.label, styles.labelRight)}>{afterLabel}</span>
       </div>
     </div>
   );

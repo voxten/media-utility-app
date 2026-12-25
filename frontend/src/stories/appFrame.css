@@ -1,0 +1,25 @@
+/* A transform makes the window the frame of reference for the jobs panel, which is position: fixed. */
+.story-window {
+  position: relative;
+  width: 1280px;
+  max-width: 100%;
+  height: 820px;
+  max-height: 100vh;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.story-window .app-shell {
+  height: 100%;
+}
+
+.story-job-rows {
+  width: 426px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-sans);
+  font-size: 13px;
+  line-height: 1.35;
+}

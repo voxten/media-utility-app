@@ -1,4 +1,4 @@
-import type { SelectOption } from "../../components/Select";
+import type { UiSelectOption } from "../../design/controls";
 import { fileExtension, FILE_TYPES, PDF_EXTENSIONS } from "../../lib/fileTypes";
 import type { OcrLanguage } from "../../lib/types";
 
@@ -25,7 +25,7 @@ function displayName(tag: string, fallback: string, uiLanguage: string): string 
 }
 
 /** Installed recognition languages named in the UI language, sorted by that name. */
-export function languageOptions(languages: OcrLanguage[], uiLanguage: string): SelectOption[] {
+export function languageOptions(languages: OcrLanguage[], uiLanguage: string): UiSelectOption[] {
   return languages
     .map((lang) => ({ value: lang.tag, label: displayName(lang.tag, lang.name, uiLanguage), keywords: lang.tag }))
     .sort((a, b) => a.label.localeCompare(b.label, uiLanguage));

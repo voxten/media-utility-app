@@ -1,37 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Button,
-  Caption1,
-  Field,
-  Input,
-  makeStyles,
-  mergeClasses,
-  Spinner,
-  Tab,
-  TabList,
-  Textarea,
-  tokens,
-} from "@fluentui/react-components";
-import { Cloud24Regular, Desktop24Regular, Dismiss16Regular, FolderOpen16Regular, Speaker216Filled } from "@fluentui/react-icons";
+import { Spinner } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { AudioPlayer } from "../../components/AudioPlayer";
 import { useNotify } from "../../components/notify";
-import { Columns } from "../../components/Columns";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { Select } from "../../components/Select";
-import { SliderField } from "../../components/SliderField";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSegmented, UiSelect, UiSlider } from "../../design/controls";
+import { FolderIcon } from "../../design/icons";
 import { api } from "../../lib/bridge";
-import { useOpenPath } from "../../lib/useOpenPath";
-import { dialogFilter, formatOptions } from "../../lib/fileTypes";
+import { matchesExtensions } from "../../lib/drop";
+import { errorMessage } from "../../lib/errors";
+import { dialogFilter } from "../../lib/fileTypes";
 import { joinPath } from "../../lib/format";
 import { useJobRunner } from "../../lib/useJobRunner";
-import { errorMessage } from "../../lib/errors";
-import { claimDrop, DROP_ZONE_ATTR, matchesExtensions } from "../../lib/drop";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
-import { FORMATS, useTtsForm, type AudioFormat, type Engine } from "./store";
+import { FORMATS, useTtsForm, type Engine } from "./store";
 
 const TEXT_EXTENSIONS = [".txt"];
 
@@ -49,47 +36,11 @@ const RATE = {
 
 const voiceCache: Partial<Record<Engine, Voice[]>> = {};
 
-const useStyles = makeStyles({
-  textarea: {
-    minHeight: "280px",
-    display: "flex",
-    flexDirection: "column",
-    width: "100%",
-    "& textarea": {
-      maxHeight: "none",
-      minHeight: "inherit",
-      boxSizing: "border-box",
-      flexGrow: 1,
-      height: "100%",
-      fontSize: tokens.fontSizeBase400,
-      lineHeight: tokens.lineHeightBase400,
-    },
-  },
-  counter: { display: "flex", justifyContent: "space-between", color: tokens.colorNeutralForeground3 },
-  row: {
-    display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr) 110px",
-    gap: "12px",
-    alignItems: "start",
-    "@media (max-width: 480px)": { gridTemplateColumns: "minmax(0, 1fr)" },
-  },
-  narrowDropdown: { minWidth: "0", width: "100%" },
-  muted: { color: tokens.colorNeutralForeground3 },
-  dropOver: { "& textarea": { backgroundColor: tokens.colorBrandBackground2 } },
-  engineHint: { color: tokens.colorNeutralForeground3 },
-  player: { display: "flex", flexDirection: "column", gap: "10px" },
-  playerActions: { display: "flex", gap: "8px" },
-});
-
 export default function TtsPage() {
   const { t, i18n } = useTranslation();
-  const { reveal } = useOpenPath();
-  const styles = useStyles();
   const notify = useNotify();
   const form = useTtsForm();
   const [voices, setVoices] = useState<Voice[] | null>(voiceCache[form.engine] ?? null);
-  const [dropOver, setDropOver] = useState(false);
-  // Local, so a recording plays by itself only right after it is made, not on every visit.
   const [autoPlay, setAutoPlay] = useState(false);
 
   const runner = useJobRunner<{ outPath: string; bytes: number }>("tts", {
@@ -104,7 +55,6 @@ export default function TtsPage() {
     onError: (error) => notify.error(t("tts.toast.error"), { body: error }),
   });
 
-  // Clean up preview if the output file was deleted on disk.
   const lastOutput = form.lastOutput;
   const setForm = form.set;
   useEffect(() => {
@@ -121,7 +71,6 @@ export default function TtsPage() {
     return () => window.removeEventListener("focus", verifyFile);
   }, [lastOutput, setForm]);
 
-  // Load voices per engine (Edge needs the network; cached for the session).
   useEffect(() => {
     let cancelled = false;
     const cached = voiceCache[form.engine];
@@ -142,9 +91,11 @@ export default function TtsPage() {
     };
   }, [form.engine]);
 
-  const locales = useMemo(() => Array.from(new Set((voices ?? []).map((v) => v.locale).filter(Boolean))).sort(), [voices]);
+  const locales = useMemo(
+    () => Array.from(new Set((voices ?? []).map((v) => v.locale).filter(Boolean))).sort(),
+    [voices],
+  );
 
-  // Sensible defaults: the UI language's locale and its first voice.
   useEffect(() => {
     if (!voices?.length) return;
     const preferred = i18n.language === "pl" ? "pl-PL" : "en-US";
@@ -152,24 +103,27 @@ export default function TtsPage() {
     const locale = [form.locale, voiceLocale, preferred].find((l) => locales.includes(l)) ?? locales[0] ?? "";
     const voiceOk = voices.some((v) => v.id === form.voice && (!locale || v.locale === locale));
     form.set({ locale, voice: voiceOk ? form.voice : voices.find((v) => v.locale === locale)?.id ?? voices[0].id });
-  }, [voices]); // eslint-disable-line react-hooks/exhaustive-deps -- defaults only when a voice list loads, never over the user's pick
+  }, [voices]); // eslint-disable-line react-hooks/exhaustive-deps -- defaults only when a voice list loads
 
   const localeOptions = useMemo(() => {
     const names = new Intl.DisplayNames([i18n.language], { type: "language" });
     return locales.map((l) => ({ value: l, label: `${names.of(l) ?? l} · ${l}` }));
   }, [locales, i18n.language]);
 
-  const voiceOptions = (voices ?? [])
-    .filter((v) => !form.locale || v.locale === form.locale)
-    .map((v) => {
-      const gender = v.gender ? t(`tts.gender.${v.gender.toLowerCase()}`, { defaultValue: v.gender }) : "";
-      return {
-        value: v.id,
-        label: `${v.name} (${v.locale})`,
-        content: gender ? `${v.name} · ${gender}` : v.name,
-        keywords: `${v.id} ${gender}`,
-      };
-    });
+  const localeVoices = useMemo(
+    () => (voices ?? []).filter((v) => !form.locale || v.locale === form.locale),
+    [voices, form.locale],
+  );
+
+  const voiceOptions = useMemo(
+    () =>
+      localeVoices.map((v) => {
+        const gender = v.gender ? t(`tts.gender.${v.gender.toLowerCase()}`, { defaultValue: v.gender }) : "";
+        return { value: v.id, label: [v.name, gender].filter(Boolean).join(" · ") };
+      }),
+    [localeVoices, t],
+  );
+
   const rateCfg = RATE[form.engine];
   const effectiveOutDir = useOutputDir(form.outDir);
   const rawName = form.fileName.trim() || t("tts.defaultName");
@@ -178,17 +132,20 @@ export default function TtsPage() {
   const outPath = joinPath(effectiveOutDir, effectiveFileName);
   const words = form.text.trim() ? form.text.trim().split(/\s+/).length : 0;
 
-  const setFormat = (format: AudioFormat) => form.set({ format });
-
   const canStart = !!form.text.trim() && !!form.voice && !runner.running;
   const start = () =>
     runner
       .start(() =>
-        api.tts.synthesize({ text: form.text, engine: form.engine, voice: form.voice, rate: form.rate[form.engine], outPath }),
+        api.tts.synthesize({
+          text: form.text,
+          engine: form.engine,
+          voice: form.voice,
+          rate: form.rate[form.engine],
+          outPath,
+        }),
       )
       .catch((err) => notify.error(t("tts.toast.error"), { body: errorMessage(t, err) }));
 
-  /** A text file's content replaces an empty text or goes after the text already there. */
   const loadTextFile = async (path: string | undefined) => {
     if (!path) return;
     if (!matchesExtensions(path, TEXT_EXTENSIONS)) {
@@ -211,137 +168,121 @@ export default function TtsPage() {
 
   useToolShortcuts({ run: canStart && start, open: openTextFile });
 
-  const voicePanel = (
-    <Panel title={t("tts.voice")}>
-      <TabList size="small" selectedValue={form.engine} onTabSelect={(_, d) => form.set({ engine: d.value as Engine })}>
-        <Tab value="edge" icon={<Cloud24Regular />}>
-          {t("tts.engineEdge")}
-        </Tab>
-        <Tab value="pyttsx3" icon={<Desktop24Regular />}>
-          {t("tts.engineLocal")}
-        </Tab>
-      </TabList>
-      <Caption1 className={styles.engineHint}>{form.engine === "edge" ? t("tts.engineEdgeHint") : t("tts.engineLocalHint")}</Caption1>
-
-      {voices === null ? (
-        <Spinner size="small" label={t("tts.loadingVoices")} />
-      ) : (
-        <>
-          {locales.length > 1 && (
-            <Field label={t("tts.language")}>
-              <Select
-                searchable
-                options={localeOptions}
-                value={form.locale}
-                onChange={(locale) => form.set({ locale, voice: voices.find((v) => v.locale === locale)?.id ?? form.voice })}
+  const settings = (
+    <>
+      <SettingsGroup title={t("tts.voice")}>
+        <UiSegmented<Engine>
+          options={[
+            { value: "edge", label: t("tts.engineEdge") },
+            { value: "pyttsx3", label: t("tts.engineLocal") },
+          ]}
+          value={form.engine}
+          ariaLabel={t("tts.engine")}
+          onChange={(engine) => form.set({ engine })}
+        />
+        <p className="ui-set-note">{form.engine === "edge" ? t("tts.engineEdgeHint") : t("tts.engineLocalHint")}</p>
+        {voices === null ? (
+          <Spinner size="tiny" label={t("tts.loadingVoices")} />
+        ) : voices.length === 0 ? (
+          <p className="ui-set-note">{t("tts.noVoices")}</p>
+        ) : (
+          <>
+            {locales.length > 1 && (
+              <SettingsRow label={t("tts.language")} stacked>
+                <UiSelect
+                  searchable
+                  options={localeOptions}
+                  value={form.locale}
+                  ariaLabel={t("tts.language")}
+                  onChange={(locale) =>
+                    form.set({ locale, voice: voices.find((v) => v.locale === locale)?.id ?? form.voice })
+                  }
+                />
+              </SettingsRow>
+            )}
+            <SettingsRow label={t("tts.voiceLabel")} stacked>
+              <UiSelect
+                searchable={voiceOptions.length > 8}
+                options={voiceOptions}
+                value={form.voice}
+                ariaLabel={t("tts.voiceLabel")}
+                onChange={(voice) => form.set({ voice })}
               />
-            </Field>
-          )}
-          <Field label={t("tts.voiceLabel")} validationMessage={voices.length === 0 ? t("tts.noVoices") : undefined}>
-            <Select
-              searchable
-              options={voiceOptions}
-              value={form.voice}
-              onChange={(voice) => form.set({ voice })}
-              placeholder={t("tts.searchVoice")}
-            />
-          </Field>
-        </>
-      )}
-
-      <SliderField
-        label={t("tts.rate")}
-        value={form.rate[form.engine]}
-        min={rateCfg.min}
-        max={rateCfg.max}
-        step={rateCfg.step}
-        format={rateCfg.format ?? ((v: number) => t("tts.wordsPerMinute", { count: v }))}
-        onChange={(v) => form.set({ rate: { ...form.rate, [form.engine]: v } })}
-      />
-
-      <OutputFolderField value={form.outDir} onChange={(dir) => form.set({ outDir: dir })} />
-
-      <div className={styles.row}>
-        <Field label={t("tts.fileName")}>
-          <Input
-            value={form.fileName}
-            placeholder={t("tts.defaultName")}
-            onChange={(_, d) => form.set({ fileName: d.value })}
-            contentAfter={<Caption1 className={styles.muted}>.{form.format}</Caption1>}
+            </SettingsRow>
+          </>
+        )}
+        <UiSlider
+          label={t("tts.rate")}
+          value={form.rate[form.engine]}
+          min={rateCfg.min}
+          max={rateCfg.max}
+          step={rateCfg.step}
+          format={rateCfg.format ?? ((v: number) => t("tts.wordsPerMinute", { count: v }))}
+          onChange={(v) => form.set({ rate: { ...form.rate, [form.engine]: v } })}
+        />
+      </SettingsGroup>
+      <SettingsGroup>
+        <SettingsRow label={t("tts.format")}>
+          <UiSelect
+            options={FORMATS.map((f) => ({ value: f, label: f.toUpperCase() }))}
+            value={form.format}
+            ariaLabel={t("tts.format")}
+            onChange={(format) => form.set({ format })}
           />
-        </Field>
-        <Field label={t("tts.format")}>
-          <Select searchable className={styles.narrowDropdown} options={formatOptions(FORMATS)} value={form.format} onChange={setFormat} />
-        </Field>
-      </div>
-    </Panel>
+        </SettingsRow>
+      </SettingsGroup>
+    </>
   );
 
   return (
-    <ToolPage toolId="tts">
-      <Columns side={voicePanel}>
-        <Panel title={t("tts.text")}>
-          <Textarea
-            {...{ [DROP_ZONE_ATTR]: "" }}
-            className={mergeClasses(styles.textarea, dropOver && styles.dropOver)}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "copy";
-              setDropOver(true);
-            }}
-            onDragLeave={() => setDropOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDropOver(false);
-              claimDrop(e, (paths) => loadTextFile(paths[0]));
-            }}
-            resize="vertical"
-            value={form.text}
-            placeholder={t("tts.placeholder")}
-            onChange={(_, d) => form.set({ text: d.value })}
-          />
-          <div className={styles.counter}>
-            <Caption1>{t("tts.counter", { chars: form.text.length, words })}</Caption1>
-            {form.text && (
-              <Button appearance="subtle" size="small" onClick={() => form.set({ text: "" })}>
-                {t("common.clear")}
-              </Button>
-            )}
-          </div>
-        </Panel>
-
-        {form.lastOutput && (
-          <Panel
-            title={t("tts.preview")}
-            actions={
-              <>
-                <Button appearance="subtle" icon={<FolderOpen16Regular />} onClick={() => reveal(form.lastOutput!)}>
-                  {t("common.showInFolder")}
-                </Button>
-                <Button
-                  appearance="subtle"
-                  size="small"
-                  icon={<Dismiss16Regular />}
-                  onClick={() => form.set({ audioSrc: null, lastOutput: null })}
-                  aria-label={t("common.clear")}
-                />
-              </>
-            }
-          >
-            {form.audioSrc ? <AudioPlayer src={form.audioSrc} autoPlay={autoPlay} /> : <Caption1 className={styles.muted}>{form.lastOutput}</Caption1>}
-          </Panel>
-        )}
-      </Columns>
+    <Workbench
+      toolId="tts"
+      actions={
+        <UiButton size="sm" onClick={openTextFile}>
+          <FolderIcon size={14} />
+          {t("tts.loadFile")}
+        </UiButton>
+      }
+      onFiles={(paths) => loadTextFile(paths[0])}
+      settings={settings}
+    >
+      <FileHead
+        name={t("tts.text")}
+        info={form.text ? `${t("tts.chars", { count: form.text.length })} · ${t("tts.words", { count: words })}` : undefined}
+        onRemove={form.text ? () => form.set({ text: "" }) : undefined}
+        removeLabel={t("common.clear")}
+      />
+      <textarea
+        className="ui-wb-text"
+        value={form.text}
+        placeholder={t("tts.placeholder")}
+        aria-label={t("tts.text")}
+        onChange={(e) => form.set({ text: e.target.value })}
+      />
+      {form.audioSrc && (
+        <div className="ui-wb-strip">
+          <AudioPlayer src={form.audioSrc} autoPlay={autoPlay} />
+        </div>
+      )}
 
       <ActionBar
-        job={runner.running ? runner.job : undefined}
-        idleText={form.text.trim() ? t("tts.idle.ready", { voice: voices?.find((v) => v.id === form.voice)?.name ?? "—" }) : t("tts.idle.empty")}
+        job={runner.job}
+        fields={
+          <OutputFields
+            dir={form.outDir}
+            onDirChange={(dir) => form.set({ outDir: dir })}
+            name={form.fileName && effectiveFileName}
+            defaultName={effectiveFileName}
+            onNameChange={(name) => form.set({ fileName: name })}
+          />
+        }
+        result={!!form.lastOutput && { title: t("tts.done"), path: form.lastOutput, sourceToolId: "tts" }}
         onCancel={runner.cancel}
       >
-        <Button appearance="primary" icon={<Speaker216Filled />} disabled={!canStart} onClick={start}>
+        <RunButton disabled={!canStart} onClick={start}>
           {t("tts.generate")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

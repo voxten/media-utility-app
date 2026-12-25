@@ -1,50 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Caption1, Field, makeStyles, Switch, Text, tokens } from "@fluentui/react-components";
-import { ClosedCaption24Regular, Copy16Regular, DocumentArrowLeft16Regular } from "@fluentui/react-icons";
+import { ClosedCaption24Regular, Copy16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
-import { ModelBanner } from "../../components/ModelBanner";
+import { EmptyState } from "../../components/EmptyState";
+import { ModelInstall } from "../../components/ModelBanner";
 import { useNotify } from "../../components/notify";
-import { Columns } from "../../components/Columns";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { Select } from "../../components/Select";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/SettingsPanel";
+import { SingleFileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
+import { errorMessage } from "../../lib/errors";
 import { allFilesFilter, AUDIO_EXTENSIONS, dialogFilter, formatList, formatName, VIDEO_EXTENSIONS } from "../../lib/fileTypes";
 import { formatBytes, formatDuration, joinPath } from "../../lib/format";
 import type { TranscribeOptions, TranscribeResult, TranscriptFormat, WhisperModelInfo } from "../../lib/types";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { useJobRunner } from "../../lib/useJobRunner";
+import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { useSettings } from "../../stores/settings";
 import { languageOptions } from "./languages";
-import { errorMessage } from "../../lib/errors";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { useTranscribeForm } from "./store";
 
 const MEDIA_EXTENSIONS = [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS];
 const FORMATS: TranscriptFormat[] = ["srt", "vtt", "txt"];
 const DEFAULTS: TranscribeOptions = { model: "small", language: "", format: "srt", translate: false };
 
-const useStyles = makeStyles({
-  meta: { display: "flex", gap: "12px", flexWrap: "wrap", color: tokens.colorNeutralForeground3 },
-  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px 24px", alignItems: "end" },
-  transcript: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px",
-    maxHeight: "360px",
-    overflowY: "auto",
-    paddingRight: "4px",
-  },
-  line: { display: "grid", gridTemplateColumns: "56px 1fr", gap: "12px" },
-  time: { color: tokens.colorNeutralForeground3, fontVariantNumeric: "tabular-nums" },
-});
-
 export default function TranscribePage() {
   const { t, i18n } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
   const stored = useSettings((s) => s.settings?.transcribe);
   const updateSettings = useSettings((s) => s.update);
@@ -117,110 +102,117 @@ export default function TranscribePage() {
 
   if (!media) {
     return (
-      <ToolPage toolId="transcribe">
-        <DropZone
-          fill
-          icon={ClosedCaption24Regular}
-          title={t("transcribe.dropTitle")}
-          hint={t("transcribe.dropHint", { formats: formatList(MEDIA_EXTENSIONS) })}
-          accept={MEDIA_EXTENSIONS}
-          onFiles={(files) => files[0] && load(files[0])}
-          onBrowse={browse}
-        />
-      </ToolPage>
+      <Workbench
+        toolId="transcribe"
+        empty={
+          <DropZone
+            fill
+            icon={ClosedCaption24Regular}
+            title={t("transcribe.dropTitle")}
+            hint={t("transcribe.dropHint", { formats: formatList(MEDIA_EXTENSIONS) })}
+            accept={MEDIA_EXTENSIONS}
+            onFiles={(files) => files[0] && load(files[0])}
+            onBrowse={browse}
+          />
+        }
+      />
     );
   }
 
   const result = job.result;
 
-  const settingsPanel = (
+  const settings = (
     <>
-      <Panel>
-        <Field label={t("transcribe.model")}>
-          <Select options={modelOptions} value={options.model} onChange={(m) => setOption({ model: m })} />
-        </Field>
-        <Field label={t("transcribe.language")}>
-          <Select
+      <SettingsGroup title={t("transcribe.speech")}>
+        <SettingsRow label={t("transcribe.model")} stacked>
+          <UiSelect
+            options={modelOptions}
+            value={options.model}
+            ariaLabel={t("transcribe.model")}
+            onChange={(m) => setOption({ model: m })}
+          />
+        </SettingsRow>
+        {model && !model.ready && (
+          <ModelInstall
+            key={model.id}
+            depId={model.depId}
+            installLabel={t("transcribe.modelPromo.installBtn", { size: formatBytes(model.size) })}
+            readyMessage={t("transcribe.modelPromo.ready")}
+            onInstalled={refreshModels}
+          />
+        )}
+        <SettingsRow label={t("transcribe.language")} stacked>
+          <UiSelect
             searchable
             options={languages}
             value={options.language}
+            ariaLabel={t("transcribe.language")}
             onChange={(language) => setOption({ language })}
           />
-        </Field>
-        <Field label={t("common.outputFormat")}>
-          <Select
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup title={t("transcribe.output")}>
+        <SettingsRow label={t("common.format")}>
+          <UiSelect
             options={FORMATS.map((f) => ({ value: f, label: formatName(f) }))}
             value={options.format}
+            ariaLabel={t("common.format")}
             onChange={(format) => setOption({ format })}
           />
-        </Field>
-        <Switch
+        </SettingsRow>
+        <SettingsSwitch
+          label={t("transcribe.translate")}
+          hint={canTranslate ? undefined : t("transcribe.translateHint")}
           checked={options.translate && canTranslate}
           disabled={!canTranslate}
-          label={t("transcribe.translate")}
-          onChange={(_, d) => setOption({ translate: d.checked })}
+          onChange={(translate) => setOption({ translate })}
         />
-        <OutputFolderField value={form.outputDir} onChange={(dir) => form.set({ outputDir: dir })} />
-      </Panel>
-      {model && !model.ready && (
-        <ModelBanner
-          key={model.id}
-          depId={model.depId}
-          title={t("transcribe.modelPromo.title")}
-          description={t("transcribe.modelPromo.desc")}
-          installLabel={t("transcribe.modelPromo.installBtn", { size: formatBytes(model.size) })}
-          readyMessage={t("transcribe.modelPromo.ready")}
-          onInstalled={refreshModels}
-        />
-      )}
+      </SettingsGroup>
     </>
   );
 
   return (
-    <ToolPage toolId="transcribe">
-      <Columns side={settingsPanel}>
-        <Panel
-          title={media.fileName}
-          actions={
-            <Button appearance="subtle" icon={<DocumentArrowLeft16Regular />} onClick={browse}>
-              {t("transcribe.changeFile")}
-            </Button>
-          }
-        >
-          <Caption1 className={styles.meta}>
-            <span>{formatDuration(media.duration)}</span>
-            <span>{formatBytes(media.size)}</span>
-          </Caption1>
-        </Panel>
-
-        {result && (
-          <Panel
-              title={t("transcribe.transcript")}
-              actions={
-                <Button appearance="subtle" icon={<Copy16Regular />} onClick={() => copyText(result)}>
-                  {t("common.copy")}
-                </Button>
-              }
-            >
-              {result.segments.length === 0 ? (
-                <Text>{t("transcribe.noSpeech")}</Text>
-              ) : (
-                <div className={styles.transcript}>
-                  {result.segments.map((segment, index) => (
-                    <div key={index} className={styles.line}>
-                      <Caption1 className={styles.time}>{formatDuration(segment.start)}</Caption1>
-                      <Text>{segment.text}</Text>
-                    </div>
-                  ))}
-                </div>
-              )}
-          </Panel>
+    <Workbench
+      toolId="transcribe"
+      onBrowse={browse}
+      browseLabel={t("transcribe.changeFile")}
+      onFiles={(files) => files[0] && load(files[0])}
+      settings={settings}
+    >
+      <SingleFileHead
+        path={media.path}
+        toolId="transcribe"
+        info={`${formatDuration(media.duration)} · ${formatBytes(media.size)}`}
+        onRemove={() => {
+          job.reset();
+          form.set({ media: null });
+        }}
+      >
+        {!!result?.segments.length && (
+          <UiButton size="sm" variant="subtle" onClick={() => copyText(result)}>
+            <Copy16Regular />
+            {t("transcribe.copyText")}
+          </UiButton>
         )}
-      </Columns>
+      </SingleFileHead>
+      {result?.segments.length ? (
+        <div className="ui-wb-scroll ui-transcript">
+          {result.segments.map((segment, index) => (
+            <div key={index}>
+              <time>{formatDuration(segment.start)}</time>
+              <p>{segment.text}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="ui-wb-preview">
+          <EmptyState icon={ClosedCaption24Regular} title={result ? t("transcribe.noSpeech") : t("transcribe.placeholder")} />
+        </div>
+      )}
 
       <ActionBar
         job={job.job}
-        idleText={media ? t("common.idle.ready") : t("common.idle.pickFile")}
+        fields={<OutputFields dir={form.outputDir} onDirChange={(dir) => form.set({ outputDir: dir })} />}
         result={
           result && {
             title: t("transcribe.done"),
@@ -234,15 +226,10 @@ export default function TranscribePage() {
         }
         onCancel={job.cancel}
       >
-        <Button
-          appearance="primary"
-          icon={<ClosedCaption24Regular />}
-          disabled={!canStart}
-          onClick={start}
-        >
+        <RunButton disabled={!canStart} onClick={start}>
           {t("transcribe.start")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

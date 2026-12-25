@@ -83,7 +83,7 @@ export interface JobState extends JobInfo {
   result?: unknown;
   /** Extra fields from the last progress event (download speed, eta, ...). */
   extra: Record<string, unknown>;
-  /** Hidden from the jobs panel / recent list; pages keep their own job state. */
+  /** Removed from the job lists; pages keep their own job state. */
   dismissed?: boolean;
 }
 
@@ -92,12 +92,12 @@ interface JobsStore {
   order: string[];
   /** Finished jobs saved by the backend, newest first (this session's included). */
   history: HistoryEntry[];
-  /** Jobs whose retry already started, so every card of the same job (Home, Tasks) stops offering it. */
+  /** Jobs whose retry already started: the new job takes the failed one's place in the list. */
   retried: Record<string, true>;
-  clearFinished: () => void;
   loadHistory: () => Promise<void>;
-  /** Forgets one finished job; this session's card of it stays. */
-  removeHistory: (id: string) => Promise<void>;
+  /** Forgets one finished job. */
+  removeJob: (id: string) => Promise<void>;
+  /** Forgets every finished job; the running ones stay. */
   clearHistory: () => Promise<void>;
 }
 
@@ -107,20 +107,20 @@ export const useJobs = create<JobsStore>((set) => ({
   history: [],
   retried: {},
   loadHistory: async () => set({ history: await api.jobs.history() }),
-  removeHistory: async (id) => {
+  removeJob: async (id) => {
     await api.jobs.removeHistory(id);
     set((state) => ({ history: state.history.filter((entry) => entry.id !== id) }));
+    patch(id, () => ({ dismissed: true }));
   },
   clearHistory: async () => {
     await api.jobs.clearHistory();
-    set({ history: [] });
-  },
-  clearFinished: () =>
     set((state) => ({
+      history: [],
       jobs: Object.fromEntries(
         Object.entries(state.jobs).map(([id, job]) => [id, job.status === "running" ? job : { ...job, dismissed: true }]),
       ),
-    })),
+    }));
+  },
 }));
 
 /**
@@ -164,11 +164,19 @@ function markRetried(jobId: string) {
   useJobs.setState((state) => ({ retried: { ...state.retried, [jobId]: true } }));
 }
 
-/** Runs a failed job again with the same settings; the failed card gives way to the new job. */
+/** Runs a failed job again with the same settings; the failed one gives way to the new job. */
 export async function retryJob(jobId: string) {
   const newId = await api.jobs.retry(jobId);
   if (newId) markRetried(jobId);
   patch(jobId, () => (newId ? { dismissed: true } : { retryable: false }));
+  return newId;
+}
+
+/** Runs a cancelled job again from its saved call; the cancelled one gives way to the new job. */
+export async function rerunCancelled(jobId: string) {
+  const newId = await api.jobs.rerun(jobId);
+  markRetried(jobId);
+  patch(jobId, () => ({ dismissed: true }));
   return newId;
 }
 
@@ -251,7 +259,7 @@ export function initJobEvents() {
   );
 }
 
-/** History entries not already shown as a live card (jobs from this session that were not cleared). */
+/** History entries this session does not hold itself, or holds as removed from the lists. */
 export function earlierJobs(history: HistoryEntry[], jobs: Record<string, JobState>): HistoryEntry[] {
   return history.filter((entry) => !jobs[entry.id] || jobs[entry.id].dismissed);
 }
@@ -264,7 +272,7 @@ function historyResult(entry: HistoryEntry) {
   return { ...saved, files: entry.outputs };
 }
 
-/** A history entry in the shape JobCard renders. */
+/** A history entry in the shape of a job, as JobRow shows it. */
 export function historyJob(entry: HistoryEntry): JobState {
   return {
     ...entry,

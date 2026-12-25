@@ -1,157 +1,39 @@
-import { useState } from "react";
-import { Body1, Body1Strong, Button, Caption1, makeStyles, mergeClasses, shorthands, Text, tokens } from "@fluentui/react-components";
-import { ArrowRight16Regular, DocumentAdd16Regular, History24Regular, Link24Regular } from "@fluentui/react-icons";
+import { useMemo, useState } from "react";
+import { FolderOpen16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { CATEGORIES, CATEGORY_ACCENTS, CATEGORY_ICONS, TOOLS, toolById, type ToolDefinition } from "../../app/tools";
-import { HistoryJobCard, JobCard } from "../../components/JobCard";
-import { Page, Section } from "../../components/Page";
-import { ToolIconTile } from "../../components/ToolIconTile";
+import { TOOL_RAIL_GROUPS, toolForJob, toolsInRailGroup } from "../../app/tools";
+import { revealTarget } from "../../components/jobRow/targets";
+import { UiButton } from "../../design/controls";
+import { ArrowRightIcon, CheckIcon, LinkIcon } from "../../design/icons";
 import { api } from "../../lib/bridge";
 import { linkFromText, openClipboardLink } from "../../lib/clipboardLink";
 import { claimDrop, DROP_ZONE_ATTR } from "../../lib/drop";
 import { allFilesFilter } from "../../lib/fileTypes";
+import { translateMessage } from "../../lib/jobMessage";
 import { navigate } from "../../lib/router";
+import { useOpenPath } from "../../lib/useOpenPath";
 import { earlierJobs, listedJobs, useJobs } from "../../stores/jobs";
-import { useRecentTools } from "../../stores/recentTools";
 import { useTransferStore } from "../../stores/transfer";
 
-const useStyles = makeStyles({
-  quick: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    height: "56px",
-    padding: "0 8px 0 18px",
-    borderRadius: tokens.borderRadiusXLarge,
-    backgroundColor: tokens.colorNeutralCardBackground,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
-    boxShadow: tokens.shadow2,
-    color: tokens.colorNeutralForeground3,
-    transitionProperty: "border-color, background-color",
-    transitionDuration: tokens.durationFast,
-    ":hover:not(:focus-within)": { ...shorthands.borderColor(tokens.colorNeutralStroke1Hover) },
-    ":focus-within": { ...shorthands.borderColor(tokens.colorBrandStroke1) },
-  },
-  quickOver: {
-    backgroundColor: tokens.colorBrandBackground2,
-    ...shorthands.borderColor(tokens.colorBrandStroke1),
-    ...shorthands.borderStyle("dashed"),
-  },
-  quickIcon: { display: "flex", flexShrink: 0, "& svg": { width: "20px", height: "20px" } },
-  quickInput: {
-    flexGrow: 1,
-    minWidth: 0,
-    height: "100%",
-    padding: 0,
-    border: "none",
-    outlineStyle: "none",
-    backgroundColor: "transparent",
-    color: tokens.colorNeutralForeground1,
-    fontFamily: "inherit",
-    fontSize: tokens.fontSizeBase400,
-    "::placeholder": { color: tokens.colorNeutralForeground4 },
-  },
-  // Category groups flow into as many ~300px columns as fit, like a launcher.
-  groups: { columnWidth: "300px", columnGap: "16px" },
-  group: {
-    breakInside: "avoid",
-    marginBottom: "16px",
-    padding: "8px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "2px",
-    borderRadius: tokens.borderRadiusXLarge,
-    backgroundColor: tokens.colorNeutralCardBackground,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-  },
-  groupTitle: { display: "flex", alignItems: "center", gap: "8px", padding: "6px 8px", color: tokens.colorNeutralForeground1 },
-  groupIcon: { display: "flex", "& svg": { width: "20px", height: "20px" } },
-  row: {
-    display: "grid",
-    gridTemplateColumns: "32px minmax(0, 1fr)",
-    alignItems: "center",
-    columnGap: "12px",
-    width: "100%",
-    padding: "8px",
-    textAlign: "left",
-    border: "none",
-    borderRadius: tokens.borderRadiusLarge,
-    backgroundColor: "transparent",
-    color: tokens.colorNeutralForeground1,
-    fontFamily: "inherit",
-    cursor: "pointer",
-    outlineStyle: "none",
-    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
-    ":active": { backgroundColor: tokens.colorSubtleBackgroundPressed },
-    ":focus-visible": { outline: `2px solid ${tokens.colorStrokeFocus2}` },
-  },
-  rowText: { display: "flex", flexDirection: "column", minWidth: 0 },
-  description: {
-    color: tokens.colorNeutralForeground3,
-    display: "-webkit-box",
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: "vertical",
-    overflow: "hidden",
-  },
-  recent: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "12px" },
-  recentCard: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-start",
-    gap: "12px",
-    padding: "14px",
-    textAlign: "left",
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-    borderRadius: tokens.borderRadiusXLarge,
-    backgroundColor: tokens.colorNeutralCardBackground,
-    color: tokens.colorNeutralForeground1,
-    fontFamily: "inherit",
-    cursor: "pointer",
-    outlineStyle: "none",
-    transitionProperty: "background-color, border-color",
-    transitionDuration: tokens.durationFast,
-    ":hover": { backgroundColor: tokens.colorNeutralCardBackgroundHover, ...shorthands.borderColor(tokens.colorNeutralStroke2) },
-    ":active": { backgroundColor: tokens.colorNeutralCardBackgroundPressed },
-    ":focus-visible": { outline: `2px solid ${tokens.colorStrokeFocus2}` },
-  },
-  jobs: { display: "flex", flexDirection: "column", gap: "8px" },
-  empty: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    padding: "20px",
-    borderRadius: tokens.borderRadiusMedium,
-    border: `1px dashed ${tokens.colorNeutralStroke2}`,
-    color: tokens.colorNeutralForeground3,
-  },
-});
+const RECENT_LIMIT = 5;
 
-function ToolTile({ tool, large }: { tool: ToolDefinition; large?: boolean }) {
-  return <ToolIconTile icon={tool.icon} accent={tool.accent} size={large ? "large" : "small"} />;
-}
-
-function CategoryIcon({ category }: { category: keyof typeof CATEGORY_ICONS }) {
-  const Icon = CATEGORY_ICONS[category];
-  return <Icon />;
-}
-
-/** Paste a link (it opens in its download tool) or drop files (the "Send to" picker suggests a tool). */
-function QuickStart() {
-  const styles = useStyles();
+/** Paste a link (opens in its download tool) or drop files (opens the "Send to" picker). */
+function StartField() {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const [over, setOver] = useState(false);
   const link = linkFromText(text);
 
   const open = () => link && openClipboardLink(link);
-  const pickTool = (files: string[]) => useTransferStore.getState().openModal(files, undefined, "drop");
+  const pickTool = (files: string[]) =>
+    files.length && useTransferStore.getState().openModal(files, undefined, "drop");
   const browse = async () => pickTool(await api.dialogs.openFiles([allFilesFilter(t)]));
 
   return (
-    <section
+    <div
       {...{ [DROP_ZONE_ATTR]: "" }}
-      className={mergeClasses(styles.quick, over && styles.quickOver)}
+      className={`home-start${over ? " is-over" : ""}`}
       onDragEnter={(e) => {
         e.preventDefault();
         setOver(true);
@@ -169,122 +51,119 @@ function QuickStart() {
         claimDrop(e, pickTool);
       }}
     >
-      <span className={styles.quickIcon}>
-        <Link24Regular />
-      </span>
+      <LinkIcon size={18} />
       <input
-        className={styles.quickInput}
         value={text}
-        placeholder={t("home.quickStartPlaceholder")}
-        aria-label={t("home.quickStartPlaceholder")}
+        placeholder={t("home.startPlaceholder")}
+        aria-label={t("home.startPlaceholder")}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && open()}
       />
       {link ? (
-        <Button appearance="primary" icon={<ArrowRight16Regular />} iconPosition="after" onClick={open}>
-          {t("home.quickStartOpen")}
-        </Button>
+        <UiButton variant="primary" size="lg" onClick={open}>
+          {t("common.open")}
+          <ArrowRightIcon size={14} />
+        </UiButton>
       ) : (
-        <Button appearance="subtle" icon={<DocumentAdd16Regular />} onClick={browse}>
-          {t("home.quickStartBrowse")}
-        </Button>
+        <UiButton size="lg" onClick={browse}>
+          {t("common.browse")}
+        </UiButton>
       )}
+    </div>
+  );
+}
+
+function Tools() {
+  const { t } = useTranslation();
+  return (
+    <div className="home-tools">
+      {TOOL_RAIL_GROUPS.map((group) => (
+        <section key={group.id}>
+          <div className="ui-section-head">
+            <h2>{t(group.labelKey)}</h2>
+          </div>
+          {toolsInRailGroup(group.id).map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                className="home-tool"
+                title={t(`tools.${tool.id}.description`)}
+                onClick={() => navigate(tool.id)}
+              >
+                <Icon />
+                <span className="ui-truncate">{t(`tools.${tool.id}.name`)}</span>
+              </button>
+            );
+          })}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function RecentResults() {
+  const { t } = useTranslation();
+  const { reveal } = useOpenPath();
+  const jobs = useJobs(useShallow((s) => listedJobs(s).filter((job) => job.status === "done")));
+  const earlier = useJobs(useShallow((s) => earlierJobs(s.history, s.jobs).filter((entry) => entry.status === "done")));
+
+  const rows = useMemo(
+    () =>
+      [
+        ...jobs.map((job) => ({ id: job.id, kind: job.kind, title: job.title, path: revealTarget(job.result) })),
+        ...earlier.map((entry) => ({
+          id: entry.id,
+          kind: entry.kind,
+          title: entry.title,
+          path: entry.available ? entry.outputs[0] : null,
+        })),
+      ]
+        .filter((row) => row.path)
+        .slice(0, RECENT_LIMIT),
+    [jobs, earlier],
+  );
+
+  if (!rows.length) return null;
+
+  return (
+    <section>
+      <div className="ui-section-head">
+        <h2>{t("home.recent")}</h2>
+      </div>
+      <div className="ui-section-card">
+        {rows.map((row) => {
+          const tool = toolForJob(row.kind);
+          const toolName = tool ? t(`tools.${tool.id}.name`) : "";
+          const title = translateMessage(t, row.title) || toolName;
+          return (
+            <div key={row.id} className="home-recent">
+              <CheckIcon size={16} className="ui-sage" />
+              <span className="home-recent-title ui-truncate" title={title}>
+                {title}
+              </span>
+              {toolName !== title && <span className="ui-muted">{toolName}</span>}
+              <UiButton size="sm" variant="subtle" onClick={() => reveal(row.path!)}>
+                <FolderOpen16Regular />
+                {t("common.showInFolder")}
+              </UiButton>
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
 
-function RecentTools() {
-  const styles = useStyles();
-  const { t } = useTranslation();
-  const tools = useRecentTools(useShallow((s) => s.ids.map(toolById).filter((tool): tool is ToolDefinition => !!tool)));
-  if (tools.length === 0) return null;
-
-  return (
-    <Section title={t("home.recentTools")}>
-      <div className={styles.recent}>
-        {tools.map((tool) => (
-          <button key={tool.id} type="button" className={styles.recentCard} onClick={() => navigate(tool.id)}>
-            <ToolTile tool={tool} large />
-            <Body1Strong>{t(`tools.${tool.id}.name`)}</Body1Strong>
-          </button>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-function ToolGroups() {
-  const styles = useStyles();
-  const { t } = useTranslation();
-  return (
-    <div className={styles.groups}>
-      {CATEGORIES.map((category) => {
-        const tools = TOOLS.filter((tool) => tool.category === category);
-        if (tools.length === 0) return null;
-        return (
-          <section key={category} className={styles.group} aria-label={t(`categories.${category}`)}>
-            <Text as="h2" weight="semibold" size={300} className={styles.groupTitle}>
-              <span className={styles.groupIcon} style={{ color: CATEGORY_ACCENTS[category] }}>
-                <CategoryIcon category={category} />
-              </span>
-              {t(`categories.${category}`)}
-            </Text>
-            {tools.map((tool) => (
-              <button key={tool.id} type="button" className={styles.row} onClick={() => navigate(tool.id)}>
-                <ToolTile tool={tool} />
-                <span className={styles.rowText}>
-                  <Body1Strong>{t(`tools.${tool.id}.name`)}</Body1Strong>
-                  <Caption1 className={styles.description}>{t(`tools.${tool.id}.description`)}</Caption1>
-                </span>
-              </button>
-            ))}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-const RECENT_LIMIT = 6;
-
-function RecentJobs() {
-  const styles = useStyles();
-  const { t } = useTranslation();
-  const jobs = useJobs(useShallow((s) => listedJobs(s).slice(0, RECENT_LIMIT)));
-  const earlier = useJobs(useShallow((s) => earlierJobs(s.history, s.jobs).slice(0, Math.max(0, RECENT_LIMIT - jobs.length))));
-
-  if (jobs.length === 0 && earlier.length === 0) {
-    return (
-      <div className={styles.empty}>
-        <History24Regular />
-        <Body1>{t("home.noJobs")}</Body1>
-      </div>
-    );
-  }
-
-  return (
-    <div className={styles.jobs}>
-      {jobs.map((job) => (
-        <JobCard key={job.id} job={job} />
-      ))}
-      {earlier.map((entry) => (
-        <HistoryJobCard key={entry.id} entry={entry} />
-      ))}
-    </div>
-  );
-}
-
 export default function HomePage() {
-  const { t } = useTranslation();
-
   return (
-    <Page title={t("home.greeting")} description={t("home.subtitle")}>
-      <QuickStart />
-      <RecentTools />
-      <ToolGroups />
-      <Section title={t("home.recentJobs")}>
-        <RecentJobs />
-      </Section>
-    </Page>
+    <div className="ui-plain">
+      <div className="ui-plain-inner">
+        <StartField />
+        <Tools />
+        <RecentResults />
+      </div>
+    </div>
   );
 }

@@ -1,47 +1,28 @@
-// Layout shared by tools that edit one image: drop zone, file panel with options, preview stage,
-// before/after comparison, save fields and the action bar.
+// Frame shared by tools that edit one image: preview, before/after comparison, settings,
+// save fields and the action bar.
 
-import type { ReactNode } from "react";
-import { Button, Caption1, makeStyles, mergeClasses, Text, tokens } from "@fluentui/react-components";
-import { ArrowRight16Regular, FolderOpen16Regular, Image24Regular, ImageEdit20Regular, Save16Regular } from "@fluentui/react-icons";
+import type { ReactElement, ReactNode } from "react";
+import { makeStyles, mergeClasses } from "@fluentui/react-components";
+import { Image24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
+import { UiButton } from "../design/controls";
 import { api } from "../lib/bridge";
 import { checkerboard } from "../lib/checkerboard";
 import { dialogFilter, IMAGE_EXTENSIONS } from "../lib/fileTypes";
 import { fileName } from "../lib/format";
-import { IMAGE_STAGE_CONTENT_HEIGHT, IMAGE_STAGE_HEIGHT, IMAGE_STAGE_PADDING } from "../lib/imageStage";
 import { useIncomingTransfer } from "../lib/useIncomingTransfer";
+import { useToolShortcuts } from "../lib/useToolShortcuts";
 import type { JobState } from "../stores/jobs";
-import { useTransferStore } from "../stores/transfer";
 import { ActionBar } from "./ActionBar";
 import { DropZone } from "./DropZone";
 import { ImageComparison } from "./ImageComparison";
-import { ToolPage } from "./Page";
-import { Panel } from "./Panel";
-import { type SaveOutput, SaveOutputFields } from "./SaveOutput";
-import { useToolShortcuts } from "../lib/useToolShortcuts";
+import { OutputFields } from "./OutputFields";
+import { RunButton } from "./RunButton";
+import type { SaveOutput } from "./SaveOutput";
+import { SingleFileHead, Workbench } from "./Workbench";
 
 const useStyles = makeStyles({
-  fileRow: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", color: tokens.colorNeutralForeground3 },
-  stage: {
-    height: IMAGE_STAGE_HEIGHT,
-    minHeight: "340px",
-    borderRadius: tokens.borderRadiusLarge,
-    overflow: "hidden",
-    display: "grid",
-    placeItems: "center",
-    padding: IMAGE_STAGE_PADDING,
-    boxSizing: "border-box",
-    position: "relative",
-  },
   checker: checkerboard(),
-  preview: {
-    maxWidth: "100%",
-    maxHeight: IMAGE_STAGE_CONTENT_HEIGHT,
-    objectFit: "contain",
-    boxShadow: tokens.shadow16,
-    borderRadius: tokens.borderRadiusMedium,
-  },
   hidden: { display: "none" },
   contents: { display: "contents" },
 });
@@ -59,31 +40,27 @@ interface SingleImageToolProps {
   sourcePath: string;
   result: { dataUrl: string; resultPath: string } | null;
   onLoad: (path: string) => void;
+  onClose: () => void;
   dropTitle: string;
   dropHint: string;
-  /** Model download prompt; `emptyBanner` replaces it while no image is loaded. */
-  banner?: ReactNode;
-  emptyBanner?: ReactNode;
   /** Text after the file name; defaults to the image size. */
   caption?: ReactNode;
-  /** Options shown above the stage. */
-  toolbar?: ReactNode;
+  settings: ReactNode;
   /** Replaces the plain preview while editing; stays mounted (hidden) while the result is compared. */
   editor?: ReactNode;
-  /** Stage background instead of the checkerboard. */
+  /** Preview background instead of the checkerboard. */
   stageClassName?: string;
   afterLabel?: string;
   output: SaveOutput;
   saveExtensions: string[];
   job?: JobState;
-  idleText: ReactNode;
   onCancel: () => void;
-  /** Primary action while no result is shown. */
-  runAction: ReactNode;
-  /** What Ctrl+Enter does while no result is shown; falsy while the action is disabled. */
+  /** Main action; `onRun` is falsy while it is not possible. */
+  runLabel: string;
+  runIcon?: ReactElement;
   onRun: (() => void) | false;
-  /** Leading buttons while the result is shown (e.g. back to options, run again). */
-  resultActions?: ReactNode;
+  /** Leaves the result and goes back to the `editor`; without it the action can be run again from the bar. */
+  back?: { label: string; onClick: () => void };
   /** Load the result as the new input. */
   onContinue?: () => void;
 }
@@ -94,23 +71,22 @@ export function SingleImageTool({
   sourcePath,
   result,
   onLoad,
+  onClose,
   dropTitle,
   dropHint,
-  banner,
-  emptyBanner = banner,
   caption,
-  toolbar,
+  settings,
   editor,
   stageClassName,
   afterLabel,
   output,
   saveExtensions,
   job,
-  idleText,
   onCancel,
-  runAction,
+  runLabel,
+  runIcon,
   onRun,
-  resultActions,
+  back,
   onContinue,
 }: SingleImageToolProps) {
   const styles = useStyles();
@@ -125,90 +101,99 @@ export function SingleImageTool({
     if (path) onLoad(path);
   };
 
-  useToolShortcuts({ run: result ? output.canSave && (() => output.saveHere(result.resultPath)) : onRun, open: browse });
-
-  if (!image) {
-    return (
-      <ToolPage toolId={toolId}>
-        <DropZone
-          fill
-          icon={Image24Regular}
-          title={dropTitle}
-          hint={dropHint}
-          accept={IMAGE_EXTENSIONS}
-          onFiles={(paths) => onLoad(paths[0])}
-          onBrowse={browse}
-        />
-        {emptyBanner}
-      </ToolPage>
-    );
-  }
+  const running = job?.status === "running";
+  const canSave = output.canSave && !running;
+  useToolShortcuts({ run: result ? canSave && (() => output.saveHere(result.resultPath)) : onRun, open: browse });
 
   return (
-    <ToolPage toolId={toolId}>
-      <Panel
-        title={
-          <span className={styles.fileRow}>
-            <Image24Regular />
-            <Text weight="semibold">{fileName(sourcePath)}</Text>
-            <Caption1>{caption ?? `${image.width}×${image.height}`}</Caption1>
-          </span>
-        }
-        actions={
-          <>
-            <Button appearance="subtle" icon={<ImageEdit20Regular />} onClick={browse}>
-              {t("common.changeImage")}
-            </Button>
-            <Button
-              appearance="subtle"
-              icon={<ArrowRight16Regular />}
-              onClick={() => useTransferStore.getState().openModal([result?.resultPath ?? sourcePath], toolId)}
-            >
-              {t("transfer.sendTo")}
-            </Button>
-          </>
-        }
-      >
-        {banner}
-        {toolbar}
-
-        <div className={mergeClasses(styles.stage, stageClassName ?? styles.checker)}>
-          {result && (
-            <ImageComparison
-              before={image.dataUrl}
-              after={result.dataUrl}
-              afterLabel={afterLabel}
-              aspectRatio={image.width && image.height ? image.width / image.height : undefined}
-            />
-          )}
-          <div className={result ? styles.hidden : styles.contents}>
-            {editor ?? <img src={image.dataUrl} alt={fileName(sourcePath)} className={styles.preview} draggable={false} />}
+    <Workbench
+      toolId={toolId}
+      empty={
+        !image && (
+          <DropZone
+            fill
+            icon={Image24Regular}
+            title={dropTitle}
+            hint={dropHint}
+            accept={IMAGE_EXTENSIONS}
+            onFiles={(paths) => onLoad(paths[0])}
+            onBrowse={browse}
+          />
+        )
+      }
+      onBrowse={browse}
+      browseLabel={t("common.changeImage")}
+      onFiles={(paths) => onLoad(paths[0])}
+      settings={settings}
+    >
+      {image && (
+        <>
+          <SingleFileHead
+            path={sourcePath}
+            toolId={toolId}
+            sendPath={result?.resultPath}
+            info={caption ?? `${image.width}×${image.height}`}
+            onRemove={onClose}
+          >
+            {result && back && (
+              <UiButton size="sm" variant="subtle" onClick={back.onClick}>
+                {back.label}
+              </UiButton>
+            )}
+            {result && onContinue && (
+              <UiButton size="sm" variant="subtle" onClick={onContinue}>
+                {t("common.continueWithResult")}
+              </UiButton>
+            )}
+          </SingleFileHead>
+          <div className={mergeClasses("ui-wb-preview", stageClassName ?? styles.checker)}>
+            {result && (
+              <ImageComparison
+                before={image.dataUrl}
+                after={result.dataUrl}
+                afterLabel={afterLabel}
+                aspectRatio={image.width && image.height ? image.width / image.height : undefined}
+              />
+            )}
+            {editor ? (
+              <div className={result ? styles.hidden : styles.contents}>{editor}</div>
+            ) : (
+              !result && <img src={image.dataUrl} alt={fileName(sourcePath)} draggable={false} />
+            )}
           </div>
-        </div>
 
-        <SaveOutputFields output={output} />
-      </Panel>
-
-      <ActionBar job={job} idleText={idleText} onCancel={onCancel}>
-        {result ? (
-          <>
-            {resultActions}
-            {onContinue && <Button onClick={onContinue}>{t("common.continueWithResult")}</Button>}
-            <Button appearance="primary" icon={<Save16Regular />} disabled={!output.canSave} onClick={() => output.saveHere(result.resultPath)}>
-              {t("common.saveBtn")}
-            </Button>
-            <Button
-              appearance="subtle"
-              icon={<FolderOpen16Regular />}
-              onClick={() => output.saveAs(result.resultPath, [dialogFilter(t, "images", saveExtensions)])}
-            >
-              {t("common.saveAs")}
-            </Button>
-          </>
-        ) : (
-          runAction
-        )}
-      </ActionBar>
-    </ToolPage>
+          <ActionBar
+            job={job}
+            fields={
+              <OutputFields dir={output.pickedDir} onDirChange={output.setDir} name={output.name} onNameChange={output.setName} />
+            }
+            onCancel={onCancel}
+          >
+            {result ? (
+              <>
+                {!back && (
+                  <UiButton disabled={!onRun} onClick={() => onRun && onRun()}>
+                    {t("jobs.rerun")}
+                  </UiButton>
+                )}
+                <UiButton
+                  disabled={running}
+                  onClick={() => output.saveAs(result.resultPath, [dialogFilter(t, "images", saveExtensions)])}
+                >
+                  {t("common.saveAs")}
+                </UiButton>
+                <RunButton disabled={!canSave} onClick={() => output.saveHere(result.resultPath)}>
+                  {t("common.saveBtn")}
+                </RunButton>
+              </>
+            ) : (
+              <RunButton icon={runIcon} disabled={!onRun} onClick={() => onRun && onRun()}>
+                {runLabel}
+              </RunButton>
+            )}
+          </ActionBar>
+        </>
+      )}
+    </Workbench>
   );
 }

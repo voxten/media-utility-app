@@ -1,7 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Button, Caption1, makeStyles, tokens } from "@fluentui/react-components";
+import { Caption1, makeStyles, tokens } from "@fluentui/react-components";
 import { ErrorCircle24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
+import { UiButton } from "../design/controls";
 import { reportError } from "../lib/errors";
 import { EmptyState } from "./EmptyState";
 
@@ -32,9 +33,9 @@ export function ErrorScreen({ message, actions }: { message: string; actions: Er
         <Caption1 className={styles.detail}>{message || t("errors.unknown")}</Caption1>
         <span className={styles.actions}>
           {actions.map((action, index) => (
-            <Button key={action.label} appearance={index === 0 ? "primary" : "secondary"} onClick={action.onClick}>
+            <UiButton key={action.label} variant={index === 0 ? "primary" : "secondary"} onClick={action.onClick}>
               {action.label}
-            </Button>
+            </UiButton>
           ))}
         </span>
       </EmptyState>

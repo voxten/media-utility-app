@@ -13,7 +13,7 @@ body,
 }
 
 body {
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--ui-font-sans);
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Button, makeStyles, mergeClasses, Tooltip, tokens } from "@fluentui/react-components";
-import { Checkmark16Filled, Dismiss16Regular, ArrowReset24Regular } from "@fluentui/react-icons";
+import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
+import { UiButton } from "../design/controls";
+import { CheckIcon, RefreshIcon, XIcon } from "../design/icons";
 
 export interface CropRect {
   x: number;
@@ -26,7 +27,6 @@ interface InteractiveCropOverlayProps {
 // Overlay colours sit on top of the photo itself, so they are fixed rather than theme tokens.
 const SHROUD = "rgba(0, 0, 0, 0.58)";
 const GUIDE = "rgba(255, 255, 255, 0.7)";
-const CHROME = "rgba(18, 18, 18, 0.9)";
 const HANDLE_OFFSET = "-5px";
 const HANDLE_CENTER = "calc(50% - 5px)";
 
@@ -69,31 +69,13 @@ const useStyles = makeStyles({
   pill: {
     position: "absolute",
     left: "6px",
-    padding: "2px 8px",
-    borderRadius: tokens.borderRadiusSmall,
-    backgroundColor: CHROME,
-    color: tokens.colorNeutralForegroundStaticInverted,
-    fontSize: tokens.fontSizeBase100,
-    fontWeight: tokens.fontWeightSemibold,
-    whiteSpace: "nowrap",
     pointerEvents: "none",
     zIndex: 10,
   },
   pillAbove: { top: "-28px" },
   pillInside: { top: "6px" },
-  toolbar: {
-    position: "absolute",
-    right: "8px",
-    display: "flex",
-    alignItems: "center",
-    gap: "4px",
-    padding: "3px 6px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: CHROME,
-    boxShadow: tokens.shadow8,
-    zIndex: 20,
-  },
-  toolbarBelow: { bottom: "-38px" },
+  toolbar: { position: "absolute", right: "8px", zIndex: 20 },
+  toolbarBelow: { bottom: "-46px" },
   toolbarInside: { bottom: "8px" },
 });
 
@@ -348,51 +330,52 @@ export function InteractiveCropOverlay({
           <div key={mode} className={mergeClasses(styles.handle, position)} onPointerDown={(e) => handlePointerDown(e, mode)} />
         ))}
 
-        <div className={mergeClasses(styles.pill, boxY > 30 ? styles.pillAbove : styles.pillInside)}>
+        <div className={mergeClasses("ui-image-tag", styles.pill, boxY > 30 ? styles.pillAbove : styles.pillInside)}>
           {crop.w} × {crop.h} px
         </div>
 
         <div
-          className={mergeClasses(styles.toolbar, boxY + boxH + 40 < displayedHeight ? styles.toolbarBelow : styles.toolbarInside)}
+          className={mergeClasses("ui-image-bar", styles.toolbar, boxY + boxH + 48 < displayedHeight ? styles.toolbarBelow : styles.toolbarInside)}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <Tooltip content={`${t("common.cropApply")} (Enter)`} relationship="label">
-            <Button
-              size="small"
-              appearance="primary"
-              icon={<Checkmark16Filled />}
-              onClick={(e) => {
-                e.stopPropagation();
-                onApplyCrop();
-              }}
-            >
-              {t("common.cropApply")}
-            </Button>
-          </Tooltip>
-
-          <Tooltip content={`${t("common.cropCancel")} (Esc)`} relationship="label">
-            <Button
-              size="small"
-              appearance="subtle"
-              icon={<Dismiss16Regular />}
-              onClick={(e) => {
-                e.stopPropagation();
-                onCancelCrop();
-              }}
-            />
-          </Tooltip>
-
-          <Tooltip content={t("common.cropReset")} relationship="label">
-            <Button
-              size="small"
-              appearance="subtle"
-              icon={<ArrowReset24Regular />}
-              onClick={(e) => {
-                e.stopPropagation();
-                onResetCrop();
-              }}
-            />
-          </Tooltip>
+          <UiButton
+            size="sm"
+            variant="primary"
+            title="Enter"
+            onClick={(e) => {
+              e.stopPropagation();
+              onApplyCrop();
+            }}
+          >
+            <CheckIcon size={14} />
+            {t("common.cropApply")}
+          </UiButton>
+          <UiButton
+            size="sm"
+            variant="subtle"
+            iconOnly
+            title={t("common.cropReset")}
+            aria-label={t("common.cropReset")}
+            onClick={(e) => {
+              e.stopPropagation();
+              onResetCrop();
+            }}
+          >
+            <RefreshIcon size={14} />
+          </UiButton>
+          <UiButton
+            size="sm"
+            variant="subtle"
+            iconOnly
+            title={`${t("common.cropCancel")} (Esc)`}
+            aria-label={t("common.cropCancel")}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCancelCrop();
+            }}
+          >
+            <XIcon size={14} />
+          </UiButton>
         </div>
       </div>
     </div>

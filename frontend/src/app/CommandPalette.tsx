@@ -1,65 +1,35 @@
 // Ctrl+K quick switcher: tools, pages and a few app actions, fully keyboard driven.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Caption1, Dialog, DialogSurface, Input, makeStyles, mergeClasses, Text, tokens } from "@fluentui/react-components";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Dialog, DialogSurface } from "@fluentui/react-components";
 import {
   DarkTheme24Regular,
   Home24Regular,
   LocalLanguage24Regular,
   News24Regular,
-  Search20Regular,
   Settings24Regular,
   TaskListLtr24Regular,
   type FluentIcon,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { ToolIconTile } from "../components/ToolIconTile";
 import { showWhatsNew } from "../components/WhatsNewDialog";
+import { SearchIcon } from "../design/icons";
 import { navigate } from "../lib/router";
 import { useSettings } from "../stores/settings";
 import { useUi } from "../stores/ui";
-import { TOOLS } from "./tools";
+import { TOOL_RAIL_GROUPS, toolsInRailGroup } from "./tools";
 
 interface Command {
   id: string;
   title: string;
-  subtitle?: string;
+  /** Heading the command is listed under. */
+  group?: string;
   icon: FluentIcon;
-  accent?: string;
   keywords: string;
   run: () => void;
 }
 
-const useStyles = makeStyles({
-  surface: { padding: "0", width: "560px", maxWidth: "calc(100vw - 32px)", overflow: "hidden", alignSelf: "start", marginTop: "12vh" },
-  search: { padding: "12px", borderBottom: `1px solid ${tokens.colorNeutralStroke2}` },
-  input: { width: "100%" },
-  list: { maxHeight: "50vh", overflowY: "auto", padding: "6px" },
-  item: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    padding: "8px 10px",
-    borderRadius: tokens.borderRadiusMedium,
-    cursor: "pointer",
-  },
-  active: { backgroundColor: tokens.colorSubtleBackgroundHover },
-  texts: { display: "flex", flexDirection: "column", minWidth: 0 },
-  muted: { color: tokens.colorNeutralForeground3 },
-  empty: { padding: "20px", textAlign: "center", color: tokens.colorNeutralForeground3 },
-  footer: { display: "flex", gap: "16px", padding: "8px 14px", borderTop: `1px solid ${tokens.colorNeutralStroke2}`, color: tokens.colorNeutralForeground3 },
-  kbd: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase100,
-    padding: "1px 5px",
-    borderRadius: tokens.borderRadiusSmall,
-    border: `1px solid ${tokens.colorNeutralStroke1}`,
-    marginRight: "4px",
-  },
-});
-
 export function CommandPalette() {
-  const styles = useStyles();
   const { t } = useTranslation();
   const open = useUi((s) => s.paletteOpen);
   const setOpen = useUi((s) => s.setPaletteOpen);
@@ -73,24 +43,27 @@ export function CommandPalette() {
   const commands = useMemo<Command[]>(() => {
     const go = (route: string) => () => navigate(route);
     const nextTheme = settings?.theme === "dark" ? "light" : settings?.theme === "light" ? "system" : "dark";
+    const app = t("settings.about");
     const nextLang = settings?.language === "pl" ? "en" : "pl";
     return [
       { id: "home", title: t("nav.home"), icon: Home24Regular, keywords: "home start", run: go("home") },
-      ...TOOLS.map((tool) => ({
-        id: tool.id,
-        title: t(`tools.${tool.id}.name`),
-        subtitle: t(`tools.${tool.id}.description`),
-        icon: tool.icon,
-        accent: tool.accent,
-        keywords: `${tool.id} ${t(`categories.${tool.category}`)}`,
-        run: go(tool.id),
-      })),
-      { id: "settings", title: t("nav.settings"), icon: Settings24Regular, keywords: "settings ustawienia", run: go("settings") },
-      { id: "jobs", title: t("palette.showJobs"), icon: TaskListLtr24Regular, keywords: "jobs zadania tasks", run: () => setJobsPopupOpen(true) },
-      { id: "whatsNew", title: t("whatsNew.title"), icon: News24Regular, keywords: "changelog what's new co nowego zmiany wersja version", run: showWhatsNew },
+      ...TOOL_RAIL_GROUPS.flatMap((group) =>
+        toolsInRailGroup(group.id).map((tool) => ({
+          id: tool.id,
+          title: t(`tools.${tool.id}.name`),
+          group: t(group.labelKey),
+          icon: tool.icon,
+          keywords: `${tool.id} ${t(`tools.${tool.id}.description`)}`,
+          run: go(tool.id),
+        })),
+      ),
+      { id: "settings", title: t("nav.settings"), group: app, icon: Settings24Regular, keywords: "settings ustawienia", run: go("settings") },
+      { id: "jobs", title: t("palette.showJobs"), group: app, icon: TaskListLtr24Regular, keywords: "jobs zadania tasks", run: () => setJobsPopupOpen(true) },
+      { id: "whatsNew", title: t("whatsNew.title"), group: app, icon: News24Regular, keywords: "changelog what's new co nowego zmiany wersja version", run: showWhatsNew },
       {
         id: "theme",
         title: t("palette.theme", { theme: t(`settings.themes.${nextTheme}`) }),
+        group: app,
         icon: DarkTheme24Regular,
         keywords: "theme motyw dark light ciemny jasny",
         run: () => update({ theme: nextTheme }),
@@ -98,6 +71,7 @@ export function CommandPalette() {
       {
         id: "language",
         title: t("palette.language", { language: nextLang === "pl" ? "Polski" : "English" }),
+        group: app,
         icon: LocalLanguage24Regular,
         keywords: "language język polski english",
         run: () => update({ language: nextLang }),
@@ -108,7 +82,9 @@ export function CommandPalette() {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return commands;
-    return commands.filter((c) => `${c.title} ${c.subtitle ?? ""} ${c.keywords}`.toLowerCase().includes(q));
+    const named = commands.filter((c) => c.title.toLowerCase().includes(q));
+    const related = commands.filter((c) => !named.includes(c) && `${c.group ?? ""} ${c.keywords}`.toLowerCase().includes(q));
+    return [...named, ...related];
   }, [commands, query]);
 
   useEffect(() => {
@@ -130,21 +106,19 @@ export function CommandPalette() {
 
   return (
     <Dialog open={open} onOpenChange={(_, d) => setOpen(d.open)}>
-      <DialogSurface className={styles.surface} aria-label={t("palette.title")}>
-        <div className={styles.search}>
-          <Input
-            className={styles.input}
-            appearance="filled-lighter"
-            size="large"
+      <DialogSurface className="ui-pick-dialog is-palette" aria-label={t("palette.title")}>
+        <div className="ui-pick-search">
+          <SearchIcon size={18} />
+          <input
             autoFocus
-            contentBefore={<Search20Regular />}
             placeholder={t("palette.placeholder")}
+            aria-label={t("palette.placeholder")}
             role="combobox"
             aria-expanded
             aria-controls="palette-list"
             aria-activedescendant={results[active] ? `palette-${results[active].id}` : undefined}
             value={query}
-            onChange={(_, d) => setQuery(d.value)}
+            onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -159,40 +133,25 @@ export function CommandPalette() {
             }}
           />
         </div>
-        <div className={styles.list} ref={listRef} role="listbox" id="palette-list">
-          {results.length === 0 && <div className={styles.empty}>{t("palette.noResults")}</div>}
+        <div className="ui-pick-list" ref={listRef} role="listbox" id="palette-list">
+          {results.length === 0 && <p className="ui-pick-empty">{t("palette.noResults")}</p>}
           {results.map((c, i) => (
-            <div
-              key={c.id}
-              id={`palette-${c.id}`}
-              data-index={i}
-              role="option"
-              aria-selected={i === active}
-              className={mergeClasses(styles.item, i === active && styles.active)}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => run(c)}
-            >
-              <ToolIconTile icon={c.icon} accent={c.accent} />
-              <div className={styles.texts}>
-                <Text weight="semibold">{c.title}</Text>
-                {c.subtitle && <Caption1 className={styles.muted}>{c.subtitle}</Caption1>}
+            <Fragment key={c.id}>
+              {!query.trim() && c.group && c.group !== results[i - 1]?.group && <h3 role="presentation">{c.group}</h3>}
+              <div
+                id={`palette-${c.id}`}
+                data-index={i}
+                role="option"
+                aria-selected={i === active}
+                className={`ui-pick${i === active ? " is-active" : ""}`}
+                onMouseMove={() => setActive(i)}
+                onClick={() => run(c)}
+              >
+                <c.icon />
+                <span className="ui-truncate">{c.title}</span>
               </div>
-            </div>
+            </Fragment>
           ))}
-        </div>
-        <div className={styles.footer}>
-          <Caption1>
-            <span className={styles.kbd}>↑↓</span>
-            {t("palette.navigate")}
-          </Caption1>
-          <Caption1>
-            <span className={styles.kbd}>Enter</span>
-            {t("palette.open")}
-          </Caption1>
-          <Caption1>
-            <span className={styles.kbd}>Esc</span>
-            {t("common.close")}
-          </Caption1>
         </div>
       </DialogSurface>
     </Dialog>

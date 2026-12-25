@@ -1,21 +1,13 @@
-// "Subtitles" choice of the Download page; Whisper uses the model and language set in the Transcription tool.
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Field, makeStyles } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
-import { ModelBanner } from "../../components/ModelBanner";
-import { Select } from "../../components/Select";
+import { ModelInstall } from "../../components/ModelBanner";
+import { UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { formatBytes } from "../../lib/format";
 import type { DownloadSubtitles, SubtitleMode, WhisperModelInfo } from "../../lib/types";
 import { useSettings } from "../../stores/settings";
 
-const MODES: SubtitleMode[] = ["off", "site", "auto"];
 const DEFAULT_MODEL = "small";
-
-const useStyles = makeStyles({
-  banner: { gridColumn: "1 / -1" },
-});
 
 export function useDownloadSubtitles() {
   const { i18n } = useTranslation();
@@ -52,31 +44,37 @@ export function useDownloadSubtitles() {
 
 export function SubtitlesField({ subtitles }: { subtitles: ReturnType<typeof useDownloadSubtitles> }) {
   const { t } = useTranslation();
-  const styles = useStyles();
   const { mode, setMode, model, refreshModels } = subtitles;
 
   return (
-    <>
-      <Field label={t("download.subtitles.label")}>
-        <Select
-          options={MODES.map((m) => ({ value: m, label: t(`download.subtitles.${m}`) }))}
-          value={mode}
-          onChange={setMode}
-        />
-      </Field>
+    <div className="ui-inspector-group">
+      <div className="ui-inspector-row">
+        <span className="ui-inspector-label">{t("download.subtitles.label")}</span>
+        <div className="ui-inspector-control">
+          <UiSelect<SubtitleMode>
+            ariaLabel={t("download.subtitles.label")}
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "off", label: t("download.subtitles.off") },
+              { value: "site", label: t("download.subtitles.site") },
+              { value: "auto", label: t("download.subtitles.autoShort") },
+            ]}
+          />
+        </div>
+      </div>
       {mode === "auto" && model && !model.ready && (
-        <div className={styles.banner}>
-          <ModelBanner
+        <div className="ui-inspector-sub">
+          <ModelInstall
             key={model.id}
             depId={model.depId}
-            title={t("transcribe.modelPromo.title")}
-            description={t("download.subtitles.modelHint", { model: model.id.charAt(0).toUpperCase() + model.id.slice(1) })}
+            label={t("download.subtitles.modelHint", { model: model.id.charAt(0).toUpperCase() + model.id.slice(1) })}
             installLabel={t("transcribe.modelPromo.installBtn", { size: formatBytes(model.size) })}
             readyMessage={t("transcribe.modelPromo.ready")}
             onInstalled={refreshModels}
           />
         </div>
       )}
-    </>
+    </div>
   );
 }

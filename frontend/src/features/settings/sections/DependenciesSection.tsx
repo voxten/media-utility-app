@@ -1,38 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Skeleton, SkeletonItem, Spinner } from "@fluentui/react-components";
+import { Skeleton, SkeletonItem, Spinner } from "@fluentui/react-components";
 import {
   ArrowDownload16Regular,
-  ArrowMaximize24Regular,
   ArrowSync16Regular,
-  Bot24Regular,
-  CheckmarkCircle16Filled,
-  ClosedCaption24Regular,
-  Info24Regular,
-  Video24Regular,
-  Warning16Filled,
-  WrenchScrewdriver24Regular,
+  Checkmark16Regular,
+  Warning16Regular,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../../components/notify";
-import { Section } from "../../../components/Page";
 import { SettingGroup, SettingRow } from "../../../components/SettingRow";
+import { UiButton, UiStatus } from "../../../design/controls";
 import { api } from "../../../lib/bridge";
 import type { Dependency } from "../../../lib/types";
 import { useInstallJob } from "../../../lib/useInstallJob";
 import { InstallProgress } from "./InstallProgress";
 import { useSettingsStyles } from "./styles";
-
-const DEP_ICONS: Record<string, typeof Video24Regular> = {
-  ffmpeg: Video24Regular,
-  mediainfo: Info24Regular,
-  lama: Bot24Regular,
-  upscale_general: ArrowMaximize24Regular,
-  upscale_anime: ArrowMaximize24Regular,
-  rembg: Bot24Regular,
-  whisper_base: ClosedCaption24Regular,
-  whisper_small: ClosedCaption24Regular,
-  whisper_turbo: ClosedCaption24Regular,
-};
 
 function DependencyRowItem({ dep, onRefresh }: { dep: Dependency; onRefresh: () => void }) {
   const { t } = useTranslation();
@@ -52,8 +34,6 @@ function DependencyRowItem({ dep, onRefresh }: { dep: Dependency; onRefresh: () 
 
   return (
     <SettingRow
-      key={dep.id}
-      icon={DEP_ICONS[dep.id] ?? WrenchScrewdriver24Regular}
       title={t(`settings.deps.${dep.id}`, { defaultValue: dep.id })}
       description={
         <>
@@ -70,25 +50,21 @@ function DependencyRowItem({ dep, onRefresh }: { dep: Dependency; onRefresh: () 
       {job ? (
         <InstallProgress job={job} onCancel={cancel} />
       ) : dep.ok ? (
-        <Badge appearance="tint" color="success" icon={<CheckmarkCircle16Filled />}>
+        <UiStatus tone="ok" icon={<Checkmark16Regular />}>
           {t("settings.depOk")}
-        </Badge>
+        </UiStatus>
       ) : (
         <div className={styles.depActions}>
           {(dep.required || !dep.installable) && (
-            <Badge appearance="tint" color={dep.required ? "danger" : "warning"} icon={<Warning16Filled />}>
+            <UiStatus tone={dep.required ? "error" : "warning"} icon={<Warning16Regular />}>
               {dep.required ? t("settings.depMissing") : t("settings.depOptional")}
-            </Badge>
+            </UiStatus>
           )}
           {dep.installable && (
-            <Button
-              appearance={dep.required ? "primary" : "secondary"}
-              size="small"
-              icon={<ArrowDownload16Regular />}
-              onClick={install}
-            >
+            <UiButton size="sm" variant={dep.required ? "primary" : "secondary"} onClick={install}>
+              <ArrowDownload16Regular />
               {t("settings.deps.install")}
-            </Button>
+            </UiButton>
           )}
         </div>
       )}
@@ -131,31 +107,22 @@ export function DependenciesSection() {
   }, []);
 
   return (
-    <Section
+    <SettingGroup
       title={t("settings.dependencies")}
       actions={
-        <Button
-          appearance="subtle"
-          size="small"
-          icon={refreshing ? <Spinner size="extra-tiny" /> : <ArrowSync16Regular />}
-          disabled={refreshing}
-          onClick={refresh}
-        >
+        <UiButton size="sm" variant="subtle" disabled={refreshing} onClick={refresh}>
+          {refreshing ? <Spinner size="extra-tiny" /> : <ArrowSync16Regular />}
           {t("settings.refresh")}
-        </Button>
+        </UiButton>
       }
     >
-      <SettingGroup>
-        {!deps ? (
-          <Skeleton>
-            <SkeletonItem size={64} />
-          </Skeleton>
-        ) : (
-          deps.map((dep) => (
-            <DependencyRowItem key={dep.id} dep={dep} onRefresh={refresh} />
-          ))
-        )}
-      </SettingGroup>
-    </Section>
+      {!deps ? (
+        <Skeleton>
+          <SkeletonItem size={64} />
+        </Skeleton>
+      ) : (
+        deps.map((dep) => <DependencyRowItem key={dep.id} dep={dep} onRefresh={refresh} />)
+      )}
+    </SettingGroup>
   );
 }

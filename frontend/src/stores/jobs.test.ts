@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, emitLocal } from "../lib/bridge";
 import type { HistoryEntry, JobInfo, Settings } from "../lib/types";
-import { earlierJobs, historyJob, initJobEvents, isQuietJob, listedJobs, pruneJobs, retryFailedLinks, retryJob, useJobs } from "./jobs";
+import { earlierJobs, historyJob, initJobEvents, isQuietJob, listedJobs, pruneJobs, rerunCancelled, retryFailedLinks, retryJob, useJobs } from "./jobs";
 import { useSettings } from "./settings";
 
 const started = (id: string, extra: Partial<JobInfo> = {}): JobInfo => ({
@@ -60,15 +60,30 @@ describe("jobs store", () => {
     expect(useJobs.getState().jobs).toEqual({});
   });
 
-  it("clears only finished jobs", () => {
+  it("clears the history and finished jobs, but not a running one", async () => {
     emitLocal("job:started", started("run"));
     emitLocal("job:started", started("done"));
     emitLocal("job:done", { jobId: "done", result: null });
-    useJobs.getState().clearFinished();
+    useJobs.setState({ history: [saved("done"), saved("old")] });
+    vi.spyOn(api.jobs, "clearHistory").mockResolvedValue();
+    await useJobs.getState().clearHistory();
 
-    const { jobs } = useJobs.getState();
+    const { jobs, history } = useJobs.getState();
+    expect(history).toEqual([]);
     expect(jobs.run.dismissed).toBeUndefined();
     expect(jobs.done.dismissed).toBe(true);
+  });
+
+  it("removes one finished job from this session and from the history", async () => {
+    emitLocal("job:started", started("done"));
+    emitLocal("job:done", { jobId: "done", result: null });
+    useJobs.setState({ history: [saved("done"), saved("old")] });
+    const remove = vi.spyOn(api.jobs, "removeHistory").mockResolvedValue(true);
+    await useJobs.getState().removeJob("done");
+
+    expect(remove).toHaveBeenCalledWith("done");
+    expect(useJobs.getState().history.map((e) => e.id)).toEqual(["old"]);
+    expect(listedJobs(useJobs.getState())).toEqual([]);
   });
 });
 
@@ -91,11 +106,12 @@ describe("job history", () => {
     expect(useJobs.getState().history.map((e) => e.id)).toEqual(["a", "old"]);
   });
 
-  it("shows only entries that are not live cards", () => {
+  it("shows only entries that are not live jobs", async () => {
     emitLocal("job:started", started("live"));
     emitLocal("job:started", started("cleared"));
     emitLocal("job:done", { jobId: "cleared", result: null });
-    useJobs.getState().clearFinished();
+    vi.spyOn(api.jobs, "clearHistory").mockResolvedValue();
+    await useJobs.getState().clearHistory();
 
     const history = [saved("live"), saved("cleared"), saved("old")];
     expect(earlierJobs(history, useJobs.getState().jobs).map((e) => e.id)).toEqual(["cleared", "old"]);
@@ -110,7 +126,7 @@ describe("job history", () => {
 });
 
 describe("retryJob", () => {
-  it("hides the failed card once the new job starts", async () => {
+  it("hides the failed job once the new one starts", async () => {
     emitLocal("job:started", started("bad", { retryable: true }));
     emitLocal("job:error", { jobId: "bad", error: "boom" });
     const retry = vi.spyOn(api.jobs, "retry").mockResolvedValue("again");
@@ -132,10 +148,20 @@ describe("retryJob", () => {
     expect(useJobs.getState().retried.bad).toBeUndefined();
   });
 
-  it("remembers a started retry by job id, so every card of that job stops offering it", async () => {
+  it("remembers a started retry by job id, also of a job known only from the history", async () => {
     vi.spyOn(api.jobs, "retry").mockResolvedValue("again");
     await retryJob("saved-failed");
     expect(useJobs.getState().retried["saved-failed"]).toBe(true);
+  });
+
+  it("lets a cancelled job give way to its new run", async () => {
+    emitLocal("job:started", started("stopped"));
+    emitLocal("job:cancelled", { jobId: "stopped" });
+    vi.spyOn(api.jobs, "rerun").mockResolvedValue("again");
+
+    await expect(rerunCancelled("stopped")).resolves.toBe("again");
+    expect(useJobs.getState().retried.stopped).toBe(true);
+    expect(listedJobs(useJobs.getState())).toEqual([]);
   });
 
   it("remembers failed links handed to a new queue, but not ones a running queue takes back", async () => {
@@ -173,12 +199,13 @@ describe("quiet jobs", () => {
 });
 
 describe("listedJobs", () => {
-  it("leaves out cleared jobs and quiet helper steps", () => {
+  it("leaves out cleared jobs and quiet helper steps", async () => {
     emitLocal("job:started", started("work"));
     emitLocal("job:started", started("probe", { kind: "download.probe" }));
     emitLocal("job:started", started("old"));
     emitLocal("job:done", { jobId: "old", result: {} });
-    useJobs.getState().clearFinished();
+    vi.spyOn(api.jobs, "clearHistory").mockResolvedValue();
+    await useJobs.getState().clearHistory();
     emitLocal("job:started", started("new"));
 
     expect(listedJobs(useJobs.getState()).map((j) => j.id)).toEqual(["new", "work"]);

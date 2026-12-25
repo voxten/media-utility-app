@@ -1,60 +1,30 @@
-// Compact list of chosen files with remove, clear all and "Send to"; optionally reordered by dragging.
+// The chosen files as rows that fill the work area; optionally reordered by dragging.
 
-import type { ReactElement } from "react";
+import type { ReactNode } from "react";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Button, makeStyles, mergeClasses, Text, tokens } from "@fluentui/react-components";
-import { ArrowRight16Regular, Delete16Regular, ReOrderDotsVertical16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
+import { UiButton } from "../design/controls";
+import { GripIcon, XIcon } from "../design/icons";
 import { fileName } from "../lib/format";
 import { useSortableAccessibility } from "../lib/sortableAccessibility";
-import { useTransferStore } from "../stores/transfer";
-
-const useStyles = makeStyles({
-  list: { display: "flex", flexDirection: "column", gap: "2px", maxHeight: "180px", overflowY: "auto" },
-  item: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "4px 4px 4px 10px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    ":hover": { backgroundColor: tokens.colorNeutralBackground2Hover },
-  },
-  dragging: { position: "relative", zIndex: 1, boxShadow: tokens.shadow8 },
-  handle: {
-    display: "flex",
-    color: tokens.colorNeutralForeground3,
-    cursor: "grab",
-    touchAction: "none",
-    borderRadius: tokens.borderRadiusSmall,
-    ":focus-visible": { outline: `2px solid ${tokens.colorStrokeFocus2}` },
-  },
-  name: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  actions: { display: "flex", gap: "8px" },
-});
+import { FileThumbnail } from "./FileThumbnail";
+import { FileHead } from "./Workbench";
 
 const fileLabel = (id: UniqueIdentifier) => fileName(String(id));
 
 interface FileListProps {
   files: string[];
-  icon: ReactElement;
+  toolId: string;
   onChange: (files: string[]) => void;
-  sourceToolId: string;
+  /** Picture of a row; an image thumbnail by default. */
+  icon?: (file: string) => ReactNode;
   /** Files can be dragged into a new order (the order is used by the tool). */
   sortable?: boolean;
 }
 
-interface RowProps {
-  file: string;
-  icon: ReactElement;
-  sortable: boolean;
-  onRemove: () => void;
-}
-
-function FileRow({ file, icon, sortable, onRemove }: RowProps) {
-  const styles = useStyles();
+function FileRow({ file, icon, sortable, onRemove }: { file: string; icon?: ReactNode; sortable: boolean; onRemove: () => void }) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: file, disabled: !sortable });
 
@@ -62,30 +32,30 @@ function FileRow({ file, icon, sortable, onRemove }: RowProps) {
     <div
       ref={setNodeRef}
       style={sortable ? { transform: CSS.Translate.toString(transform), transition } : undefined}
-      className={mergeClasses(styles.item, isDragging && styles.dragging)}
+      className={`ui-file-row${isDragging ? " is-dragging" : ""}`}
       title={file}
     >
       {sortable && (
-        <span className={styles.handle} {...attributes} {...listeners} aria-label={t("common.dragToReorder")}>
-          <ReOrderDotsVertical16Regular />
+        <span className="ui-file-grip" {...attributes} {...listeners} aria-label={t("common.dragToReorder")}>
+          <GripIcon size={15} />
         </span>
       )}
-      {icon}
-      <Text className={styles.name}>{fileName(file)}</Text>
-      <Button appearance="subtle" size="small" icon={<Delete16Regular />} aria-label={t("common.remove")} onClick={onRemove} />
+      <span className="ui-file-thumb">{icon ?? <FileThumbnail path={file} />}</span>
+      <span className="ui-file-row-name ui-truncate">{fileName(file)}</span>
+      <UiButton size="sm" variant="subtle" iconOnly title={t("common.remove")} aria-label={t("common.remove")} onClick={onRemove}>
+        <XIcon size={14} />
+      </UiButton>
     </div>
   );
 }
 
-export function FileList({ files, icon, onChange, sourceToolId, sortable = false }: FileListProps) {
-  const styles = useStyles();
+export function FileList({ files, toolId, onChange, icon, sortable = false }: FileListProps) {
   const { t } = useTranslation();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const accessibility = useSortableAccessibility(files, fileLabel);
-  if (!files.length) return null;
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
@@ -94,33 +64,26 @@ export function FileList({ files, icon, onChange, sourceToolId, sortable = false
 
   return (
     <>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={accessibility}>
-        <SortableContext items={files} strategy={verticalListSortingStrategy}>
-          <div className={styles.list}>
+      <FileHead
+        name={t("common.filesTitle", { count: files.length })}
+        send={{ files, toolId }}
+        onRemove={() => onChange([])}
+        removeLabel={t("common.clearAll")}
+      />
+      <div className="ui-wb-scroll is-list">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={accessibility}>
+          <SortableContext items={files} strategy={verticalListSortingStrategy}>
             {files.map((file) => (
               <FileRow
                 key={file}
                 file={file}
-                icon={icon}
+                icon={icon?.(file)}
                 sortable={sortable}
                 onRemove={() => onChange(files.filter((f) => f !== file))}
               />
             ))}
-          </div>
-        </SortableContext>
-      </DndContext>
-      <div className={styles.actions}>
-        <Button appearance="subtle" size="small" onClick={() => onChange([])}>
-          {t("common.clearAll")}
-        </Button>
-        <Button
-          appearance="subtle"
-          size="small"
-          icon={<ArrowRight16Regular />}
-          onClick={() => useTransferStore.getState().openModal(files, sourceToolId)}
-        >
-          {t("transfer.sendTo")}
-        </Button>
+          </SortableContext>
+        </DndContext>
       </div>
     </>
   );

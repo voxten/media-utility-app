@@ -1,15 +1,12 @@
-import { Button } from "@fluentui/react-components";
-import { DocumentExtract24Regular } from "../../app/customIcons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
 import { api } from "../../lib/bridge";
 import { fileName, formatBytes, joinPath } from "../../lib/format";
 import { useJobRunner } from "../../lib/useJobRunner";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { SinglePdfTool } from "./SinglePdfTool";
 import { errorMessage } from "../../lib/errors";
-import { useOutputDir } from "../../components/OutputFolderField";
+import { useOutputDir } from "../../components/outputDir";
 import { usePdfExtractForm } from "./store";
 
 interface ExtractTextResult {
@@ -47,30 +44,24 @@ export default function PdfExtractPage() {
   };
 
   return (
-    <ToolPage toolId="pdf_extract">
-      <SinglePdfTool
-        toolId="pdf_extract"
-        file={file}
-        onFileChange={changeFile}
-        job={extract.job}
-        onCancel={extract.cancel}
-        onRun={canStart && start}
-        outputDir={form.outputDir}
-        onOutputDirChange={(dir) => form.set({ outputDir: dir })}
-        action={
-          <Button appearance="primary" icon={<DocumentExtract24Regular />} disabled={!canStart} onClick={start}>
-            {t("pdf.extract.action")}
-          </Button>
+    <SinglePdfTool
+      toolId="pdf_extract"
+      file={file}
+      onFileChange={changeFile}
+      job={extract.job}
+      onCancel={extract.cancel}
+      onRun={canStart && start}
+      outputDir={form.outputDir}
+      onOutputDirChange={(dir) => form.set({ outputDir: dir })}
+      runLabel={t("pdf.extract.action")}
+      result={
+        extract.result && {
+          title: t("pdf.toast.extractSuccess"),
+          detail: `${formatBytes(extract.result.bytes)} · ${t("pdf.extract.chars", { count: extract.result.charCount })}`,
+          path: extract.result.outPath,
+          sourceToolId: "pdf_extract",
         }
-        result={
-          extract.result && {
-            title: t("pdf.toast.extractSuccess"),
-            detail: `${formatBytes(extract.result.bytes)} · ${t("pdf.extract.chars", { count: extract.result.charCount })}`,
-            path: extract.result.outPath,
-            sourceToolId: "pdf_extract",
-          }
-        }
-      />
-    </ToolPage>
+      }
+    />
   );
 }

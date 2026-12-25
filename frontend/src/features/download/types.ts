@@ -25,6 +25,8 @@ export interface PlaylistEntry {
 
 export interface ProbeResult {
   url: string;
+  /** The site's id of the media, used in file names. */
+  id?: string;
   title: string;
   uploader: string;
   duration: number | null;
@@ -46,5 +48,19 @@ export interface BatchItem {
   error?: string;
   percent?: number;
   size?: number;
+  /** Elapsed download time in seconds. */
   duration?: number;
+  /** Media metadata streamed from the backend. */
+  thumbnail?: string | null;
+  uploader?: string | null;
+  /** Media runtime in seconds. */
+  length?: number | null;
+  height?: number | null;
+  ext?: string | null;
+  site?: string | null;
+  /** Live transfer stats for running items. */
+  speed?: number;
+  eta?: number;
+  downloaded?: number;
+  total?: number;
 }

@@ -1,23 +1,12 @@
 import { useEffect, useState } from "react";
-import {
-  Button,
-  Divider,
-  makeStyles,
-  mergeClasses,
-  shorthands,
-  Switch,
-  Text,
-  Toolbar,
-  tokens,
-  Tooltip,
-} from "@fluentui/react-components";
-import { Checkmark16Regular, Wand16Filled } from "@fluentui/react-icons";
+import { makeStyles, mergeClasses, Tooltip } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
-import { ModelBanner } from "../../components/ModelBanner";
-import { Select } from "../../components/Select";
+import { ModelInstall } from "../../components/ModelBanner";
 import { useNotify } from "../../components/notify";
 import { useSaveOutput } from "../../components/SaveOutput";
+import { SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/SettingsPanel";
 import { SingleImageTool } from "../../components/SingleImageTool";
+import { UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { checkerboard } from "../../lib/checkerboard";
 import { formatList, IMAGE_EXTENSIONS } from "../../lib/fileTypes";
@@ -38,82 +27,11 @@ const BG_MODES: { id: BgMode; labelKey: string }[] = [
 ];
 
 const useStyles = makeStyles({
-  toolbar: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: "12px",
-    padding: "0",
-  },
-  optionItem: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-    minWidth: "160px",
-  },
-  modelDropdown: {
-    minWidth: "260px",
-  },
-  chokeDropdown: {
-    minWidth: "130px",
-  },
-  bgSelector: {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-  },
-  bgBtn: {
-    width: "28px",
-    height: "28px",
-    borderRadius: "6px",
-    ...shorthands.border("2px", "solid", tokens.colorNeutralStroke1),
-    cursor: "pointer",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    transitionProperty: "transform, border-color",
-    transitionDuration: "0.15s",
-    transitionTimingFunction: "ease",
-    ":hover": {
-      transform: "scale(1.08)",
-    },
-  },
-  bgBtnActive: {
-    ...shorthands.borderColor(tokens.colorBrandStroke1),
-  },
-  bgChecker: checkerboard(4),
-  switchGroup: {
-    display: "flex",
-    alignItems: "center",
-    gap: "16px",
-    flexWrap: "wrap",
-  },
-  switchItem: {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-  },
+  checker: checkerboard(4),
   black: { backgroundColor: PREVIEW_COLORS.black },
   white: { backgroundColor: PREVIEW_COLORS.white },
   green: { backgroundColor: PREVIEW_COLORS.green },
-  checkDark: { color: tokens.colorNeutralForeground1Static },
-  checkLight: { color: tokens.colorNeutralForegroundStaticInverted },
-  divider: { height: "40px" },
 });
-
-function RemBgModelBanner({ onInstalled }: { onInstalled: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <ModelBanner
-      depId="rembg"
-      title={t("rembg.modelPromo.title")}
-      description={t("rembg.modelPromo.desc")}
-      installLabel={t("rembg.modelPromo.installBtn")}
-      readyMessage={t("rembg.modelPromo.ready")}
-      onInstalled={onInstalled}
-    />
-  );
-}
 
 export default function RemBgPage() {
   const styles = useStyles();
@@ -185,99 +103,63 @@ export default function RemBgPage() {
     label: value === 0 ? t("rembg.options.chokeNone") : `${value} px`,
   }));
 
-  const bgClass = (mode: BgMode) => (mode === "checker" ? styles.bgChecker : styles[mode]);
-
-  const bgSelector = (
-    <div className={styles.optionItem}>
-      <Text size={200} weight="semibold">
-        {t("rembg.options.previewBg")}
-      </Text>
-      <div className={styles.bgSelector}>
-        {BG_MODES.map(({ id, labelKey }) => (
-          <Tooltip key={id} content={t(labelKey)} relationship="label">
-            <button
-              type="button"
-              aria-label={t(labelKey)}
-              aria-pressed={form.bgMode === id}
-              className={mergeClasses(styles.bgBtn, bgClass(id), form.bgMode === id && styles.bgBtnActive)}
-              onClick={() => form.set({ bgMode: id })}
-            >
-              {form.bgMode === id && (
-                <Checkmark16Regular className={id === "black" || id === "green" ? styles.checkLight : styles.checkDark} />
-              )}
-            </button>
-          </Tooltip>
-        ))}
-      </div>
-    </div>
-  );
-
-  const toolbar = form.result ? (
-    <Toolbar className={styles.toolbar} aria-label={t("tools.rembg.name")}>
-      {bgSelector}
-    </Toolbar>
-  ) : (
-    <Toolbar className={styles.toolbar} aria-label={t("tools.rembg.name")}>
-      <div className={styles.optionItem}>
-        <Text size={200} weight="semibold">
-          {t("rembg.options.model")}
-        </Text>
-        <Select
-          className={styles.modelDropdown}
-          options={modelOptions}
-          value={form.model}
-          onChange={(model) => form.set({ model })}
+  const settings = (
+    <>
+      <SettingsGroup title={t("rembg.options.cutout")}>
+        <SettingsRow label={t("rembg.options.model")} stacked>
+          <UiSelect
+            options={modelOptions}
+            value={form.model}
+            ariaLabel={t("rembg.options.model")}
+            onChange={(model) => form.set({ model })}
+          />
+        </SettingsRow>
+        {modelAvailable === false && (
+          <ModelInstall
+            depId="rembg"
+            installLabel={t("rembg.modelPromo.installBtn")}
+            readyMessage={t("rembg.modelPromo.ready")}
+            onInstalled={() => setModelAvailable(true)}
+          />
+        )}
+      </SettingsGroup>
+      <SettingsGroup title={t("rembg.options.edges")}>
+        <SettingsRow label={t("rembg.options.choke")} hint={t("rembg.options.chokeHint")}>
+          <UiSelect
+            options={chokeOptions}
+            value={String(form.choke)}
+            ariaLabel={t("rembg.options.choke")}
+            onChange={(v) => form.set({ choke: Number(v) })}
+          />
+        </SettingsRow>
+        <SettingsSwitch
+          label={t("rembg.options.antiHalo")}
+          hint={t("rembg.options.antiHaloHint")}
+          checked={form.antiHalo}
+          onChange={(antiHalo) => form.set({ antiHalo })}
         />
-      </div>
-
-      <div className={styles.optionItem}>
-        <Tooltip content={t("rembg.options.chokeHint")} relationship="label">
-          <Text size={200} weight="semibold">
-            {t("rembg.options.choke")}
-          </Text>
-        </Tooltip>
-        <Select
-          className={styles.chokeDropdown}
-          options={chokeOptions}
-          value={String(form.choke)}
-          onChange={(v) => form.set({ choke: Number(v) })}
+        <SettingsSwitch
+          label={t("rembg.options.despeckle")}
+          hint={t("rembg.options.despeckleHint")}
+          checked={form.despeckle}
+          onChange={(despeckle) => form.set({ despeckle })}
         />
-      </div>
-
-      {bgSelector}
-
-      <Divider vertical className={styles.divider} />
-
-      <div className={styles.switchGroup}>
-        <Tooltip content={t("rembg.options.antiHaloHint")} relationship="label">
-          <div className={styles.switchItem}>
-            <Switch
-              checked={form.antiHalo}
-              onChange={(_, d) => form.set({ antiHalo: d.checked })}
-              label={
-                <Text size={200} weight="semibold">
-                  {t("rembg.options.antiHalo")}
-                </Text>
-              }
-            />
-          </div>
-        </Tooltip>
-
-        <Tooltip content={t("rembg.options.despeckleHint")} relationship="label">
-          <div className={styles.switchItem}>
-            <Switch
-              checked={form.despeckle}
-              onChange={(_, d) => form.set({ despeckle: d.checked })}
-              label={
-                <Text size={200} weight="semibold">
-                  {t("rembg.options.despeckle")}
-                </Text>
-              }
-            />
-          </div>
-        </Tooltip>
-      </div>
-    </Toolbar>
+      </SettingsGroup>
+      <SettingsGroup>
+        <SettingsRow label={t("rembg.options.previewBg")}>
+          {BG_MODES.map(({ id, labelKey }) => (
+            <Tooltip key={id} content={t(labelKey)} relationship="label">
+              <button
+                type="button"
+                aria-pressed={form.bgMode === id}
+                className={mergeClasses("ui-swatch", styles[id])}
+                onClick={() => form.set({ bgMode: id })}
+              />
+            </Tooltip>
+          ))}
+        </SettingsRow>
+      </SettingsGroup>
+    </>
   );
 
   return (
@@ -287,32 +169,18 @@ export default function RemBgPage() {
       sourcePath={form.sourcePath}
       result={form.result}
       onLoad={load}
+      onClose={() => form.set({ image: null, sourcePath: "", result: null })}
       dropTitle={t("rembg.dropTitle")}
       dropHint={t("rembg.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
-      banner={modelAvailable === false && <RemBgModelBanner onInstalled={() => setModelAvailable(true)} />}
-      toolbar={toolbar}
+      settings={settings}
       stageClassName={form.bgMode === "checker" ? undefined : styles[form.bgMode]}
       afterLabel={t("rembg.preview.after")}
       output={output}
       saveExtensions={[".png", ".webp"]}
       job={runner.job}
-      idleText={
-        form.result
-          ? form.result.elapsed
-            ? t("rembg.preview.timeElapsed", { seconds: form.result.elapsed })
-            : t("rembg.status.done")
-          : modelAvailable === false
-            ? t("rembg.idle.needModel")
-            : t("rembg.idle.ready")
-      }
       onCancel={runner.cancel}
+      runLabel={t("rembg.actions.remove")}
       onRun={canRun && run}
-      runAction={
-        <Button appearance="primary" icon={<Wand16Filled />} disabled={!canRun} onClick={run}>
-          {t("rembg.actions.remove")}
-        </Button>
-      }
-      resultActions={<Button onClick={() => form.set({ result: null })}>{t("common.backToOptions")}</Button>}
     />
   );
 }

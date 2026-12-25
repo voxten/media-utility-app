@@ -1,28 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Button,
   Checkbox,
-  Input,
   makeStyles,
   mergeClasses,
-  MessageBar,
-  MessageBarActions,
-  MessageBarBody,
-  MessageBarTitle,
   Spinner,
   tokens,
-  Tooltip,
 } from "@fluentui/react-components";
 import {
-  ArrowDownload16Filled,
-  ArrowRight16Regular,
-  ClipboardPaste16Regular,
-  Dismiss16Regular,
+  ArrowDownload16Regular,
   Image24Regular,
   ImageMultiple16Filled,
   ImageMultiple24Regular,
-  Link24Regular,
-  Search16Regular,
   Stop16Regular,
   Video16Filled,
 } from "@fluentui/react-icons";
@@ -30,16 +18,21 @@ import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { AfterGallery, type AfterGalleryItem } from "../../components/AfterGallery";
 import { EmptyState } from "../../components/EmptyState";
+import { Notice } from "../../components/Notice";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton } from "../../design/controls";
+import { ArrowRightIcon, ClipboardIcon, LinkIcon, SearchIcon, XIcon } from "../../design/icons";
 import { api } from "../../lib/bridge";
 import { formatBytes, formatDuration } from "../../lib/format";
 import type { InstagramItem, InstagramListing, InstagramResult } from "../../lib/types";
 import { useJobRunner } from "../../lib/useJobRunner";
 import { useInstagramForm } from "./store";
 import { errorMessage } from "../../lib/errors";
+import { useResultView } from "../../lib/useResultView";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { openLink } from "../../lib/clipboardLink";
 
@@ -47,27 +40,24 @@ import { openLink } from "../../lib/clipboardLink";
 const GALLERY_LIMIT = 40;
 
 const useStyles = makeStyles({
-  urlRow: { display: "flex", gap: "8px", width: "100%", minWidth: 0 },
-  urlInput: { flexGrow: 1, minWidth: 0 },
-  searchBtn: { flexShrink: 0, whiteSpace: "nowrap" },
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
     gap: "12px",
   },
   tile: {
     position: "relative",
     aspectRatio: "4 / 5",
     padding: 0,
-    borderRadius: tokens.borderRadiusMedium,
-    border: `2px solid ${tokens.colorNeutralStroke3}`,
-    backgroundColor: tokens.colorNeutralBackground3,
+    borderRadius: "10px",
+    border: "2px solid var(--ui-border)",
+    backgroundColor: "var(--ui-surface-inset)",
     overflow: "hidden",
     cursor: "pointer",
     display: "grid",
     placeItems: "center",
-    color: tokens.colorNeutralForeground4,
-    ":hover": { border: `2px solid ${tokens.colorNeutralStroke1Hover}` },
+    color: "var(--ui-ink-2)",
+    ":hover": { border: "2px solid var(--ui-border-strong)" },
     ":focus-visible": { outline: `2px solid ${tokens.colorStrokeFocus2}`, outlineOffset: "2px" },
   },
   tileSelected: {
@@ -76,26 +66,7 @@ const useStyles = makeStyles({
   },
   tileUnselected: { "& img": { opacity: 0.45 } },
   thumb: { width: "100%", height: "100%", objectFit: "cover" },
-  check: {
-    position: "absolute",
-    top: "4px",
-    left: "4px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-  },
-  badge: {
-    position: "absolute",
-    right: "6px",
-    bottom: "6px",
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "4px",
-    padding: "2px 6px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackgroundInverted,
-    color: tokens.colorNeutralForegroundInverted,
-    fontSize: tokens.fontSizeBase200,
-  },
+  badge: { position: "absolute", right: "8px", bottom: "8px" },
 });
 
 export default function InstagramPage() {
@@ -197,132 +168,146 @@ export default function InstagramPage() {
     return form.result.files.map((file, i) => ({ file, dataUrl: thumbnails.get(keys[i]) ?? undefined }));
   }, [form.result, post]);
 
-  return (
-    <ToolPage toolId="instagram">
-      <Panel>
-        <div className={styles.urlRow}>
-          <Input
-            className={styles.urlInput}
-            size="large"
+  const saved = useResultView(download, savedItems.length > 0 && savedItems.length <= GALLERY_LIMIT);
+
+  const linkBar = (
+    <>
+      <div className="ui-dl-hero">
+        <div className="ui-dl-url-row">
+          <LinkIcon size={16} className="ui-dim" />
+          <input
+            className="ui-dl-url"
             value={form.url}
             placeholder={t("instagram.urlPlaceholder")}
-            contentBefore={<Link24Regular />}
-            contentAfter={
-              <Tooltip content={t("download.paste")} relationship="label">
-                <Button appearance="transparent" size="small" icon={<ClipboardPaste16Regular />} onClick={paste} />
-              </Tooltip>
-            }
-            onChange={(_, d) => form.set({ url: d.value })}
-            onKeyDown={(e) => e.key === "Enter" && runProbe()}
+            aria-label={t("instagram.urlPlaceholder")}
+            onChange={(e) => form.set({ url: e.target.value })}
+            onKeyDown={(e) => e.key === "Enter" && !e.ctrlKey && !e.metaKey && runProbe()}
           />
-          <Button
-            className={styles.searchBtn}
-            size="large"
-            icon={probe.running ? <Spinner size="tiny" /> : <Search16Regular />}
-            disabled={!form.url.trim() || probe.running}
-            onClick={runProbe}
-          >
-            {t("download.check")}
-          </Button>
+          {canClear && (
+            <UiButton
+              size="sm"
+              variant="subtle"
+              iconOnly
+              title={t("common.clear")}
+              aria-label={t("common.clear")}
+              onClick={clearAll}
+            >
+              <XIcon size={14} />
+            </UiButton>
+          )}
+          {form.url.trim() ? (
+            (!post || form.url.trim() !== post.url) && (
+              <UiButton variant={post ? "secondary" : "primary"} disabled={probe.running} onClick={runProbe}>
+                {probe.running ? <Spinner size="extra-tiny" /> : <SearchIcon size={14} />}
+                {t("download.check")}
+              </UiButton>
+            )
+          ) : (
+            <UiButton onClick={paste}>
+              <ClipboardIcon size={14} />
+              {t("download.paste")}
+            </UiButton>
+          )}
         </div>
-      </Panel>
-
-      {post?.redirect ? (
-        <MessageBar intent="info" layout="multiline">
-          <MessageBarBody>
-            <MessageBarTitle>{t("instagram.isVideoTitle")}</MessageBarTitle>
-          </MessageBarBody>
-          <MessageBarActions>
-            <Button size="small" appearance="primary" icon={<ArrowRight16Regular />} onClick={() => openLink({ url: post.url, target: "download" })}>
+      </div>
+      {post?.redirect && (
+        <Notice
+          title={t("instagram.isVideoTitle")}
+          action={
+            <UiButton size="sm" variant="primary" onClick={() => openLink({ url: post.url, target: "download" })}>
               {t("instagram.openInVideo")}
-            </Button>
-          </MessageBarActions>
-        </MessageBar>
-      ) : items.length > 0 ? (
-        <Panel
-          title={post?.kind === "stories" ? t("instagram.storiesOf", { user: title }) : title}
-          actions={
-            post && (
-              <Button
-                appearance="subtle"
+              <ArrowRightIcon size={13} />
+            </UiButton>
+          }
+        />
+      )}
+    </>
+  );
+
+  const placeholder = (
+    <div className="ui-wb-preview">
+      {probe.running ? (
+        <Spinner />
+      ) : (
+        !post?.redirect && (
+          <EmptyState icon={ImageMultiple24Regular} title={t("instagram.emptyTitle")}>
+            {t("instagram.emptyBody")}
+          </EmptyState>
+        )
+      )}
+    </div>
+  );
+
+  return (
+    <Workbench toolId="instagram" notice={linkBar}>
+      {saved.open ? (
+        <AfterGallery title={t("instagram.saved")} items={savedItems} onClose={saved.close} />
+      ) : post?.redirect || !items.length ? (
+        placeholder
+      ) : (
+        <>
+          <FileHead name={post?.kind === "stories" ? t("instagram.storiesOf", { user: title }) : title || t("instagram.loading")}>
+            {post && (
+              <UiButton
+                size="sm"
+                variant="subtle"
                 onClick={() => form.set({ selected: allSelected ? [] : post.items.map((it) => it.index) })}
               >
                 {allSelected ? t("instagram.selectNone") : t("instagram.selectAll")}
-              </Button>
-            )
-          }
-        >
-          <div className={styles.grid}>
-            {items.map((item) => {
-              const isSelected = selected.includes(item.index);
-              const label = tileLabel(item);
-              return (
-                <button
-                  key={item.index}
-                  type="button"
-                  disabled={!post}
-                  aria-pressed={isSelected}
-                  aria-label={label}
-                  title={item.width && item.height ? `${label} · ${item.width}×${item.height}` : label}
-                  className={mergeClasses(styles.tile, post ? (isSelected ? styles.tileSelected : styles.tileUnselected) : undefined)}
-                  onClick={() => toggle(item.index)}
-                >
-                  {item.thumbnail ? (
-                    <img src={item.thumbnail} alt="" className={styles.thumb} loading="lazy" draggable={false} />
-                  ) : (
-                    <Image24Regular />
-                  )}
-                  {post && <Checkbox className={styles.check} checked={isSelected} tabIndex={-1} aria-hidden />}
-                  {item.kind === "video" && (
-                    <span className={styles.badge}>
-                      <Video16Filled />
-                      {item.duration ? formatDuration(item.duration) : null}
-                    </span>
-                  )}
-                  {item.kind === "carousel" && (
-                    <span className={styles.badge}>
-                      <ImageMultiple16Filled />
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+              </UiButton>
+            )}
+          </FileHead>
+          <div className="ui-wb-scroll">
+            <div className={styles.grid}>
+              {items.map((item) => {
+                const isSelected = selected.includes(item.index);
+                const label = tileLabel(item);
+                return (
+                  <button
+                    key={item.index}
+                    type="button"
+                    disabled={!post}
+                    aria-pressed={isSelected}
+                    aria-label={label}
+                    title={item.width && item.height ? `${label} · ${item.width}×${item.height}` : label}
+                    className={mergeClasses(styles.tile, post ? (isSelected ? styles.tileSelected : styles.tileUnselected) : undefined)}
+                    onClick={() => toggle(item.index)}
+                  >
+                    {item.thumbnail ? (
+                      <img src={item.thumbnail} alt="" className={styles.thumb} loading="lazy" draggable={false} />
+                    ) : (
+                      <Image24Regular />
+                    )}
+                    {post && <Checkbox className="ui-image-check" checked={isSelected} tabIndex={-1} aria-hidden />}
+                    {item.kind === "video" && (
+                      <span className={mergeClasses("ui-image-tag", styles.badge)}>
+                        <Video16Filled />
+                        {item.duration ? formatDuration(item.duration) : null}
+                      </span>
+                    )}
+                    {item.kind === "carousel" && (
+                      <span className={mergeClasses("ui-image-tag", styles.badge)}>
+                        <ImageMultiple16Filled />
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </Panel>
-      ) : (
-        !probe.running && (
-          <Panel>
-            <EmptyState icon={ImageMultiple24Regular} title={t("instagram.emptyTitle")}>
-              {t("instagram.emptyBody")}
-            </EmptyState>
-          </Panel>
-        )
-      )}
-
-      <Panel title={t("download.output")}>
-        <OutputFolderField value={form.outdir} onChange={(dir) => form.set({ outdir: dir })} />
-      </Panel>
-
-      {savedItems.length > 0 && form.result && form.result.files.length <= GALLERY_LIMIT && (
-        <AfterGallery
-          title={t("instagram.saved")}
-          items={savedItems}
-          outputDir={form.result.outdir}
-          sourceToolId="instagram"
-          summary={resultDetail}
-        />
+        </>
       )}
 
       <ActionBar
         job={activeJob?.status === "running" || activeJob?.status === "error" ? activeJob : undefined}
-        idleText={post?.redirect ? "" : post ? t("instagram.idle.ready") : t("instagram.idle.empty")}
+        fields={<OutputFields dir={form.outdir} onDirChange={(dir) => form.set({ outdir: dir })} />}
         result={
-          form.result &&
-          form.result.files.length > GALLERY_LIMIT && {
+          !!form.result?.files.length && {
             title: t("instagram.toast.done", { count: form.result.files.length }),
             path: form.result.outdir,
             folder: true,
+            files: form.result.files,
             sourceToolId: "instagram",
             detail: resultDetail,
           }
@@ -330,26 +315,15 @@ export default function InstagramPage() {
         onCancel={() => (download.running ? download.cancel() : probe.cancel())}
       >
         {probe.running && items.length > 0 && (
-          <Tooltip content={t("instagram.stopHint")} relationship="description">
-            <Button icon={<Stop16Regular />} disabled={stoppedJob === probe.jobId} onClick={stopListing}>
-              {t("instagram.stop")}
-            </Button>
-          </Tooltip>
+          <UiButton title={t("instagram.stopHint")} disabled={stoppedJob === probe.jobId} onClick={stopListing}>
+            <Stop16Regular />
+            {t("instagram.stop")}
+          </UiButton>
         )}
-        {canClear && (
-          <Button icon={<Dismiss16Regular />} onClick={clearAll}>
-            {t("common.clear")}
-          </Button>
-        )}
-        <Button
-          appearance="primary"
-          icon={<ArrowDownload16Filled />}
-          disabled={!canDownload}
-          onClick={startDownload}
-        >
+        <RunButton icon={<ArrowDownload16Regular />} disabled={!canDownload} onClick={startDownload}>
           {fileCount > 0 ? t("instagram.downloadCount", { count: fileCount }) : t("download.download")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

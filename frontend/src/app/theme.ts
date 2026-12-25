@@ -54,7 +54,7 @@ export const ACCENT_PRESETS = {
 /** What the swatch for the app's own accent shows. */
 export const APP_ACCENT = appBrand[80];
 
-const fontFamilyBase = "'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif";
+const fontFamilyBase = '"Inter", "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif';
 
 /** App-specific tokens on top of Fluent's; FluentProvider writes every theme key as a CSS variable. */
 export interface AppTheme extends Theme {
@@ -72,13 +72,11 @@ export const appTokens = {
   fontFamilyDisplay: "var(--fontFamilyDisplay)",
 } as const;
 
-const fontFamilyDisplay = "'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif";
+const fontFamilyDisplay = '"Inter", "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif';
 
-const DARK_CARD = "#2c2c2c";
+const DARK_CARD = "#17171b";
 
-// Windows 11 layering: window base (navigation) → content layer → cards, each a step lighter in dark mode.
-// Background1 is what Fluent paints inputs, buttons, menus and dialogs with, so it sits one step above the cards.
-// Background4* is what Fluent's Nav components paint on, so it matches the window base.
+// Carbon Dark layering: obsidian rail -> sidebar -> canvas -> elevated Bento cards.
 function createAppDarkTheme(brand: BrandVariants): AppTheme {
   // Brand text sits on cards; a dark accent's light shades can still be too dim there.
   const foreground1 = withContrast(brand[110], DARK_CARD, TEXT_CONTRAST);
@@ -89,25 +87,27 @@ function createAppDarkTheme(brand: BrandVariants): AppTheme {
     colorBrandForegroundLink: foreground1,
     fontFamilyBase,
     fontFamilyDisplay,
-    colorAppLayer: "#242424",
-    colorAppLayerMica: "rgba(58, 58, 58, 0.3)",
+    colorAppLayer: "#101013",
+    colorAppLayerMica: "rgba(16, 16, 19, 0.85)",
     colorNeutralCardBackground: DARK_CARD,
-    colorNeutralCardBackgroundHover: "#323232",
-    colorNeutralCardBackgroundPressed: "#2a2a2a",
-    colorNeutralCardBackgroundSelected: "#303030",
-    colorNeutralBackground1: "#333333",
-    colorNeutralBackground1Hover: "#3b3b3b",
-    colorNeutralBackground1Pressed: "#2b2b2b",
-    colorNeutralBackground1Selected: "#383838",
-    colorNeutralBackground2: "#202020",
-    colorNeutralBackground2Hover: "#272727",
-    colorNeutralBackground2Pressed: "#1d1d1d",
-    colorNeutralBackground3: "#1c1c1c",
-    colorNeutralBackground4: "#202020",
-    colorNeutralBackground4Hover: "#2d2d2d",
-    colorNeutralBackground4Pressed: "#292929",
-    colorNeutralBackground4Selected: "#2d2d2d",
-    colorNeutralStroke3: "#383838",
+    colorNeutralCardBackgroundHover: "#1f1f25",
+    colorNeutralCardBackgroundPressed: "#141418",
+    colorNeutralCardBackgroundSelected: "#212128",
+    colorNeutralBackground1: "#111114",
+    colorNeutralBackground1Hover: "#1f1f25",
+    colorNeutralBackground1Pressed: "#0d0d0f",
+    colorNeutralBackground1Selected: "#26262e",
+    colorNeutralBackground2: "#121215",
+    colorNeutralBackground2Hover: "#1a1a1f",
+    colorNeutralBackground2Pressed: "#0f0f12",
+    colorNeutralBackground3: "#0d0d0f",
+    colorNeutralBackground4: "#121215",
+    colorNeutralBackground4Hover: "#1f1f25",
+    colorNeutralBackground4Pressed: "#18181d",
+    colorNeutralBackground4Selected: "#26262e",
+    colorNeutralStroke1: "rgba(255, 255, 255, 0.14)",
+    colorNeutralStroke2: "rgba(255, 255, 255, 0.1)",
+    colorNeutralStroke3: "rgba(255, 255, 255, 0.08)",
   };
 }
 
@@ -116,21 +116,26 @@ function createAppLightTheme(brand: BrandVariants): AppTheme {
     ...createLightTheme(brand),
     fontFamilyBase,
     fontFamilyDisplay,
-    colorAppLayer: "#f9f9f9",
-    colorAppLayerMica: "rgba(255, 255, 255, 0.5)",
+    colorAppLayer: "#f4f3ef",
+    colorAppLayerMica: "rgba(244, 243, 239, 0.85)",
     colorNeutralCardBackground: "#ffffff",
-    colorNeutralCardBackgroundHover: "#fbfbfb",
-    colorNeutralCardBackgroundPressed: "#f5f5f5",
-    colorNeutralCardBackgroundSelected: "#f8f8f8",
-    colorNeutralBackground2: "#f3f3f3",
-    colorNeutralBackground2Hover: "#ececec",
-    colorNeutralBackground2Pressed: "#e6e6e6",
-    colorNeutralBackground3: "#eeeeee",
-    colorNeutralBackground4: "#f3f3f3",
-    colorNeutralBackground4Hover: "#e9e9e9",
-    colorNeutralBackground4Pressed: "#e4e4e4",
-    colorNeutralBackground4Selected: "#e9e9e9",
-    colorNeutralStroke3: "#e5e5e5",
+    colorNeutralCardBackgroundHover: "#faf9f6",
+    colorNeutralCardBackgroundPressed: "#f0efe9",
+    colorNeutralCardBackgroundSelected: "#f6f5f1",
+    colorNeutralBackground1: "#ffffff",
+    colorNeutralBackground1Hover: "#f0efe9",
+    colorNeutralBackground1Pressed: "#e8e6df",
+    colorNeutralBackground2: "#faf9f6",
+    colorNeutralBackground2Hover: "#f0efe9",
+    colorNeutralBackground2Pressed: "#e8e6df",
+    colorNeutralBackground3: "#f2f1ed",
+    colorNeutralBackground4: "#faf9f6",
+    colorNeutralBackground4Hover: "#eceae3",
+    colorNeutralBackground4Pressed: "#e3e1d9",
+    colorNeutralBackground4Selected: "#e8e6df",
+    colorNeutralStroke1: "rgba(20, 20, 22, 0.16)",
+    colorNeutralStroke2: "rgba(20, 20, 22, 0.11)",
+    colorNeutralStroke3: "rgba(20, 20, 22, 0.085)",
   };
 }
 

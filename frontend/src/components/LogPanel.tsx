@@ -1,36 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Caption1, makeStyles, mergeClasses, tokens, Tooltip } from "@fluentui/react-components";
 import { ChevronDown16Regular, ChevronRight16Regular, Copy16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
+import { UiButton, UiStatus } from "../design/controls";
 import type { LogEntry } from "../lib/types";
 import { translateMessage } from "../lib/jobMessage";
 
 const MAX_VISIBLE = 500;
-
-const useStyles = makeStyles({
-  root: {
-    borderRadius: tokens.borderRadiusLarge,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-    backgroundColor: tokens.colorNeutralBackground2,
-    overflow: "hidden",
-  },
-  header: { display: "flex", alignItems: "center", gap: "8px", padding: "4px 8px 4px 4px" },
-  toggle: { flexGrow: 1, justifyContent: "flex-start" },
-  list: {
-    maxHeight: "220px",
-    overflowY: "auto",
-    padding: "6px 14px 10px",
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    lineHeight: tokens.lineHeightBase300,
-    borderTop: `1px solid ${tokens.colorNeutralStroke3}`,
-    userSelect: "text",
-  },
-  line: { whiteSpace: "pre-wrap", wordBreak: "break-word", color: tokens.colorNeutralForeground2 },
-  error: { color: tokens.colorPaletteRedForeground1 },
-  warning: { color: tokens.colorPaletteMarigoldForeground1 },
-  time: { color: tokens.colorNeutralForeground4, marginRight: "8px" },
-});
 
 interface LogPanelProps {
   logs: LogEntry[];
@@ -39,7 +14,6 @@ interface LogPanelProps {
 }
 
 export function LogPanel({ logs, title, defaultOpen = false }: LogPanelProps) {
-  const styles = useStyles();
   const { t } = useTranslation();
   const errors = logs.filter((l) => l.level === "error").length;
   const [open, setOpen] = useState(defaultOpen);
@@ -65,34 +39,31 @@ export function LogPanel({ logs, title, defaultOpen = false }: LogPanelProps) {
   const copy = () => navigator.clipboard?.writeText(lines.map((l) => `[${l.clock}] ${l.text}`).join("\n"));
 
   return (
-    <div className={styles.root}>
-      <div className={styles.header}>
-        <Button
-          appearance="transparent"
-          className={styles.toggle}
-          icon={open ? <ChevronDown16Regular /> : <ChevronRight16Regular />}
-          onClick={() => setOpen((o) => !o)}
-        >
+    <div className="ui-log">
+      <div className="ui-log-head">
+        <button type="button" className="ui-log-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? <ChevronDown16Regular /> : <ChevronRight16Regular />}
           {title ?? t("common.log")}
-        </Button>
-        <Badge appearance="tint" color="informative">
-          {logs.length}
-        </Badge>
-        {errors > 0 && (
-          <Badge appearance="tint" color="danger">
-            {t("common.errorsCount", { count: errors })}
-          </Badge>
-        )}
-        <Tooltip content={t("common.copy")} relationship="label">
-          <Button appearance="subtle" size="small" icon={<Copy16Regular />} onClick={copy} disabled={!logs.length} />
-        </Tooltip>
+        </button>
+        {errors > 0 && <UiStatus tone="error">{t("common.errorsCount", { count: errors })}</UiStatus>}
+        <UiButton
+          size="sm"
+          variant="subtle"
+          iconOnly
+          title={t("common.copy")}
+          aria-label={t("common.copy")}
+          disabled={!logs.length}
+          onClick={copy}
+        >
+          <Copy16Regular />
+        </UiButton>
       </div>
       {open && (
-        <div className={styles.list} ref={listRef}>
-          {lines.length === 0 && <Caption1>{t("common.logEmpty")}</Caption1>}
+        <div className="ui-log-lines" ref={listRef}>
+          {lines.length === 0 && t("common.logEmpty")}
           {lines.map((line, i) => (
-            <div key={i} className={mergeClasses(styles.line, line.level === "error" && styles.error, line.level === "warning" && styles.warning)}>
-              <span className={styles.time}>{line.clock}</span>
+            <div key={i} className={`ui-log-line is-${line.level}`}>
+              <span className="ui-log-time">{line.clock}</span>
               {line.text}
             </div>
           ))}

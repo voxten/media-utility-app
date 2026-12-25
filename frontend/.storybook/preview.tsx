@@ -3,6 +3,7 @@ import type { Decorator, Preview } from "@storybook/react-vite";
 import { FluentProvider, makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import i18n from "../src/i18n";
 import { ACCENT_PRESETS, appTokens, buildTheme } from "../src/app/theme";
+import "../src/design/tokens.css";
 import "../src/global.css";
 import "./preview.css";
 
@@ -44,6 +45,7 @@ const withAppProviders: Decorator = (Story, context) => {
   const dark = context.globals.theme !== "light";
   const accent: string = context.globals.accent ?? "app";
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
   return (
     <FluentProvider theme={buildTheme(dark, accent === "app" ? null : accent)}>
       <Surface page={context.parameters.surface === "page"} docs={context.viewMode === "docs"} locale={context.globals.locale ?? "pl"}>

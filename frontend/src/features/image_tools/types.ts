@@ -1,4 +1,4 @@
-export type ActiveTool = "select" | "crop" | "resize" | "transform";
+export type ActiveTool = "select" | "crop";
 
 export interface PreviewData {
   path: string;

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Input, makeStyles, Tooltip } from "@fluentui/react-components";
-import { Dismiss16Regular, FolderOpen20Regular, Open16Regular } from "@fluentui/react-icons";
+import { Input, makeStyles } from "@fluentui/react-components";
+import { Dismiss16Regular, FolderOpen16Regular, Open16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { api } from "../lib/bridge";
+import { UiButton } from "../design/controls";
 import { useOpenPath } from "../lib/useOpenPath";
 
 const useStyles = makeStyles({
@@ -18,10 +19,6 @@ const useStyles = makeStyles({
     flexGrow: 1,
     minWidth: 0,
     width: "100%",
-  },
-  actionBtn: {
-    flexShrink: 0,
-    whiteSpace: "nowrap",
   },
 });
 
@@ -92,23 +89,26 @@ export function PathPicker({
         disabled={disabled}
         contentAfter={
           clearable && value ? (
-            <Button appearance="transparent" size="small" icon={<Dismiss16Regular />} aria-label={t("common.clear")} disabled={disabled} onClick={() => onChange("")} />
+            <UiButton size="sm" variant="subtle" iconOnly title={t("common.clear")} aria-label={t("common.clear")} disabled={disabled} onClick={() => onChange("")}>
+              <Dismiss16Regular />
+            </UiButton>
           ) : undefined
         }
       />
       {openable && value && (
-        <Tooltip content={t("common.openFolder")} relationship="label">
-          <Button className={styles.actionBtn} icon={<Open16Regular />} onClick={() => openPath(value)} />
-        </Tooltip>
+        <UiButton iconOnly title={t("common.openFolder")} aria-label={t("common.openFolder")} onClick={() => openPath(value)}>
+          <Open16Regular />
+        </UiButton>
       )}
       {narrow ? (
-        <Tooltip content={t("common.browse")} relationship="label">
-          <Button className={styles.actionBtn} icon={<FolderOpen20Regular />} disabled={disabled} onClick={browse} />
-        </Tooltip>
+        <UiButton iconOnly title={t("common.browse")} aria-label={t("common.browse")} disabled={disabled} onClick={browse}>
+          <FolderOpen16Regular />
+        </UiButton>
       ) : (
-        <Button className={styles.actionBtn} icon={<FolderOpen20Regular />} disabled={disabled} onClick={browse}>
+        <UiButton disabled={disabled} onClick={browse}>
+          <FolderOpen16Regular />
           {t("common.browse")}
-        </Button>
+        </UiButton>
       )}
     </div>
   );

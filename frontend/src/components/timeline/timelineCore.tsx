@@ -3,14 +3,18 @@
 // within canvas size limits at any zoom.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Button, makeStyles, tokens, Tooltip, type Theme } from "@fluentui/react-components";
+import { makeStyles, type Theme } from "@fluentui/react-components";
 import { ZoomIn16Regular, ZoomOut16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useAppTheme } from "../../app/theme";
+import { UiButton } from "../../design/controls";
 import type { VideoFrame } from "../../lib/types";
 import { reportError } from "../../lib/errors";
 
 export const RULER_HEIGHT = 22;
+/** Right end of the ruler taken by the zoom buttons; no time label is drawn under them. */
+const CONTROLS_WIDTH = 60;
+const LABEL_WIDTH = 36;
 export const PICTURE_HEIGHT = 48;
 const MAX_PX_PER_SEC = 400;
 const ZOOM_STEP = 1.5;
@@ -22,9 +26,9 @@ export type LoadFrames = (startSec: number, duration: number, count: number, hei
 
 export const useTimelineStyles = makeStyles({
   root: { position: "relative", display: "flex", flexDirection: "column", gap: "4px" },
-  canvas: { display: "block", width: "100%", borderRadius: tokens.borderRadiusMedium, touchAction: "none" },
+  canvas: { display: "block", width: "100%", borderRadius: "6px", touchAction: "none" },
   scrollbar: { overflowX: "auto", overflowY: "hidden", height: "12px" },
-  zoom: { position: "absolute", right: "4px", top: "0", display: "flex" },
+  zoom: { position: "absolute", right: 0, top: "-4px", display: "flex" },
 });
 
 export function useTimelineTheme(): Theme {
@@ -162,7 +166,7 @@ export function prepareCanvas(canvas: HTMLCanvasElement, width: number, height: 
   canvas.height = height * dpr;
   canvas.style.height = `${height}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = theme.colorNeutralBackground3;
+  ctx.fillStyle = theme.colorNeutralCardBackground;
   ctx.fillRect(0, 0, width, height);
   return ctx;
 }
@@ -204,6 +208,7 @@ export function drawRuler(ctx: CanvasRenderingContext2D, view: TimelineViewport,
     ctx.moveTo(x, RULER_HEIGHT - 6);
     ctx.lineTo(x, RULER_HEIGHT);
     ctx.stroke();
+    if (x + LABEL_WIDTH > width - CONTROLS_WIDTH) continue;
     const m = Math.floor(sec / 60);
     const s = sec - m * 60;
     ctx.fillText(`${m}:${s.toFixed(decimals).padStart(decimals ? 3 + decimals : 2, "0")}`, x + 3, 12);
@@ -226,12 +231,28 @@ export function TimelineControls({ view }: { view: TimelineViewport }) {
   return (
     <>
       <div className={styles.zoom}>
-        <Tooltip content={t("common.zoomOut")} relationship="label">
-          <Button size="small" appearance="transparent" icon={<ZoomOut16Regular />} disabled={zoom <= 1} onClick={() => setZoomAt(zoom / ZOOM_STEP, width / 2)} />
-        </Tooltip>
-        <Tooltip content={t("common.zoomIn")} relationship="label">
-          <Button size="small" appearance="transparent" icon={<ZoomIn16Regular />} disabled={zoom >= maxZoom} onClick={() => setZoomAt(zoom * ZOOM_STEP, width / 2)} />
-        </Tooltip>
+        <UiButton
+          size="sm"
+          variant="subtle"
+          iconOnly
+          title={t("common.zoomOut")}
+          aria-label={t("common.zoomOut")}
+          disabled={zoom <= 1}
+          onClick={() => setZoomAt(zoom / ZOOM_STEP, width / 2)}
+        >
+          <ZoomOut16Regular />
+        </UiButton>
+        <UiButton
+          size="sm"
+          variant="subtle"
+          iconOnly
+          title={t("common.zoomIn")}
+          aria-label={t("common.zoomIn")}
+          disabled={zoom >= maxZoom}
+          onClick={() => setZoomAt(zoom * ZOOM_STEP, width / 2)}
+        >
+          <ZoomIn16Regular />
+        </UiButton>
       </div>
       {scrollable && (
         <div ref={scrollRef} className={styles.scrollbar} onScroll={(e) => setScroll(e.currentTarget.scrollLeft)}>

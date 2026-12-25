@@ -8,9 +8,8 @@ export const ON_IMAGE = {
   scrim: "rgba(0, 0, 0, 0.6)",
   light: tokens.colorNeutralForegroundStaticInverted,
   dark: tokens.colorNeutralForeground1Static,
-  hover: "rgba(255, 255, 255, 0.15)",
-  selected: "rgba(255, 255, 255, 0.25)",
   outline: "rgba(0, 0, 0, 0.6)",
+  hairline: "rgba(0, 0, 0, 0.25)",
   /** Paper behind PDF page renders, which have no background of their own. */
   paper: "#ffffff",
 } as const;

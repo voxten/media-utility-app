@@ -1,6 +1,5 @@
 // Output folder + file name for tools that produce one result file, with the "Save" / "Save as…" logic.
 
-import { Field, Input, makeStyles } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { api } from "../lib/bridge";
@@ -8,14 +7,8 @@ import { useOpenPath } from "../lib/useOpenPath";
 import { fileName, joinPath } from "../lib/format";
 import { confirm } from "./ConfirmDialog";
 import { useNotify } from "./notify";
-import { OutputFolderField, useOutputDir } from "./OutputFolderField";
+import { useOutputDir } from "./outputDir";
 import { errorMessage } from "../lib/errors";
-
-const useStyles = makeStyles({
-  row: { display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" },
-  dir: { flex: "1 1 280px", minWidth: 0 },
-  name: { width: "240px" },
-});
 
 /** Folder ("" = the default output folder) and file name per tool, kept across page switches. */
 const useSaveTargets = create<Record<string, { dir: string; name: string }>>(() => ({}));
@@ -79,17 +72,4 @@ export function useSaveOutput(toolId: string, save: (resultPath: string, target:
       await write(resultPath, /\.[a-z0-9]+$/i.test(fileName(picked)) ? picked : `${picked}${ext}`);
     },
   };
-}
-
-export function SaveOutputFields({ output }: { output: SaveOutput }) {
-  const styles = useStyles();
-  const { t } = useTranslation();
-  return (
-    <div className={styles.row}>
-      <OutputFolderField className={styles.dir} value={output.pickedDir} onChange={output.setDir} />
-      <Field label={t("common.fileName")} className={styles.name}>
-        <Input value={output.name} onChange={(_, d) => output.setName(d.value)} />
-      </Field>
-    </div>
-  );
 }

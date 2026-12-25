@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { useTranslation } from "react-i18next";
-import { makeStyles, mergeClasses, Spinner, tokens, Toaster } from "@fluentui/react-components";
+import { makeStyles, Spinner, Toaster, tokens } from "@fluentui/react-components";
 import { ConfirmHost } from "../components/ConfirmDialog";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { EngineUpdateHost } from "../components/EngineUpdateHost";
@@ -12,11 +12,12 @@ import { TOASTER_ID } from "../components/notify";
 import { navigate, useRoute } from "../lib/router";
 import { useRecentTools } from "../stores/recentTools";
 import { useUi } from "../stores/ui";
+import { ChevronRightIcon } from "../design/icons";
 import { CommandPalette } from "./CommandPalette";
 import { JobsPopup } from "./JobsPopup";
 import { Navigation } from "./Navigation";
-import { appTokens } from "./theme";
-import { toolById } from "./tools";
+import { settingsTabDef } from "./settingsTabs";
+import { RAIL_GROUPS, railGroupForRoute, toolById } from "./tools";
 import { useJobNotifications } from "./useJobNotifications";
 import { useTaskbarProgress } from "./useTaskbarProgress";
 
@@ -48,46 +49,24 @@ const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   progress: lazy(() => import("../features/progress/ProgressPage")),
 };
 
-const NAV_COLLAPSED_KEY = "nav-collapsed";
-
-// Overrides of the tokens Fluent's Nav paints with, scoped to the shell (portals unaffected).
-const MICA_TOKENS = {
-  "--colorNeutralBackground4": "transparent",
-  "--colorNeutralBackground4Hover": "rgba(128, 128, 128, 0.12)",
-  "--colorNeutralBackground4Pressed": "rgba(128, 128, 128, 0.18)",
-  "--colorNeutralBackground4Selected": "rgba(128, 128, 128, 0.14)",
-} as React.CSSProperties;
-
 const useStyles = makeStyles({
-  shell: {
-    display: "flex",
-    height: "100vh",
-    backgroundColor: tokens.colorNeutralBackground2,
-    color: tokens.colorNeutralForeground1,
-  },
-  content: {
-    flexGrow: 1,
-    minWidth: 0,
-    marginTop: "8px",
-    backgroundColor: appTokens.colorAppLayer,
-    borderTopLeftRadius: tokens.borderRadiusXLarge,
-    borderTop: `1px solid ${tokens.colorNeutralStroke3}`,
-    borderLeft: `1px solid ${tokens.colorNeutralStroke3}`,
-    overflow: "hidden",
-    position: "relative",
-  },
-  // Mica: transparent base; nav surfaces become translucent overlays instead of solid greys.
-  mica: { backgroundColor: "transparent" },
-  contentMica: { backgroundColor: appTokens.colorAppLayerMica },
   loading: { height: "100%", display: "grid", placeItems: "center" },
-  // Subtle WinUI-like page entrance; disabled by prefers-reduced-motion in global.css.
   page: {
     height: "100%",
-    animationName: { from: { opacity: 0, transform: "translateY(12px)" }, to: { opacity: 1, transform: "none" } },
-    animationDuration: tokens.durationNormal,
+    animationName: { from: { opacity: 0, transform: "translateY(8px)" }, to: { opacity: 1, transform: "none" } },
+    animationDuration: tokens.durationFast,
     animationTimingFunction: tokens.curveDecelerateMid,
   },
 });
+
+function PageForRoute({ route, navCollapsed }: { route: string; navCollapsed: boolean }) {
+  if (route === "home") return <HomePage />;
+  if (route === "settings") return <SettingsPage navCollapsed={navCollapsed} />;
+  const ToolPage = TOOL_PAGES[route];
+  return ToolPage ? <ToolPage /> : <HomePage />;
+}
+
+const NAV_COLLAPSED_KEY = "nav-collapsed";
 
 function readCollapsed(): boolean {
   try {
@@ -97,19 +76,12 @@ function readCollapsed(): boolean {
   }
 }
 
-function PageForRoute({ route }: { route: string }) {
-  if (route === "home") return <HomePage />;
-  if (route === "settings") return <SettingsPage />;
-  const ToolPage = TOOL_PAGES[route];
-  return ToolPage ? <ToolPage /> : <HomePage />;
-}
-
 export function Shell() {
   const styles = useStyles();
   const { t } = useTranslation();
   const route = useRoute();
+  const settingsTab = useUi((s) => s.settingsTab);
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const mica = useUi((s) => s.mica);
 
   useEffect(() => {
     try {
@@ -139,30 +111,73 @@ export function Shell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const activeTool = toolById(route);
+  const isHome = route === "home" || (route !== "settings" && !activeTool);
+  const activeGroup = activeTool ? RAIL_GROUPS.find((g) => g.id === railGroupForRoute(route)) : undefined;
+
   return (
-    <div className={mergeClasses(styles.shell, mica && styles.mica)} style={mica ? MICA_TOKENS : undefined}>
-      <Navigation route={route} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
-      <main className={mergeClasses(styles.content, mica && styles.contentMica)}>
-        <Suspense
-          fallback={
-            <div className={styles.loading}>
-              <Spinner />
+    <div className="app-shell">
+      <Navigation route={route} collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />
+      <main className="app-workspace">
+        <header className="app-topbar">
+          <nav className="app-breadcrumb" aria-label="Breadcrumb">
+            {isHome ? (
+              <span>{t("app.name")}</span>
+            ) : (
+              <button type="button" className="app-breadcrumb-link" onClick={() => navigate("home")}>
+                {t("app.name")}
+              </button>
+            )}
+            <span className="app-breadcrumb-sep" aria-hidden="true">
+              <ChevronRightIcon size={13} />
+            </span>
+            {isHome ? (
+              <span className="app-breadcrumb-current">{t("nav.home")}</span>
+            ) : route === "settings" ? (
+              <>
+                <span>{t("nav.settings")}</span>
+                <span className="app-breadcrumb-sep" aria-hidden="true">
+                  <ChevronRightIcon size={13} />
+                </span>
+                <span className="app-breadcrumb-current">{t(settingsTabDef(settingsTab).labelKey)}</span>
+              </>
+            ) : (
+              <>
+                {activeGroup && activeGroup.id !== "home" && (
+                  <>
+                    <span>{t(activeGroup.labelKey)}</span>
+                    <span className="app-breadcrumb-sep" aria-hidden="true">
+                      <ChevronRightIcon size={13} />
+                    </span>
+                  </>
+                )}
+                <span className="app-breadcrumb-current">{t(`tools.${activeTool!.id}.name`)}</span>
+              </>
+            )}
+          </nav>
+        </header>
+        <div className="app-workspace-body">
+          <Suspense
+            fallback={
+              <div className={styles.loading}>
+                <Spinner />
+              </div>
+            }
+          >
+            <div key={route} className={styles.page}>
+              <ErrorBoundary
+                actions={(reset) => [
+                  { label: t("errors.retry"), onClick: reset },
+                  ...(route === "home" ? [] : [{ label: t("errors.goHome"), onClick: () => navigate("home") }]),
+                ]}
+              >
+                <PageForRoute route={route} navCollapsed={collapsed} />
+              </ErrorBoundary>
             </div>
-          }
-        >
-          <div key={route} className={styles.page}>
-            <ErrorBoundary
-              actions={(reset) => [
-                { label: t("errors.retry"), onClick: reset },
-                ...(route === "home" ? [] : [{ label: t("errors.goHome"), onClick: () => navigate("home") }]),
-              ]}
-            >
-              <PageForRoute route={route} />
-            </ErrorBoundary>
-          </div>
-        </Suspense>
+          </Suspense>
+        </div>
       </main>
-      <Toaster toasterId={TOASTER_ID} position="top-end" offset={{ vertical: 16 }} pauseOnHover />
+      <Toaster toasterId={TOASTER_ID} position="bottom-end" offset={{ horizontal: 20, vertical: 84 }} pauseOnHover />
       <ConfirmHost />
       <TransferModal />
       <DropOverlay />

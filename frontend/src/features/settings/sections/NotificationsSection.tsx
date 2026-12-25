@@ -1,8 +1,6 @@
-import { Button, Switch } from "@fluentui/react-components";
-import { AlertBadge24Regular, Speaker216Regular, Speaker224Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { Section } from "../../../components/Page";
 import { SettingGroup, SettingRow } from "../../../components/SettingRow";
+import { UiButton, UiSwitchControl } from "../../../design/controls";
 import { playChime, showDesktopNotification } from "../../../stores/jobs";
 import { useSettings } from "../../../stores/settings";
 
@@ -20,41 +18,28 @@ export function NotificationsSection() {
   };
 
   return (
-    <Section title={t("settings.notifications.title")}>
-      <SettingGroup>
-        <SettingRow
-          icon={AlertBadge24Regular}
-          title={t("settings.notifications.desktop")}
-          description={t("settings.notifications.desktopDesc")}
-        >
-          <Switch
-            checked={desktopOn}
-            onChange={(_, d) => update({ desktopNotifications: d.checked })}
-          />
-        </SettingRow>
-
-        <SettingRow
-          icon={Speaker224Regular}
-          title={t("settings.notifications.sound")}
-          description={t("settings.notifications.soundDesc")}
-        >
-          <>
-            <Button
-              appearance="subtle"
-              size="small"
-              icon={<Speaker216Regular />}
-              disabled={!soundOn && !desktopOn}
-              onClick={handleTestNotification}
-            >
-              {t("settings.notifications.test")}
-            </Button>
-            <Switch
-              checked={soundOn}
-              onChange={(_, d) => update({ completionSound: d.checked })}
-            />
-          </>
-        </SettingRow>
-      </SettingGroup>
-    </Section>
+    <SettingGroup
+      title={t("settings.notifications.title")}
+      actions={
+        <UiButton size="sm" variant="subtle" disabled={!soundOn && !desktopOn} onClick={handleTestNotification}>
+          {t("settings.notifications.test")}
+        </UiButton>
+      }
+    >
+      <SettingRow title={t("settings.notifications.desktop")}>
+        <UiSwitchControl
+          checked={desktopOn}
+          ariaLabel={t("settings.notifications.desktop")}
+          onChange={(desktopNotifications) => update({ desktopNotifications })}
+        />
+      </SettingRow>
+      <SettingRow title={t("settings.notifications.sound")}>
+        <UiSwitchControl
+          checked={soundOn}
+          ariaLabel={t("settings.notifications.sound")}
+          onChange={(completionSound) => update({ completionSound })}
+        />
+      </SettingRow>
+    </SettingGroup>
   );
 }

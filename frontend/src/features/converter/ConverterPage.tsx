@@ -1,50 +1,30 @@
-import { useEffect, useMemo } from "react";
-import {
-  Button,
-  Caption1,
-  Field,
-  makeStyles,
-  mergeClasses,
-  Tab,
-  TabList,
-  tokens,
-  Tooltip,
-} from "@fluentui/react-components";
-import {
-  ArrowRight16Regular,
-  ArrowSwap20Regular,
-  Folder24Regular,
-  FolderOpen16Regular,
-  Image16Regular,
-  ImageMultiple24Regular,
-  Play16Filled,
-} from "@fluentui/react-icons";
+import { useEffect } from "react";
+import { Folder24Regular, ImageMultiple24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
-import { DropZone } from "../../components/DropZone";
-import { FileList } from "../../components/FileList";
-import { LogPanel } from "../../components/LogPanel";
-import { useNotify } from "../../components/notify";
-import { Columns } from "../../components/Columns";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { PathPicker } from "../../components/PathPicker";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { Select } from "../../components/Select";
-import { SliderField } from "../../components/SliderField";
-import { api } from "../../lib/bridge";
-import { useOpenPath } from "../../lib/useOpenPath";
-import { ALL_IMAGE_EXTENSIONS, dialogFilter, formatList, formatName, formatOptions } from "../../lib/fileTypes";
-import { formatBytes } from "../../lib/format";
-import { useJobRunner } from "../../lib/useJobRunner";
-import { useAcceptFiles } from "../../lib/useAcceptFiles";
-import { useThumbnail } from "../../lib/useThumbnail";
-import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { AfterGallery } from "../../components/AfterGallery";
+import { DropZone } from "../../components/DropZone";
+import { EmptyState } from "../../components/EmptyState";
+import { FileList } from "../../components/FileList";
+import { useNotify } from "../../components/notify";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSelect, UiSlider } from "../../design/controls";
+import { FolderIcon } from "../../design/icons";
+import { api } from "../../lib/bridge";
 import { errorMessage } from "../../lib/errors";
 import { addUnique } from "../../lib/fileList";
+import { ALL_IMAGE_EXTENSIONS, dialogFilter, formatList, formatName, formatOptions } from "../../lib/fileTypes";
+import { formatBytes } from "../../lib/format";
+import { useAcceptFiles } from "../../lib/useAcceptFiles";
+import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
+import { useJobRunner } from "../../lib/useJobRunner";
+import { useResultView } from "../../lib/useResultView";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
-import { FORMATS, INPUT_FORMATS, useConverterForm, type Source } from "./store";
+import { FORMATS, INPUT_FORMATS, useConverterForm } from "./store";
 
 const LOSSY = new Set(["WEBP", "JPEG"]);
 
@@ -65,85 +45,8 @@ interface ConvertResult {
   }>;
 }
 
-const useStyles = makeStyles({
-  row: { display: "flex", gap: "12px", alignItems: "flex-end", flexWrap: "wrap", minWidth: 0 },
-  grow: { flexGrow: 1, minWidth: 0 },
-  muted: { color: tokens.colorNeutralForeground3 },
-  summary: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-    gap: "12px",
-  },
-  stat: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "2px",
-    padding: "14px 16px",
-    borderRadius: tokens.borderRadiusLarge,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-  },
-  statValue: { fontSize: tokens.fontSizeBase500, fontWeight: tokens.fontWeightSemibold, lineHeight: tokens.lineHeightBase500 },
-  good: { color: tokens.colorPaletteGreenForeground1 },
-  bad: { color: tokens.colorPaletteRedForeground1 },
-});
-
-/** What the backend read from the chosen file: format, size in pixels and file size. */
-function DetectedFormat({ path }: { path: string }) {
-  const thumb = useThumbnail(path || null);
-  if (!thumb) return null;
-  return <>{[formatName(thumb.format), `${thumb.width}×${thumb.height}`, formatBytes(thumb.size)].join(" · ")}</>;
-}
-
-/** `showFolder` is off when the AfterGallery below already offers the output folder. */
-function Summary({ result, showFolder }: { result: ConvertResult; showFolder: boolean }) {
-  const { t } = useTranslation();
-  const { openPath } = useOpenPath();
-  const styles = useStyles();
-  const saved = result.inputBytes > 0 ? 1 - result.outputBytes / result.inputBytes : 0;
-  return (
-    <Panel
-      title={t("converter.summary.title")}
-      actions={
-        showFolder && (
-          <Button icon={<FolderOpen16Regular />} onClick={() => openPath(result.outputDir)}>
-            {t("common.openFolder")}
-          </Button>
-        )
-      }
-    >
-      <div className={styles.summary}>
-        <div className={styles.stat}>
-          <Caption1 className={styles.muted}>{t("converter.summary.converted")}</Caption1>
-          <span className={styles.statValue}>
-            {result.converted} / {result.total}
-          </span>
-        </div>
-        <div className={styles.stat}>
-          <Caption1 className={styles.muted}>{t("converter.summary.failed")}</Caption1>
-          <span className={mergeClasses(styles.statValue, result.failed > 0 && styles.bad)}>{result.failed}</span>
-        </div>
-        <div className={styles.stat}>
-          <Caption1 className={styles.muted}>{t("converter.summary.size")}</Caption1>
-          <span className={styles.statValue}>
-            {formatBytes(result.inputBytes)} <ArrowRight16Regular /> {formatBytes(result.outputBytes)}
-          </span>
-        </div>
-        <div className={styles.stat}>
-          <Caption1 className={styles.muted}>{t("converter.summary.saved")}</Caption1>
-          <span className={mergeClasses(styles.statValue, saved > 0 ? styles.good : styles.bad)}>
-            {saved >= 0 ? "−" : "+"}
-            {Math.abs(Math.round(saved * 100))}%
-          </span>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
 export default function ConverterPage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
   const form = useConverterForm();
   const outputDir = useOutputDir(form.outputDir);
@@ -171,19 +74,15 @@ export default function ConverterPage() {
   const fileCount = form.source === "folder" ? form.matching ?? 0 : form.files.length;
   const canStart = fileCount > 0 && !!outputDir && !runner.running;
 
-  const idleText = useMemo(() => {
-    if (form.source === "folder" && !form.inputDir) return t("converter.idle.pickFolder");
-    if (form.source === "files" && !form.files.length) return t("converter.idle.pickFiles");
-    return t("converter.idle.ready", { count: fileCount });
-  }, [form.source, form.inputDir, form.files.length, fileCount, t]);
-
   const acceptFiles = useAcceptFiles(ALL_IMAGE_EXTENSIONS);
-  const addFiles = (paths: string[]) => form.set({ files: addUnique(useConverterForm.getState().files, acceptFiles(paths)) });
+  const addFiles = (paths: string[]) => {
+    const accepted = acceptFiles(paths);
+    if (accepted.length) form.set({ source: "files", files: addUnique(useConverterForm.getState().files, accepted) });
+  };
   const browseFiles = async () => addFiles(await api.dialogs.openFiles([dialogFilter(t, "images", ALL_IMAGE_EXTENSIONS)]));
-  const browse = async () => {
-    if (form.source === "files") return browseFiles();
-    const inputDir = await api.dialogs.openFolder(form.inputDir);
-    if (inputDir) form.set({ inputDir });
+  const browseFolder = async () => {
+    const picked = await api.dialogs.openFolder(form.inputDir);
+    if (picked) form.set({ source: "folder", inputDir: picked });
   };
 
   useIncomingTransfer("converter", (files) => {
@@ -205,134 +104,139 @@ export default function ConverterPage() {
       )
       .catch((err) => notify.error(t("converter.toast.error"), { body: errorMessage(t, err) }));
 
-  useToolShortcuts({ run: canStart && start, open: browse });
+  useToolShortcuts({ run: canStart && start, open: browseFiles });
 
-  const outputPanel = (
-    <Panel title={t("converter.output")}>
-      <Field label={t("converter.toFormat")}>
-        <Select searchable options={formatOptions(FORMATS)} value={form.outFormat} onChange={(outFormat) => form.set({ outFormat })} />
-      </Field>
-      <SliderField
-        label={t("converter.quality")}
-        value={form.quality}
-        min={1}
-        max={100}
-        disabled={!LOSSY.has(form.outFormat)}
-        onChange={(quality) => form.set({ quality })}
-      />
-      {form.outFormat === "WEBP" && (
-        <SliderField
-          label={t("converter.method")}
-          hint={t("converter.methodHint")}
-          value={form.method}
-          min={0}
-          max={6}
-          onChange={(method) => form.set({ method })}
+  const result = runner.result;
+  const results = useResultView(runner, !!result?.items?.length);
+  const inFolder = form.source === "folder" && !!form.inputDir;
+
+  const settings = (
+    <SettingsGroup title={t("converter.output")}>
+      {inFolder && (
+        <SettingsRow label={t("converter.fromFormat")}>
+          <UiSelect
+            searchable
+            options={formatOptions(INPUT_FORMATS)}
+            value={form.inFormat}
+            ariaLabel={t("converter.fromFormat")}
+            onChange={(inFormat) => form.set({ inFormat })}
+          />
+        </SettingsRow>
+      )}
+      <SettingsRow label={t("converter.toFormat")}>
+        <UiSelect
+          searchable
+          options={formatOptions(FORMATS)}
+          value={form.outFormat}
+          ariaLabel={t("converter.toFormat")}
+          onChange={(outFormat) => form.set({ outFormat })}
+        />
+      </SettingsRow>
+      {LOSSY.has(form.outFormat) && (
+        <UiSlider
+          label={t("converter.quality")}
+          value={form.quality}
+          min={1}
+          max={100}
+          format={(v) => `${v}%`}
+          onChange={(quality) => form.set({ quality })}
         />
       )}
-      <OutputFolderField value={form.outputDir} onChange={(dir) => form.set({ outputDir: dir })} />
-    </Panel>
+      {form.outFormat === "WEBP" && (
+        <SettingsRow label={t("converter.method")} hint={t("converter.methodHint")}>
+          <UiSelect
+            options={[0, 1, 2, 3, 4, 5, 6].map((m) => ({ value: String(m), label: String(m) }))}
+            value={String(form.method)}
+            ariaLabel={t("converter.method")}
+            onChange={(method) => form.set({ method: Number(method) })}
+          />
+        </SettingsRow>
+      )}
+    </SettingsGroup>
   );
 
-  return (
-    <ToolPage toolId="converter">
-      <Columns side={outputPanel}>
-        <Panel
-          title={t("converter.source")}
-          actions={
-            <TabList size="small" selectedValue={form.source} onTabSelect={(_, d) => form.set({ source: d.value as Source })}>
-              <Tab value="files" icon={<ImageMultiple24Regular />}>
-                {t("converter.sourceFiles")}
-              </Tab>
-              <Tab value="folder" icon={<Folder24Regular />}>
-                {t("converter.sourceFolder")}
-              </Tab>
-            </TabList>
-          }
-        >
-          {form.source === "folder" ? (
-            <>
-              <Field label={t("converter.inputFolder")}>
-                <PathPicker value={form.inputDir} onChange={(inputDir) => form.set({ inputDir })} />
-              </Field>
-              <div className={styles.row}>
-                <Field label={t("converter.fromFormat")} className={styles.grow}>
-                  <Select
-                    searchable
-                    options={formatOptions(INPUT_FORMATS)}
-                    value={form.inFormat}
-                    onChange={(inFormat) => form.set({ inFormat })}
-                  />
-                </Field>
-                <Tooltip content={t("converter.swap")} relationship="label">
-                  <Button
-                    icon={<ArrowSwap20Regular />}
-                    disabled={form.outFormat === "PDF"}
-                    onClick={() => form.outFormat !== "PDF" && form.set({ inFormat: form.outFormat, outFormat: form.inFormat })}
-                  />
-                </Tooltip>
-              </div>
-              {form.inputDir && form.matching != null && (
-                <Caption1 className={styles.muted}>{t("converter.matching", { count: form.matching, format: formatName(form.inFormat) })}</Caption1>
-              )}
-            </>
-          ) : (
-            <>
-              <DropZone
-                compact={form.files.length > 0}
-                title={t("converter.dropTitle")}
-                hint={t("converter.dropHint", { formats: formatList(ALL_IMAGE_EXTENSIONS) })}
-                accept={ALL_IMAGE_EXTENSIONS}
-                onFiles={addFiles}
-                onBrowse={browseFiles}
-              />
-              <FileList
-                files={form.files}
-                icon={<Image16Regular />}
-                onChange={(files) => form.set({ files })}
-                sourceToolId="converter"
-              />
-              {form.files.length === 1 && (
-                <Caption1 className={styles.muted}>
-                  <DetectedFormat path={form.files[0]} />
-                </Caption1>
-              )}
-            </>
-          )}
-        </Panel>
+  const saved = result && result.inputBytes > 0 ? Math.round((1 - result.outputBytes / result.inputBytes) * 100) : 0;
 
-        {runner.result && (
-          <>
-            <Summary result={runner.result} showFolder={!runner.result.files?.length} />
-            {runner.result.files && runner.result.files.length > 0 && (
-              <AfterGallery
-                title={t("transfer.convertedTitle")}
-                files={runner.result.files}
-                items={runner.result.items?.map((it) => ({
-                  file: it.source,
-                  dest: it.dest,
-                  name: it.name,
-                  originalSize: it.originalSize,
-                  size: it.size,
-                  savedPercent:
-                    it.originalSize > 0
-                      ? Math.round((1 - it.size / it.originalSize) * 100)
-                      : 0,
-                }))}
-                outputDir={runner.result.outputDir}
-                sourceToolId="converter"
+  return (
+    <Workbench
+      toolId="converter"
+      actions={
+        <UiButton size="sm" variant="subtle" onClick={browseFolder}>
+          <FolderIcon size={14} />
+          {t("converter.pickFolder")}
+        </UiButton>
+      }
+      empty={
+        !inFolder &&
+        !form.files.length && (
+          <DropZone
+            fill
+            icon={ImageMultiple24Regular}
+            title={t("converter.dropTitle")}
+            hint={t("converter.dropHint", { formats: formatList(ALL_IMAGE_EXTENSIONS) })}
+            accept={ALL_IMAGE_EXTENSIONS}
+            onFiles={addFiles}
+            onBrowse={browseFiles}
+          />
+        )
+      }
+      onBrowse={browseFiles}
+      onFiles={addFiles}
+      settings={settings}
+      logs={runner.job?.logs}
+    >
+      {result?.items && results.open ? (
+        <AfterGallery
+          title={t("transfer.convertedTitle")}
+          items={result.items.map((it) => ({
+            file: it.dest,
+            originalSize: it.originalSize,
+            size: it.size,
+            savedPercent: it.originalSize > 0 ? Math.round((1 - it.size / it.originalSize) * 100) : 0,
+          }))}
+          onClose={results.close}
+        />
+      ) : inFolder ? (
+        <>
+          <FileHead name={form.inputDir} onRemove={() => form.set({ source: "files", inputDir: "" })} />
+          <div className="ui-wb-preview">
+            {form.matching != null && (
+              <EmptyState
+                icon={Folder24Regular}
+                title={t("converter.matching", { count: form.matching, format: formatName(form.inFormat) })}
               />
             )}
-          </>
-        )}
-        {runner.job && runner.job.logs.length > 0 && <LogPanel logs={runner.job.logs} />}
-      </Columns>
+          </div>
+        </>
+      ) : (
+        <FileList files={form.files} toolId="converter" onChange={(files) => form.set({ files })} />
+      )}
 
-      <ActionBar job={runner.job} idleText={idleText} onCancel={runner.cancel}>
-        <Button appearance="primary" icon={<Play16Filled />} disabled={!canStart} onClick={start}>
+      <ActionBar
+        job={runner.job}
+        fields={<OutputFields dir={form.outputDir} onDirChange={(dir) => form.set({ outputDir: dir })} />}
+        result={
+          !!result?.converted && {
+            title: t("converter.done", { converted: result.converted, total: result.total }),
+            detail: [
+              `${formatBytes(result.inputBytes)} → ${formatBytes(result.outputBytes)}`,
+              saved > 0 && `−${saved}%`,
+              result.failed > 0 && t("common.errorsCount", { count: result.failed }),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            path: result.outputDir,
+            folder: true,
+            files: result.files,
+            sourceToolId: "converter",
+          }
+        }
+        onCancel={runner.cancel}
+      >
+        <RunButton disabled={!canStart} onClick={start}>
           {t("converter.start")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

@@ -1,12 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { Caption1, makeStyles, mergeClasses, Subtitle2, Title3, tokens } from "@fluentui/react-components";
-import type { FluentIcon } from "@fluentui/react-icons";
+import { makeStyles } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
-import { appTokens } from "../app/theme";
 import { toolById } from "../app/tools";
 import { FfmpegBanner } from "./FfmpegBanner";
 import { PAGE_GUTTER, PAGE_MAX_WIDTH, PageFooterContext } from "./pageFooter";
-import { ToolIconTile } from "./ToolIconTile";
 
 const useStyles = makeStyles({
   root: { height: "100%", display: "flex", flexDirection: "column", minHeight: 0 },
@@ -20,66 +17,54 @@ const useStyles = makeStyles({
   inner: {
     maxWidth: PAGE_MAX_WIDTH,
     margin: "0 auto",
-    padding: `24px ${PAGE_GUTTER} 32px`,
+    padding: `18px ${PAGE_GUTTER} 24px`,
     display: "flex",
     flexDirection: "column",
-    gap: "20px",
+    gap: "14px",
     boxSizing: "border-box",
     minHeight: "100%",
   },
   footer: {
     flexShrink: 0,
-    backgroundColor: tokens.colorNeutralCardBackground,
-    borderTop: `1px solid ${tokens.colorNeutralStroke3}`,
+    backgroundColor: "var(--ui-sidebar)",
+    borderTop: "1px solid var(--ui-border)",
     ":empty": { display: "none" },
   },
   header: {
     display: "flex",
     alignItems: "center",
-    gap: "14px",
-  },
-  titles: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
-  title: { fontFamily: appTokens.fontFamilyDisplay, lineHeight: tokens.lineHeightBase500 },
-  description: { color: tokens.colorNeutralForeground3 },
-  actions: { display: "flex", gap: "8px", alignItems: "center" },
-  section: { display: "flex", flexDirection: "column", gap: "8px" },
-  sectionHeader: {
-    display: "flex",
-    alignItems: "center",
     justifyContent: "space-between",
-    gap: "12px",
-    minHeight: "32px",
+    gap: "16px",
+    flexWrap: "wrap",
   },
-  sectionTitle: { marginTop: "4px", marginBottom: "0" },
-  sectionActions: { display: "flex", gap: "8px", alignItems: "center" },
+  title: {
+    margin: 0,
+    fontSize: "22px",
+    fontWeight: 600,
+    letterSpacing: "-0.015em",
+    lineHeight: 1.25,
+    color: "var(--ui-ink)",
+  },
+  actions: { display: "flex", gap: "8px", alignItems: "center", flexShrink: 0 },
 });
 
 interface PageProps {
   title: string;
-  description?: string;
-  icon?: FluentIcon;
-  accent?: string;
   actions?: ReactNode;
   children: ReactNode;
-  className?: string;
 }
 
-export function Page({ title, description, icon: Icon, accent, actions, children, className }: PageProps) {
+/** A page that scrolls as a whole; tools that work on files use `Workbench`. */
+export function Page({ title, actions, children }: PageProps) {
   const styles = useStyles();
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   return (
     <PageFooterContext.Provider value={footer}>
       <div className={styles.root}>
         <div className={styles.scroll}>
-          <div className={mergeClasses(styles.inner, className)}>
+          <div className={styles.inner}>
             <header className={styles.header}>
-              {Icon && <ToolIconTile icon={Icon} accent={accent ?? tokens.colorBrandBackground} size="large" />}
-              <div className={styles.titles}>
-                <Title3 as="h1" className={styles.title}>
-                  {title}
-                </Title3>
-                {description && <Caption1 className={styles.description}>{description}</Caption1>}
-              </div>
+              <h1 className={styles.title}>{title}</h1>
               {actions && <div className={styles.actions}>{actions}</div>}
             </header>
             {children}
@@ -91,45 +76,13 @@ export function Page({ title, description, icon: Icon, accent, actions, children
   );
 }
 
-/** Page for a tool from app/tools.tsx; title, description, icon and accent come from its definition. */
-export function ToolPage({ toolId, children, ...rest }: Omit<PageProps, "title" | "description" | "icon" | "accent"> & { toolId: string }) {
+/** Page for a tool from app/tools.tsx. */
+export function ToolPage({ toolId, children, ...rest }: Omit<PageProps, "title"> & { toolId: string }) {
   const { t } = useTranslation();
-  const tool = toolById(toolId);
   return (
-    <Page
-      title={t(`tools.${toolId}.name`)}
-      description={t(`tools.${toolId}.description`)}
-      icon={tool?.icon}
-      accent={tool?.accent}
-      {...rest}
-    >
-      {tool?.needsFfmpeg && <FfmpegBanner />}
+    <Page title={t(`tools.${toolId}.name`)} {...rest}>
+      {toolById(toolId)?.needsFfmpeg && <FfmpegBanner />}
       {children}
     </Page>
-  );
-}
-
-export interface SectionProps {
-  title?: ReactNode;
-  actions?: ReactNode;
-  children: ReactNode;
-}
-
-export function Section({ title, actions, children }: SectionProps) {
-  const styles = useStyles();
-  return (
-    <section className={styles.section}>
-      {(title || actions) && (
-        <div className={styles.sectionHeader}>
-          {title && (
-            <Subtitle2 as="h2" className={styles.sectionTitle}>
-              {title}
-            </Subtitle2>
-          )}
-          {actions && <div className={styles.sectionActions}>{actions}</div>}
-        </div>
-      )}
-      {children}
-    </section>
   );
 }

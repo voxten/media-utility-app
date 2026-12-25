@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Video48Regular } from "@fluentui/react-icons";
+import { Video24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "./EmptyState";
-import { Panel } from "./Panel";
 
 const meta = {
   title: "Components/EmptyState",
@@ -13,15 +12,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const InPanel: Story = {
+export const Default: Story = {
   render: function Render() {
     const { t } = useTranslation();
     return (
-      <Panel>
-        <EmptyState icon={Video48Regular} title={t("download.emptyTitle")}>
-          {t("download.emptyBody")}
-        </EmptyState>
-      </Panel>
+      <EmptyState icon={Video24Regular} title={t("instagram.emptyTitle")}>
+        {t("instagram.emptyBody")}
+      </EmptyState>
     );
   },
 };

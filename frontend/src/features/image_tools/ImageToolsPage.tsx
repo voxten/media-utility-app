@@ -1,18 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Caption1, Field, makeStyles, Spinner, tokens, useEventCallback } from "@fluentui/react-components";
-import {
-  Add16Regular,
-  ArrowRight16Regular,
-  Copy16Regular,
-  CopySelect20Regular,
-  Delete16Regular,
-  ErrorCircle24Regular,
-  Image24Regular,
-  Save16Regular,
-} from "@fluentui/react-icons";
+import { Spinner, useEventCallback } from "@fluentui/react-components";
+import { Copy16Regular, ErrorCircle24Regular, Image24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { ActionBar } from "../../components/ActionBar";
-import { hasCommandModifier, isTypingTarget } from "../../lib/keyboard";
+import { ActionBar, type ActionBarResult } from "../../components/ActionBar";
 import { AfterGallery } from "../../components/AfterGallery";
 import { DropZone } from "../../components/DropZone";
 import { EmptyState } from "../../components/EmptyState";
@@ -20,19 +10,26 @@ import { FileStrip } from "../../components/FileStrip";
 import { ImageCanvasStage } from "../../components/ImageCanvasStage";
 import type { CropRect } from "../../components/InteractiveCropOverlay";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { Select } from "../../components/Select";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
+import { SingleFileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
+import { errorMessage } from "../../lib/errors";
+import { addUnique, removeFileAt } from "../../lib/fileList";
 import { dialogFilter, formatList, formatName, IMAGE_EXTENSIONS, imageFormatLabel, type ImageOutputFormat } from "../../lib/fileTypes";
 import { fileName, formatBytes, joinPath } from "../../lib/format";
+import { hasCommandModifier, isTypingTarget } from "../../lib/keyboard";
+import { useAcceptFiles } from "../../lib/useAcceptFiles";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { useJobRunner } from "../../lib/useJobRunner";
-import { useAcceptFiles } from "../../lib/useAcceptFiles";
-import { useTransferStore } from "../../stores/transfer";
-import { ImageToolbox } from "./ImageToolbox";
-import { ToolOptionsBar } from "./ToolOptionsBar";
+import { useResultView } from "../../lib/useResultView";
+import { useToolShortcuts } from "../../lib/useToolShortcuts";
+import { ImageSettings } from "./ImageSettings";
 import { compileOps, CROP_RATIOS, fitOps, isEdited } from "./operations";
+import { useImageToolsForm } from "./store";
 import {
   type ActiveTool,
   type BatchResult,
@@ -41,32 +38,15 @@ import {
   type TransformResult,
   createDefaultOperations,
 } from "./types";
-import { errorMessage } from "../../lib/errors";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { addUnique, removeFileAt } from "../../lib/fileList";
-import { useToolShortcuts } from "../../lib/useToolShortcuts";
-import { useImageToolsForm } from "./store";
 
 const PREVIEW_DELAY_MS = 150;
 const OUTPUT_FORMATS: ImageOutputFormat[] = ["original", "png", "jpeg", "webp"];
-
-
-const useStyles = makeStyles({
-  stageRow: { display: "flex", gap: "12px", alignItems: "stretch", minHeight: "520px", height: "68vh" },
-  viewer: { flexGrow: 1, minWidth: 0 },
-  canvas: { flexGrow: 1, minHeight: 0, display: "flex", overflow: "hidden" },
-  meta: { color: tokens.colorNeutralForeground3 },
-  format: { minWidth: "160px" },
-  output: { display: "flex", gap: "16px", alignItems: "flex-end", flexWrap: "wrap" },
-  folder: { flex: "1 1 320px", minWidth: 0 },
-});
 
 const cropOf = (ops: ImageOperations, width: number, height: number): CropRect =>
   ops.cropActive ? { x: ops.cropX, y: ops.cropY, w: ops.cropW, h: ops.cropH } : { x: 0, y: 0, w: width, h: height };
 
 export default function ImageToolsPage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
 
   const form = useImageToolsForm();
@@ -87,6 +67,9 @@ export default function ImageToolsPage() {
     },
     onError: (err) => notify.error(t("imageTools.toast.error"), { body: err }),
   });
+
+  const batchResult = job.result?.results.length ? job.result : null;
+  const results = useResultView(job, !!batchResult);
 
   const current = files[selected] ?? null;
   const ops = useMemo(
@@ -112,11 +95,6 @@ export default function ImageToolsPage() {
   const removeAt = (index: number) => {
     resetResults();
     form.set(removeFileAt(files, selected, index));
-  };
-
-  const clear = () => {
-    resetResults();
-    form.set({ files: [], opsByFile: {}, sizes: {}, selected: 0 });
   };
 
   useIncomingTransfer("image_tools", addFiles);
@@ -197,6 +175,7 @@ export default function ImageToolsPage() {
 
   const changeCropPreset = (preset: string) => {
     if (!preview) return;
+    setActiveTool("crop");
     updateOps((prev) => ({ ...prev, cropPreset: preset }));
     const ratio = CROP_RATIOS[preset];
     if (!ratio) return;
@@ -239,6 +218,7 @@ export default function ImageToolsPage() {
     if (!outputDir) return;
     if (files.length === 1) {
       if (!current || !preview || !ops) return;
+      form.set({ saved: null });
       const ext = preview.format.toLowerCase() === "jpeg" ? "jpg" : preview.format.toLowerCase();
       const outPath = joinPath(outputDir, `${fileName(current).replace(/\.[^.]+$/, "")}_edited.${ext}`);
       try {
@@ -282,8 +262,6 @@ export default function ImageToolsPage() {
     if (!preview || hasCommandModifier(e) || isTypingTarget(e.target)) return;
     const key = e.key.toLowerCase();
     if (key === "c") setActiveTool("crop");
-    else if (key === "r") setActiveTool("resize");
-    else if (key === "t") setActiveTool("transform");
     else if (key === "v") setActiveTool("select");
     else if ((e.key === "Enter" || e.key === "Escape") && activeTool === "crop") {
       e.preventDefault();
@@ -301,72 +279,101 @@ export default function ImageToolsPage() {
 
   if (!files.length) {
     return (
-      <ToolPage toolId="image_tools">
-        <DropZone
-          fill
-          icon={Image24Regular}
-          title={t("imageTools.dropTitle")}
-          hint={t("imageTools.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
-          accept={IMAGE_EXTENSIONS}
-          onFiles={addFiles}
-          onBrowse={browse}
-        />
-      </ToolPage>
+      <Workbench
+        toolId="image_tools"
+        empty={
+          <DropZone
+            fill
+            icon={Image24Regular}
+            title={t("imageTools.dropTitle")}
+            hint={t("imageTools.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
+            accept={IMAGE_EXTENSIONS}
+            onFiles={addFiles}
+            onBrowse={browse}
+          />
+        }
+      />
     );
   }
 
+  const cropping = activeTool === "crop";
   const edited = new Set(files.filter((f) => isEdited(opsByFile[f])));
-  const resized = transformed && preview && (transformed.width !== preview.width || transformed.height !== preview.height);
-  const result = job.result;
+  const resized = current && edited.has(current) && transformed && preview && (transformed.width !== preview.width || transformed.height !== preview.height);
+
+  const infoLine =
+    preview &&
+    [
+      `${preview.width}×${preview.height}${resized ? ` → ${transformed.width}×${transformed.height}` : ""}`,
+      formatName(preview.format),
+      formatBytes(preview.size),
+    ].join(" · ");
+
+  const barResult: ActionBarResult | null = saved
+    ? {
+        title: t("imageTools.toast.saveSuccess"),
+        detail: `${saved.width}×${saved.height} · ${formatBytes(saved.bytes)}`,
+        path: saved.outPath,
+        sourceToolId: "image_tools",
+      }
+    : batchResult && {
+        title: t("imageTools.toast.batchSuccess", { count: batchResult.processed }),
+        detail: batchResult.failed > 0 ? t("common.errorsCount", { count: batchResult.failed }) : undefined,
+        path: batchResult.outputDir,
+        folder: true,
+        files: batchResult.files ?? batchResult.results.map((r) => r.dest),
+        sourceToolId: "image_tools",
+      };
+
+  const settings = preview && ops && (
+    <>
+      <ImageSettings
+        ops={ops}
+        naturalWidth={preview.width}
+        naturalHeight={preview.height}
+        cropping={cropping}
+        onOpsChange={updateOps}
+        onCropStart={() => setActiveTool("crop")}
+        onCropPresetChange={changeCropPreset}
+      />
+      {files.length > 1 && (
+        <SettingsGroup>
+          <SettingsRow label={t("common.outputFormat")}>
+            <UiSelect
+              options={OUTPUT_FORMATS.map((f) => ({ value: f, label: imageFormatLabel(t, f) }))}
+              value={outputFormat}
+              ariaLabel={t("common.outputFormat")}
+              onChange={(next) => form.set({ outputFormat: next })}
+            />
+          </SettingsRow>
+        </SettingsGroup>
+      )}
+    </>
+  );
 
   return (
-    <ToolPage toolId="image_tools">
-      {preview && ops && (
-        <ToolOptionsBar
-          activeTool={activeTool}
-          ops={ops}
-          naturalWidth={preview.width}
-          naturalHeight={preview.height}
-          onOpsChange={updateOps}
-          onCropPresetChange={changeCropPreset}
+    <Workbench toolId="image_tools" onBrowse={browse} onFiles={addFiles} settings={settings}>
+      {batchResult && results.open ? (
+        <AfterGallery
+          title={t("transfer.processedTitle")}
+          items={batchResult.results.map((r) => ({ file: r.dest, size: r.bytes, width: r.width, height: r.height }))}
+          onClose={results.close}
         />
-      )}
-
-      <div className={styles.stageRow}>
-        <ImageToolbox activeTool={activeTool} onSelectTool={setActiveTool} onReset={resetAll} disabled={!preview} />
-
-        <Panel
-          className={styles.viewer}
-          title={current ? fileName(current) : undefined}
-          actions={
-            <>
-              <Button appearance="subtle" icon={<Add16Regular />} onClick={browse}>
-                {t("common.addFiles")}
-              </Button>
-              {!result && !saved && (
-                <Button appearance="subtle" icon={<ArrowRight16Regular />} onClick={() => useTransferStore.getState().openModal(files, "image_tools")}>
-                  {t("transfer.sendTo")}
-                </Button>
-              )}
-              <Button appearance="subtle" icon={<Delete16Regular />} onClick={() => removeAt(selected)}>
-                {t("common.remove")}
-              </Button>
-            </>
-          }
-        >
-          {preview && (
-            <Caption1 className={styles.meta}>
-              {preview.width} × {preview.height} px · {formatName(preview.format)} · {formatBytes(preview.size)}
-              {resized && ` → ${transformed.width} × ${transformed.height} px`}
-            </Caption1>
-          )}
-          <div className={styles.canvas}>
+      ) : (
+        <>
+          <SingleFileHead path={current ?? ""} toolId="image_tools" info={infoLine} onRemove={() => removeAt(selected)}>
+            {current && edited.has(current) && (
+              <UiButton size="sm" variant="subtle" onClick={resetAll}>
+                {t("imageTools.reset")}
+              </UiButton>
+            )}
+          </SingleFileHead>
+          <div className="ui-wb-preview is-flush">
             {preview && ops ? (
               <ImageCanvasStage
-                imageSrc={activeTool === "crop" ? preview.dataUrl : (transformed?.dataUrl ?? preview.dataUrl)}
-                naturalWidth={preview.width}
-                naturalHeight={preview.height}
-                cropping={activeTool === "crop"}
+                imageSrc={cropping ? preview.dataUrl : (transformed?.dataUrl ?? preview.dataUrl)}
+                naturalWidth={cropping || !transformed ? preview.width : transformed.width}
+                naturalHeight={cropping || !transformed ? preview.height : transformed.height}
+                cropping={cropping}
                 crop={crop}
                 cropPreset={ops.cropPreset}
                 isLoading={updating}
@@ -381,82 +388,37 @@ export default function ImageToolsPage() {
               <Spinner label={t("common.loading")} />
             )}
           </div>
-        </Panel>
-      </div>
-
-      {files.length > 1 && (
-        <FileStrip
-          files={files}
-          selected={selected}
-          onSelect={(index) => form.set({ selected: index })}
-          onRemove={removeAt}
-          edited={edited}
-          actions={
-            <>
-              <Button appearance="subtle" icon={<CopySelect20Regular />} onClick={applyToAll}>
-                {t("imageTools.applyToAll")}
-              </Button>
-              <Button appearance="subtle" icon={<Delete16Regular />} onClick={clear}>
-                {t("common.clearAll")}
-              </Button>
-            </>
-          }
-        />
-      )}
-
-      <Panel>
-        <div className={styles.output}>
-          <OutputFolderField className={styles.folder} value={form.outputDir} onChange={(dir) => form.set({ outputDir: dir })} />
           {files.length > 1 && (
-            <Field label={t("common.outputFormat")}>
-              <Select
-                searchable
-                className={styles.format}
-                options={OUTPUT_FORMATS.map((f) => ({ value: f, label: imageFormatLabel(t, f) }))}
-                value={outputFormat}
-                onChange={(next) => form.set({ outputFormat: next })}
-              />
-            </Field>
+            <FileStrip
+              files={files}
+              selected={selected}
+              onSelect={(index) => form.set({ selected: index })}
+              onRemove={removeAt}
+              edited={edited}
+              actions={
+                <UiButton size="sm" variant="subtle" onClick={applyToAll}>
+                  {t("imageTools.applyToAll")}
+                </UiButton>
+              }
+            />
           )}
-        </div>
-      </Panel>
-
-      {result && result.results.length > 0 && (
-        <AfterGallery
-          title={t("transfer.processedTitle")}
-          summary={[
-            t("imageTools.toast.batchSuccess", { count: result.processed }),
-            result.failed > 0 && t("common.errorsCount", { count: result.failed }),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-          files={result.files || result.results.map((r) => r.dest)}
-          items={result.results.map((r) => ({ file: r.file, dest: r.dest, name: fileName(r.dest), size: r.bytes, width: r.width, height: r.height }))}
-          outputDir={result.outputDir}
-          sourceToolId="image_tools"
-        />
+        </>
       )}
 
       <ActionBar
         job={job.job}
-        idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")}
-        result={
-          saved && {
-            title: t("imageTools.toast.saveSuccess"),
-            detail: `${saved.width} × ${saved.height} px · ${formatBytes(saved.bytes)}`,
-            path: saved.outPath,
-            sourceToolId: "image_tools",
-          }
-        }
+        fields={<OutputFields dir={form.outputDir} onDirChange={(dir) => form.set({ outputDir: dir })} />}
+        result={barResult}
         onCancel={job.cancel}
       >
-        <Button icon={<Copy16Regular />} disabled={!transformed} onClick={copyToClipboard}>
+        <UiButton disabled={!transformed} onClick={copyToClipboard}>
+          <Copy16Regular />
           {t("imageTools.copyClipboard")}
-        </Button>
-        <Button appearance="primary" icon={<Save16Regular />} disabled={!canSave} onClick={save}>
+        </UiButton>
+        <RunButton disabled={!canSave} onClick={save}>
           {files.length > 1 ? t("imageTools.processBatch", { count: files.length }) : t("imageTools.saveAction")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

@@ -1,46 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Button,
-  Caption1,
-  Field,
-  Input,
-  makeStyles,
-  Radio,
-  RadioGroup,
-  Spinner,
-  Text,
-  tokens,
-} from "@fluentui/react-components";
-import { Add16Regular, ArrowMinimize24Regular, ArrowRight16Regular, Delete16Regular, ErrorCircle24Regular, Image24Regular } from "@fluentui/react-icons";
+import { makeStyles, mergeClasses, Spinner } from "@fluentui/react-components";
+import { ErrorCircle24Regular, Image24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { ActionBar } from "../../components/ActionBar";
+import { ActionBar, type ActionBarResult } from "../../components/ActionBar";
 import { AfterGallery } from "../../components/AfterGallery";
 import { DropZone } from "../../components/DropZone";
 import { EmptyState } from "../../components/EmptyState";
 import { FileStrip } from "../../components/FileStrip";
 import { ImageComparison } from "../../components/ImageComparison";
 import { useNotify } from "../../components/notify";
-import { Columns } from "../../components/Columns";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { Select } from "../../components/Select";
-import { SliderField } from "../../components/SliderField";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsNumber, SettingsRow } from "../../components/SettingsPanel";
+import { SingleFileHead, Workbench } from "../../components/Workbench";
+import { UiPillGroup, UiSegmented, UiSelect, UiSlider } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { checkerboard } from "../../lib/checkerboard";
-import { claimDrop, DROP_ZONE_ATTR } from "../../lib/drop";
+import { errorMessage } from "../../lib/errors";
+import { addUnique, removeFileAt } from "../../lib/fileList";
 import { dialogFilter, formatList, formatName, IMAGE_EXTENSIONS, imageFormatLabel, type ImageOutputFormat } from "../../lib/fileTypes";
-import { fileName, formatBytes } from "../../lib/format";
-import { IMAGE_STAGE_HEIGHT } from "../../lib/imageStage";
+import { formatBytes } from "../../lib/format";
+import { useAcceptFiles } from "../../lib/useAcceptFiles";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { useJobRunner } from "../../lib/useJobRunner";
-import { useAcceptFiles } from "../../lib/useAcceptFiles";
-import { useTransferStore } from "../../stores/transfer";
-import { errorMessage } from "../../lib/errors";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { addUnique, removeFileAt } from "../../lib/fileList";
+import { useResultView } from "../../lib/useResultView";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { useCompressorForm, type CompressMode } from "./store";
+
 const FORMATS: ImageOutputFormat[] = ["original", "webp", "jpeg", "png"];
+const TARGET_PRESETS_KB = [200, 500, 1000, 2000];
+const PREVIEW_DELAY_MS = 200;
 
 interface PreviewData {
   path: string;
@@ -74,23 +64,8 @@ interface CompressResult {
   results: { file: string; dest: string; inBytes: number; outBytes: number; savedPercent: number; noGain?: boolean }[];
 }
 
-const TARGET_PRESETS_KB = [200, 500, 1000, 2000];
-const PREVIEW_DELAY_MS = 200;
-
 const useStyles = makeStyles({
-  targetRow: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" },
-  targetInput: { width: "130px" },
-  stage: {
-    height: IMAGE_STAGE_HEIGHT,
-    minHeight: "320px",
-    display: "grid",
-    placeItems: "center",
-    borderRadius: tokens.borderRadiusLarge,
-    ...checkerboard(),
-    overflow: "hidden",
-  },
-  meta: { display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", color: tokens.colorNeutralForeground3 },
-  saved: { color: tokens.colorPaletteGreenForeground1, fontWeight: tokens.fontWeightSemibold },
+  stage: { ...checkerboard() },
 });
 
 export default function CompressorPage() {
@@ -104,7 +79,6 @@ export default function CompressorPage() {
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [compressed, setCompressed] = useState<CompressedPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
-  const [updating, setUpdating] = useState(false);
 
   const job = useJobRunner<CompressResult>("compressor", {
     onDone: (res) => {
@@ -134,11 +108,6 @@ export default function CompressorPage() {
     form.set(removeFileAt(files, selected, index));
   };
 
-  const clear = () => {
-    job.reset();
-    form.set({ files: [], selected: 0 });
-  };
-
   useIncomingTransfer("compressor", addFiles);
 
   useEffect(() => {
@@ -160,14 +129,11 @@ export default function CompressorPage() {
     if (!preview) return;
     let live = true;
     const timer = window.setTimeout(async () => {
-      setUpdating(true);
       try {
         const res = await api.compressor.preview(preview.path, params);
         if (live) setCompressed(res);
       } catch (err) {
         if (live) setPreviewError(errorMessage(t, err));
-      } finally {
-        if (live) setUpdating(false);
       }
     }, PREVIEW_DELAY_MS);
     return () => {
@@ -176,103 +142,156 @@ export default function CompressorPage() {
     };
   }, [preview, params, t]);
 
-  // A file that cannot be previewed must not block compressing the others.
   const canStart = !job.running && !!outputDir && (!!compressed || (!!previewError && files.length > 1));
   const start = () =>
-    job.start(() => api.compressor.start({ files, outputDir, ...params })).catch((err) => notify.error(t("compressor.toast.error"), { body: errorMessage(t, err) }));
+    job
+      .start(() => api.compressor.start({ files, outputDir, ...params }))
+      .catch((err) => notify.error(t("compressor.toast.error"), { body: errorMessage(t, err) }));
 
   useToolShortcuts({ run: canStart && start, open: browse });
 
   const result = job.result;
+  const batchResult = result && !result.outPath && result.results.length > 0 ? result : null;
+  const results = useResultView(job, !!batchResult);
+  const outLabel = format === "original" ? (preview ? formatName(preview.format) : "—") : format.toUpperCase();
 
-  if (!files.length) {
-    return (
-      <ToolPage toolId="compressor">
-        <DropZone
-          fill
-          icon={Image24Regular}
-          title={t("compressor.dropTitle")}
-          hint={t("compressor.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
-          accept={IMAGE_EXTENSIONS}
-          onFiles={addFiles}
-          onBrowse={browse}
+  const barResult: ActionBarResult | null = result?.outPath
+    ? {
+        title: t("compressor.toast.success"),
+        detail: result.results[0]?.noGain ? t("compressor.noGain") : undefined,
+        path: result.outPath,
+        sourceToolId: "compressor",
+      }
+    : batchResult?.processed
+      ? {
+          title: t("compressor.compressedCount", { count: batchResult.processed }),
+          detail: [
+            t("compressor.summary", {
+              processed: batchResult.processed,
+              total: batchResult.total,
+              saved: formatBytes(batchResult.savedBytes),
+              percent: batchResult.savedPercent,
+            }),
+            batchResult.failed > 0 && t("common.errorsCount", { count: batchResult.failed }),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          path: batchResult.outputDir,
+          folder: true,
+          files: batchResult.files ?? batchResult.results.map((r) => r.dest),
+          sourceToolId: "compressor",
+        }
+      : null;
+
+  const settings = (
+    <>
+      <SettingsGroup title={t("compressor.sizeTitle")}>
+        <div className="ui-set-result">
+          <strong>{compressed ? formatBytes(compressed.compressedBytes) : "…"}</strong>
+          {preview && <span className="ui-muted">{t("compressor.sizeOf", { size: formatBytes(preview.size) })}</span>}
+          {compressed && compressed.savedPercent > 0 && <span className="ui-sage">−{compressed.savedPercent}%</span>}
+        </div>
+      </SettingsGroup>
+
+      <SettingsGroup title={t("compressor.compression")}>
+        <UiSegmented<CompressMode>
+          value={mode}
+          onChange={(next) => form.set({ mode: next })}
+          options={[
+            { value: "smart", label: t("compressor.quality") },
+            { value: "target", label: t("compressor.modeTargetShort") },
+            { value: "lossless", label: t("compressor.modeLossless") },
+          ]}
+          ariaLabel={t("compressor.mode")}
         />
-      </ToolPage>
-    );
-  }
-
-
-  const options = (
-    <Panel>
-      <Field label={t("compressor.mode")}>
-        <RadioGroup value={mode} onChange={(_, d) => form.set({ mode: d.value as CompressMode })}>
-          <Radio value="smart" label={t("compressor.modeSmart")} />
-          <Radio value="lossless" label={t("compressor.modeLossless")} />
-          <Radio value="target" label={t("compressor.modeTarget")} />
-        </RadioGroup>
-      </Field>
-      <Field label={t("common.outputFormat")}>
-        <Select searchable options={FORMATS.map((f) => ({ value: f, label: imageFormatLabel(t, f) }))} value={format} onChange={(next) => form.set({ format: next })} />
-      </Field>
-      {mode === "smart" && (
-        <SliderField label={t("compressor.quality")} value={quality} min={20} max={100} format={(v) => `${v}%`} onChange={(next) => form.set({ quality: next })} />
-      )}
-      {mode === "target" && (
-        <Field label={t("compressor.targetKb")}>
-          <div className={styles.targetRow}>
-            <Input className={styles.targetInput} type="number" value={targetKb} contentAfter="KB" onChange={(_, d) => form.set({ targetKb: d.value })} />
-            {TARGET_PRESETS_KB.map((kb) => (
-              <Button key={kb} size="small" appearance="subtle" onClick={() => form.set({ targetKb: String(kb) })}>
-                {kb >= 1000 ? `${kb / 1000} MB` : `${kb} KB`}
-              </Button>
-            ))}
-          </div>
-        </Field>
-      )}
-      <OutputFolderField value={form.outputDir} onChange={(dir) => form.set({ outputDir: dir })} />
-    </Panel>
+        {mode === "smart" && (
+          <UiSlider
+            label={t("compressor.quality")}
+            value={quality}
+            min={20}
+            max={100}
+            format={(v) => `${v}%`}
+            onChange={(next) => form.set({ quality: next })}
+          />
+        )}
+        {mode === "target" && (
+          <>
+            <SettingsNumber
+              label={t("compressor.targetSize")}
+              unit="KB"
+              min={1}
+              value={targetKb}
+              onChange={(next) => form.set({ targetKb: next })}
+            />
+            <UiPillGroup
+              size="sm"
+              value={String(targetKb)}
+              onChange={(v) => form.set({ targetKb: v })}
+              options={TARGET_PRESETS_KB.map((kb) => ({
+                value: String(kb),
+                label: kb >= 1000 ? `${kb / 1000} MB` : `${kb} KB`,
+              }))}
+            />
+          </>
+        )}
+        <SettingsRow label={t("common.format")}>
+          <UiSelect<ImageOutputFormat>
+            options={FORMATS.map((f) => ({ value: f, label: imageFormatLabel(t, f) }))}
+            value={format}
+            ariaLabel={t("common.outputFormat")}
+            onChange={(next) => form.set({ format: next })}
+          />
+        </SettingsRow>
+      </SettingsGroup>
+    </>
   );
 
   return (
-    <ToolPage toolId="compressor">
-      <Columns side={options}>
-        <Panel
-          title={current ? fileName(current) : undefined}
-          actions={
-            <>
-              <Button appearance="subtle" icon={<Add16Regular />} onClick={browse}>
-                {t("common.addFiles")}
-              </Button>
-              {!result && (
-                <Button appearance="subtle" icon={<ArrowRight16Regular />} onClick={() => useTransferStore.getState().openModal(files, "compressor")}>
-                  {t("transfer.sendTo")}
-                </Button>
-              )}
-              <Button appearance="subtle" icon={<Delete16Regular />} onClick={() => removeAt(selected)}>
-                {t("common.remove")}
-              </Button>
-            </>
-          }
-        >
-          <div
-            {...{ [DROP_ZONE_ATTR]: "" }}
-            className={styles.stage}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "copy";
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              claimDrop(e, addFiles);
-            }}
-          >
+    <Workbench
+      toolId="compressor"
+      empty={
+        !files.length && (
+          <DropZone
+            fill
+            icon={Image24Regular}
+            title={t("compressor.dropTitle")}
+            hint={t("compressor.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
+            onFiles={addFiles}
+            onBrowse={browse}
+          />
+        )
+      }
+      onBrowse={browse}
+      onFiles={addFiles}
+      settings={settings}
+    >
+      {batchResult && results.open ? (
+        <AfterGallery
+          title={t("transfer.compressedTitle")}
+          items={batchResult.results.map((r) => ({
+            file: r.dest,
+            originalSize: r.inBytes,
+            size: r.outBytes,
+            savedPercent: r.savedPercent,
+            note: r.noGain ? t("compressor.noGain") : undefined,
+          }))}
+          onClose={results.close}
+        />
+      ) : (
+        <>
+          <SingleFileHead
+            path={current ?? ""}
+            toolId="compressor"
+            info={preview && `${preview.width}×${preview.height} · ${formatName(preview.format)}`}
+            onRemove={() => removeAt(selected)}
+          />
+          <div className={mergeClasses("ui-wb-preview", styles.stage)}>
             {preview && compressed?.dataUrl ? (
               <ImageComparison
-                maxHeight="100%"
                 before={preview.dataUrl}
                 after={compressed.dataUrl}
-                beforeLabel={t("compressor.before")}
-                afterLabel={t("compressor.after")}
+                beforeLabel={`${t("compressor.before")} · ${formatBytes(preview.size)}`}
+                afterLabel={`${outLabel} · ${formatBytes(compressed.compressedBytes)}`}
               />
             ) : previewError ? (
               <EmptyState icon={ErrorCircle24Regular} title={previewError} />
@@ -280,83 +299,22 @@ export default function CompressorPage() {
               <Spinner label={t("common.loading")} />
             )}
           </div>
-
-          {preview && (
-            <div className={styles.meta}>
-              <Caption1>
-                {preview.width} × {preview.height} px · {formatName(preview.format)}
-              </Caption1>
-              {compressed && (
-                <Text>
-                  {formatBytes(preview.size)} → <span className={styles.saved}>{formatBytes(compressed.compressedBytes)}</span> (−{compressed.savedPercent}%)
-                </Text>
-              )}
-              {updating && <Spinner size="extra-tiny" />}
-            </div>
-          )}
-
           {files.length > 1 && (
-            <FileStrip
-              files={files}
-              selected={selected}
-              onSelect={(index) => form.set({ selected: index })}
-              onRemove={removeAt}
-              actions={
-                <Button appearance="subtle" icon={<Delete16Regular />} onClick={clear}>
-                  {t("common.clearAll")}
-                </Button>
-              }
-            />
+            <FileStrip files={files} selected={selected} onSelect={(i) => form.set({ selected: i })} onRemove={removeAt} />
           )}
-        </Panel>
-
-        {result && !result.outPath && result.results.length > 0 && (
-          <AfterGallery
-            title={t("transfer.compressedTitle")}
-            summary={[
-              t("compressor.summary", {
-                processed: result.processed,
-                total: result.total,
-                saved: formatBytes(result.savedBytes),
-                percent: result.savedPercent,
-              }),
-              result.failed > 0 && t("common.errorsCount", { count: result.failed }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            files={result.files || result.results.map((r) => r.dest)}
-            items={result.results.map((r) => ({
-              file: r.file,
-              dest: r.dest,
-              name: fileName(r.dest),
-              originalSize: r.inBytes,
-              size: r.outBytes,
-              savedPercent: r.savedPercent,
-              note: r.noGain ? t("compressor.noGain") : undefined,
-            }))}
-            outputDir={result.outputDir}
-            sourceToolId="compressor"
-          />
-        )}
-      </Columns>
+        </>
+      )}
 
       <ActionBar
         job={job.job}
-        idleText={files.length ? t("common.idle.filesReady", { count: files.length }) : t("common.idle.pickFiles")}
-        result={
-          !!result?.outPath && {
-            title: t("compressor.toast.success"),
-            detail: result.results[0]?.noGain ? t("compressor.noGain") : undefined,
-            path: result.outPath,
-            sourceToolId: "compressor",
-          }
-        }
+        fields={<OutputFields dir={form.outputDir} onDirChange={(dir) => form.set({ outputDir: dir })} />}
+        result={barResult}
         onCancel={job.cancel}
       >
-        <Button appearance="primary" icon={<ArrowMinimize24Regular />} disabled={!canStart} onClick={start}>
+        <RunButton disabled={!canStart} onClick={start}>
           {files.length > 1 ? t("compressor.compressAll", { count: files.length }) : t("compressor.compressAction")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

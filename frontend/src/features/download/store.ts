@@ -1,6 +1,7 @@
 // Download form state, kept across page switches.
 
 import { create } from "zustand";
+import { mainFormats, sortFormats } from "./formats";
 import type { BatchItem, BatchMode, Mode, ProbeResult } from "./types";
 
 /** Choices of a download opened from the task history, applied once its link has been checked. */
@@ -70,16 +71,27 @@ export const useDownloadForm = create<DownloadForm>((set) => ({
   set: (patch) => set(patch),
 }));
 
-/** The form after a link check: the first video format, or the restored choice when the result still offers it. */
-export function probedForm(result: ProbeResult, restore: DownloadRestore | null): Partial<DownloadForm> {
-  const formats = restore ? result.formats[restore.mode] : undefined;
-  const mode = restore && formats?.length ? restore.mode : "video";
-  const offered = mode === restore?.mode ? formats ?? [] : result.formats.video;
+/**
+ * The form after a link check: the restored choice when the result still offers it, else what was picked
+ * in the toolbar before the check (audio, or the best video within the maximum quality).
+ */
+export function probedForm(
+  result: ProbeResult,
+  restore: DownloadRestore | null,
+  picked?: Pick<DownloadForm, "batchMode" | "maxHeight">,
+): Partial<DownloadForm> {
+  const wanted: Mode = restore?.mode ?? picked?.batchMode ?? "video";
+  const mode = result.formats[wanted]?.length ? wanted : "video";
+  const offered = result.formats[mode];
+  const maxHeight = !restore && mode === "video" ? (picked?.maxHeight ?? 0) : 0;
+  const withinMax = maxHeight
+    ? mainFormats(sortFormats(offered), "").find((f) => f.height != null && f.height <= maxHeight)
+    : undefined;
   const clip = !!restore?.clipEnd && !result.isPlaylist;
   return {
     probe: result,
     mode,
-    formatId: offered.find((f) => f.id === restore?.formatId)?.id ?? offered[0]?.id ?? "",
+    formatId: offered.find((f) => f.id === restore?.formatId)?.id ?? withinMax?.id ?? offered[0]?.id ?? "",
     selectedEntries: (result.entries ?? []).map((_, i) => i),
     clip,
     clipStart: clip ? restore?.clipStart ?? "" : "",

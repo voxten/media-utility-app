@@ -3,7 +3,7 @@
 // Undo keeps only the area each stroke touched, so a large photo does not hold gigabytes of copies.
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { makeStyles, tokens } from "@fluentui/react-components";
+import { makeStyles } from "@fluentui/react-components";
 import { ON_IMAGE } from "../../lib/onImage";
 
 export interface MaskCanvasHandle {
@@ -54,7 +54,7 @@ const useStyles = makeStyles({
     cursor: "none",
     touchAction: "none",
   },
-  frame: { position: "relative", boxShadow: tokens.shadow16, lineHeight: 0 },
+  frame: { position: "relative", lineHeight: 0 },
   image: { width: "100%", height: "100%", display: "block", userSelect: "none" },
   mask: { position: "absolute", inset: "0", width: "100%", height: "100%", opacity: 0.55, mixBlendMode: "normal" },
   cursor: {

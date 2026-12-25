@@ -1,8 +1,9 @@
 // Read-only grid of a PDF's pages; with `onToggle` pages can be picked by clicking them.
 
-import { Button, Caption1, makeStyles, mergeClasses, Spinner, tokens, Tooltip } from "@fluentui/react-components";
+import { Caption1, makeStyles, mergeClasses, Spinner, tokens } from "@fluentui/react-components";
 import { CheckmarkCircle20Filled, Eye16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
+import { UiButton } from "../../design/controls";
 import { ON_IMAGE } from "../../lib/onImage";
 import type { PdfPageInfo } from "./usePdfPages";
 
@@ -11,9 +12,6 @@ const useStyles = makeStyles({
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
     gap: "12px",
-    maxHeight: "520px",
-    overflowY: "auto",
-    padding: "2px",
   },
   tile: {
     position: "relative",
@@ -21,14 +19,11 @@ const useStyles = makeStyles({
     flexDirection: "column",
     gap: "6px",
     padding: "8px",
-    borderRadius: tokens.borderRadiusLarge,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: "10px",
+    backgroundColor: "var(--ui-surface-2)",
+    border: "1px solid var(--ui-border)",
     cursor: "pointer",
     textAlign: "left",
-    transitionProperty: "border-color, box-shadow",
-    transitionDuration: tokens.durationFast,
-    ":hover": { boxShadow: tokens.shadow8 },
     ":hover .page-preview": { opacity: 1 },
     ":focus-visible .page-preview": { opacity: 1 },
   },
@@ -41,11 +36,9 @@ const useStyles = makeStyles({
     aspectRatio: "1 / 1.35",
     display: "grid",
     placeItems: "center",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground3,
     overflow: "hidden",
   },
-  thumb: { maxWidth: "100%", maxHeight: "100%", boxShadow: tokens.shadow4, backgroundColor: ON_IMAGE.paper },
+  thumb: { maxWidth: "100%", maxHeight: "100%", borderRadius: "3px", backgroundColor: ON_IMAGE.paper },
   check: {
     position: "absolute",
     top: "12px",
@@ -78,8 +71,7 @@ const useStyles = makeStyles({
     transitionProperty: "opacity",
     transitionDuration: tokens.durationFast,
   },
-  previewButton: { backgroundColor: tokens.colorNeutralBackground1, boxShadow: tokens.shadow4 },
-  number: { color: tokens.colorNeutralForeground3, textAlign: "center" },
+  number: { color: "var(--ui-ink-2)", textAlign: "center" },
   loading: { display: "flex", alignItems: "center", gap: "8px", gridColumn: "1 / -1", color: tokens.colorNeutralForeground3 },
 });
 
@@ -143,17 +135,18 @@ export function PdfPageGrid({ pages, loading, selected, marks, onToggle, onPrevi
             )}
             {onToggle && (
               <div className={`${styles.preview} page-preview`}>
-                <Tooltip content={t("pdf.preview")} relationship="label">
-                  <Button
-                    size="small"
-                    className={styles.previewButton}
-                    icon={<Eye16Regular />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onPreview(p);
-                    }}
-                  />
-                </Tooltip>
+                <UiButton
+                  size="sm"
+                  iconOnly
+                  title={t("pdf.preview")}
+                  aria-label={t("pdf.preview")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPreview(p);
+                  }}
+                >
+                  <Eye16Regular />
+                </UiButton>
               </div>
             )}
             <Caption1 className={styles.number}>{p.page + 1}</Caption1>

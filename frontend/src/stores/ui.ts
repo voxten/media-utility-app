@@ -1,12 +1,12 @@
 import { create } from "zustand";
 import { api } from "../lib/bridge";
 
-export type JobsTab = "now" | "history";
+export type SettingsTab = "general" | "files" | "performance" | "dependencies";
 
 interface UiState {
   jobsPopupOpen: boolean;
-  /** The jobs popup's tab, kept for the session. */
-  jobsTab: JobsTab;
+  /** Active category shown on the Settings page. */
+  settingsTab: SettingsTab;
   paletteOpen: boolean;
   /** Windows 11 Mica backdrop is active (window base must stay transparent). */
   mica: boolean;
@@ -16,7 +16,7 @@ interface UiState {
   /** The global shortcut another program owns ("" when none): the saved one at start-up or a refused choice. */
   hotkeyTaken: string;
   setJobsPopupOpen: (open: boolean) => void;
-  setJobsTab: (tab: JobsTab) => void;
+  setSettingsTab: (tab: SettingsTab) => void;
   toggleJobsPopup: () => void;
   setPaletteOpen: (open: boolean) => void;
   /** Reads the Windows accent again, e.g. when the window comes back after the user changed it. */
@@ -25,14 +25,14 @@ interface UiState {
 
 export const useUi = create<UiState>((set) => ({
   jobsPopupOpen: false,
-  jobsTab: "now",
+  settingsTab: "general",
   paletteOpen: false,
   mica: false,
   micaSupported: false,
   systemAccent: null,
   hotkeyTaken: "",
   setJobsPopupOpen: (jobsPopupOpen) => set({ jobsPopupOpen }),
-  setJobsTab: (jobsTab) => set({ jobsTab }),
+  setSettingsTab: (settingsTab) => set({ settingsTab }),
   toggleJobsPopup: () => set((s) => ({ jobsPopupOpen: !s.jobsPopupOpen })),
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   refreshSystemAccent: async () => {

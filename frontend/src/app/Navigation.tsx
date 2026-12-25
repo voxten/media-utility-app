@@ -1,402 +1,266 @@
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import {
-  Badge,
-  Caption1,
-  createFocusOutlineStyle,
-  Hamburger,
-  makeStyles,
-  mergeClasses,
-  Spinner,
-  Subtitle2,
-  tokens,
-  Tooltip,
-} from "@fluentui/react-components";
-import {
-  bundleIcon,
-  Home24Filled,
-  Home24Regular,
-  Search24Regular,
-  Settings24Filled,
-  Settings24Regular,
-  TaskListLtr24Filled,
-  TaskListLtr24Regular,
-  type FluentIcon,
-} from "@fluentui/react-icons";
+// Dual-Rail navigation:
+//   - Left dark icon rail (56px): categories / groups ONLY (+ expand & jobs when collapsed)
+//   - Collapsible secondary panel (248px): concrete items inside the active group, each with its own icon
+
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
+import {
+  CpuIcon,
+  DownloadIcon,
+  FileTextIcon,
+  FolderIcon,
+  HomeIcon,
+  ImageIcon,
+  LayersIcon,
+  MicIcon,
+  PackageIcon,
+  PaletteIcon,
+  PanelLeftIcon,
+  SearchIcon,
+  SettingsIcon,
+  VideoIcon,
+} from "../design/icons";
 import { navigate } from "../lib/router";
-import { useRunningJobCount } from "../stores/jobs";
-import { useUi } from "../stores/ui";
-import { CATEGORIES, TOOLS } from "./tools";
+import { listedJobs, useJobs } from "../stores/jobs";
+import { useRecentTools } from "../stores/recentTools";
+import { useUi, type SettingsTab } from "../stores/ui";
+import { JobsButton } from "./JobsButton";
+import { SETTINGS_TABS } from "./settingsTabs";
+import {
+  RAIL_GROUPS,
+  railGroupForRoute,
+  toolById,
+  toolForJob,
+  toolsInRailGroup,
+  type RailGroupId,
+  type ToolDefinition,
+} from "./tools";
 
-const HomeIcon = bundleIcon(Home24Filled, Home24Regular);
-const SettingsIcon = bundleIcon(Settings24Filled, Settings24Regular);
-const JobsIcon = bundleIcon(TaskListLtr24Filled, TaskListLtr24Regular);
-
-const EXPANDED_WIDTH = 272;
-const RAIL_WIDTH = 56;
-// Every row keeps its icon in a 40px box 8px from the edge, so icons never move horizontally.
-const GUTTER = 8;
-const ICON_BOX = RAIL_WIDTH - 2 * GUTTER;
-
-// Labels fade out quickly before the rail narrows, and fade in once it has mostly widened.
-const fadeOut = { opacity: 0, transitionProperty: "opacity", transitionDuration: tokens.durationFaster };
-const fadeIn = {
-  opacity: 1,
-  transitionProperty: "opacity",
-  transitionDuration: tokens.durationNormal,
-  transitionDelay: tokens.durationFast,
+const GROUP_ICONS: Record<RailGroupId, ReactNode> = {
+  home: <HomeIcon size={18} />,
+  download: <DownloadIcon size={18} />,
+  video: <VideoIcon size={18} />,
+  image: <ImageIcon size={18} />,
+  text: <MicIcon size={18} />,
+  pdf: <FileTextIcon size={18} />,
+  system: <LayersIcon size={18} />,
 };
 
-const useStyles = makeStyles({
-  nav: {
-    width: `${EXPANDED_WIDTH}px`,
-    flexShrink: 0,
-    height: "100%",
-    display: "flex",
-    flexDirection: "column",
-    overflow: "hidden",
-    transitionProperty: "width",
-    transitionDuration: tokens.durationGentle,
-    transitionTimingFunction: tokens.curveEasyEase,
-  },
-  collapsed: { width: `${RAIL_WIDTH}px` },
+const FALLBACK_RECENT = ["compressor", "download", "media_convert", "tts"];
 
-  header: {
-    display: "flex",
-    alignItems: "center",
-    height: "48px",
-    flexShrink: 0,
-    paddingInline: `${GUTTER}px`,
-  },
-  hamburger: { width: `${ICON_BOX}px`, minWidth: `${ICON_BOX}px`, height: "36px", flexShrink: 0 },
-  brand: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, paddingLeft: "8px" },
-  logo: { width: "24px", height: "24px", flexShrink: 0, display: "block" },
-  brandText: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-
-  body: {
-    flexGrow: 1,
-    display: "flex",
-    flexDirection: "column",
-    minHeight: 0,
-    overflowY: "auto",
-    overflowX: "hidden",
-    paddingBottom: "8px",
-    scrollbarWidth: "none",
-  },
-  footer: { flexShrink: 0, display: "flex", flexDirection: "column", paddingBlock: "4px 8px" },
-  group: { display: "flex", flexDirection: "column", flexShrink: 0 },
-  divider: {
-    height: "1px",
-    flexShrink: 0,
-    marginBlock: "6px",
-    marginInline: `${GUTTER + 4}px`,
-    backgroundColor: tokens.colorNeutralStroke2,
-  },
-
-  item: {
-    position: "relative",
-    display: "flex",
-    alignItems: "center",
-    boxSizing: "border-box",
-    flexShrink: 0,
-    width: `calc(100% - ${2 * GUTTER}px)`,
-    height: "40px",
-    marginInline: `${GUTTER}px`,
-    marginBlock: "2px",
-    padding: 0,
-    border: `1px solid transparent`,
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: "transparent",
-    color: tokens.colorNeutralForeground2,
-    fontFamily: "inherit",
-    fontSize: tokens.fontSizeBase300,
-    lineHeight: tokens.lineHeightBase300,
-    textAlign: "left",
-    cursor: "pointer",
-    transitionProperty: "background-color, border-color",
-    transitionDuration: tokens.durationFaster,
-    ":hover": { backgroundColor: tokens.colorNeutralBackground4Hover, color: tokens.colorNeutralForeground1 },
-    ":active": { backgroundColor: tokens.colorNeutralBackground4Pressed },
-    ...createFocusOutlineStyle(),
-  },
-  selected: {
-    backgroundColor: tokens.colorNeutralBackground4Selected,
-    color: tokens.colorNeutralForeground1,
-    fontWeight: tokens.fontWeightSemibold,
-    "::before": {
-      content: '""',
-      position: "absolute",
-      left: "-1px",
-      top: "11px",
-      bottom: "11px",
-      width: "3px",
-      borderRadius: "2px",
-      backgroundColor: tokens.colorCompoundBrandForeground1,
-      animationName: { from: { transform: "scaleY(0)" }, to: { transform: "scaleY(1)" } },
-      animationDuration: tokens.durationNormal,
-      animationTimingFunction: tokens.curveDecelerateMid,
-    },
-  },
-  icon: {
-    position: "relative",
-    flexShrink: 0,
-    width: `${ICON_BOX - 2}px`,
-    height: "100%",
-    display: "grid",
-    placeItems: "center",
-    fontSize: "20px",
-  },
-  label: {
-    flexGrow: 1,
-    minWidth: 0,
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    paddingRight: "12px",
-    whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-  },
-  labelText: { overflow: "hidden", textOverflow: "ellipsis" },
-  trailing: { marginLeft: "auto", flexShrink: 0 },
-  hidden: fadeOut,
-  shown: fadeIn,
-
-  // Looks like a search box when expanded and like a plain icon button in the rail.
-  search: { height: "36px", marginBottom: "4px" },
-  searchBox: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
-    color: tokens.colorNeutralForeground3,
-  },
-  kbd: {
-    marginLeft: "auto",
-    flexShrink: 0,
-    paddingInline: "6px",
-    borderRadius: tokens.borderRadiusSmall,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
-    color: tokens.colorNeutralForeground3,
-  },
-
-  railBadge: {
-    position: "absolute",
-    top: "3px",
-    right: "1px",
-    pointerEvents: "none",
-  },
-
-  sectionHeader: {
-    height: "30px",
-    display: "flex",
-    alignItems: "flex-end",
-    paddingInline: `${GUTTER + 12}px`,
-    overflow: "hidden",
-    whiteSpace: "nowrap",
-    textOverflow: "ellipsis",
-    color: tokens.colorNeutralForeground3,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightSemibold,
-    transitionProperty: "height, opacity",
-    transitionDuration: `${tokens.durationGentle}, ${tokens.durationFast}`,
-    transitionTimingFunction: tokens.curveEasyEase,
-  },
-  sectionHeaderCollapsed: { height: 0, opacity: 0 },
-});
-
-/** Tooltip that only shows while the rail is collapsed (the label is visible otherwise). */
-function RailTooltip({ enabled, content, children }: { enabled: boolean; content: string; children: ReactElement }) {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    if (!enabled) setVisible(false);
-  }, [enabled]);
-
-  return (
-    <Tooltip
-      content={content}
-      relationship="inaccessible"
-      positioning="after"
-      withArrow
-      showDelay={350}
-      hideDelay={100}
-      visible={enabled && visible}
-      onVisibleChange={(_, data) => {
-        if (!enabled) setVisible(false);
-        else setVisible(data.visible);
-      }}
-    >
-      {children}
-    </Tooltip>
-  );
-}
-
-interface NavItemProps {
-  collapsed: boolean;
-  tooltipEnabled?: boolean;
-  icon: ReactNode;
-  label: string;
-  tooltip?: string;
-  selected?: boolean;
-  className?: string;
-  /** Rendered after the label (fades with it). */
-  trailing?: ReactNode;
-  /** Rendered over the icon (visible only in the rail). */
-  iconOverlay?: ReactNode;
-  dataJobsTrigger?: boolean;
-  onClick: () => void;
-}
-
-function NavItem({ collapsed, tooltipEnabled, icon, label, tooltip, selected, className, trailing, iconOverlay, dataJobsTrigger, onClick }: NavItemProps) {
-  const styles = useStyles();
-  return (
-    <RailTooltip enabled={tooltipEnabled ?? collapsed} content={tooltip ?? label}>
-      <button
-        type="button"
-        data-jobs-trigger={dataJobsTrigger ? "true" : undefined}
-        className={mergeClasses(styles.item, selected && styles.selected, className)}
-        aria-current={selected ? "page" : undefined}
-        onClick={(e) => {
-          (e.currentTarget as HTMLElement).blur();
-          onClick();
-        }}
-      >
-        <span className={styles.icon}>
-          {icon}
-          {iconOverlay && (
-            <span className={mergeClasses(styles.railBadge, collapsed ? styles.shown : styles.hidden)}>{iconOverlay}</span>
-          )}
-        </span>
-        <span className={mergeClasses(styles.label, collapsed ? styles.hidden : styles.shown)}>
-          <span className={styles.labelText}>{label}</span>
-          {trailing}
-        </span>
-      </button>
-    </RailTooltip>
-  );
-}
+const SETTINGS_TAB_ICONS: Record<SettingsTab, ReactNode> = {
+  general: <PaletteIcon size={17} />,
+  files: <FolderIcon size={17} />,
+  performance: <CpuIcon size={17} />,
+  dependencies: <PackageIcon size={17} />,
+};
 
 interface NavigationProps {
   route: string;
   collapsed: boolean;
-  onToggle: () => void;
+  onToggleCollapse: () => void;
 }
 
-export function Navigation({ route, collapsed, onToggle }: NavigationProps) {
+export function Navigation({ route, collapsed, onToggleCollapse }: NavigationProps) {
   const { t } = useTranslation();
-  const styles = useStyles();
-  const running = useRunningJobCount();
-  const jobsPopupOpen = useUi((s) => s.jobsPopupOpen);
-  const toggleJobsPopup = useUi((s) => s.toggleJobsPopup);
-  const toggleLabel = collapsed ? t("nav.expand") : t("nav.collapse");
-  const runningLabel = running > 0 ? t("nav.runningJobs", { count: running }) : t("jobs.title");
-  const fade = collapsed ? styles.hidden : styles.shown;
+  const paletteOpen = useUi((s) => s.paletteOpen);
+  const setPaletteOpen = useUi((s) => s.setPaletteOpen);
+  const settingsTab = useUi((s) => s.settingsTab);
+  const setSettingsTab = useUi((s) => s.setSettingsTab);
+  const recentIds = useRecentTools((s) => s.ids);
 
-  const [animating, setAnimating] = useState(false);
-  const [hamburgerTooltip, setHamburgerTooltip] = useState(false);
-  const prevCollapsed = useRef(collapsed);
-
-  useEffect(() => {
-    if (prevCollapsed.current !== collapsed) {
-      prevCollapsed.current = collapsed;
-      setAnimating(true);
-      setHamburgerTooltip(false);
-      const timer = window.setTimeout(() => setAnimating(false), 320);
-      return () => window.clearTimeout(timer);
+  const jobs = useJobs(useShallow(listedJobs));
+  const runningGroups = useMemo(() => {
+    const groups = new Set<RailGroupId>();
+    for (const job of jobs) {
+      if (job.status !== "running") continue;
+      const tool = toolForJob(job.kind);
+      if (tool) groups.add(railGroupForRoute(tool.id));
     }
-  }, [collapsed]);
+    return groups;
+  }, [jobs]);
 
-  const tooltipEnabled = collapsed && !animating;
+  const isSettings = route === "settings";
+  const activeGroup: RailGroupId | null = isSettings ? null : railGroupForRoute(route);
+  const groupDef = activeGroup ? RAIL_GROUPS.find((g) => g.id === activeGroup) : undefined;
+  const groupTools = useMemo(() => (activeGroup ? toolsInRailGroup(activeGroup) : []), [activeGroup]);
 
-  const routeItem = (id: string, Icon: FluentIcon, label: string) => (
-    <NavItem
-      key={id}
-      collapsed={collapsed}
-      tooltipEnabled={tooltipEnabled}
-      icon={<Icon />}
-      label={label}
-      selected={route === id}
-      onClick={() => navigate(id)}
-    />
-  );
+  const recentTools = useMemo(() => {
+    const source = recentIds.length > 0 ? recentIds : FALLBACK_RECENT;
+    return source
+      .map(toolById)
+      .filter((tool): tool is NonNullable<typeof tool> => Boolean(tool))
+      .slice(0, 5);
+  }, [recentIds]);
+
+  const handleGroupClick = (groupId: RailGroupId) => {
+    if (groupId === "home") {
+      navigate("home");
+      return;
+    }
+    if (activeGroup === groupId) return;
+    const first = toolsInRailGroup(groupId)[0];
+    if (first) navigate(first.id);
+  };
+
+  const headerTitle = isSettings
+    ? t("nav.settings")
+    : activeGroup === "home"
+      ? t("app.name")
+      : groupDef
+        ? t(groupDef.labelKey)
+        : t("app.name");
+
+  const renderToolRow = (tool: ToolDefinition) => {
+    const Icon = tool.icon;
+    const isActive = route === tool.id;
+    return (
+      <button
+        key={tool.id}
+        type="button"
+        className={`app-sub-item${isActive ? " is-active" : ""}`}
+        aria-current={isActive ? "page" : undefined}
+        onClick={() => navigate(tool.id)}
+      >
+        <span className="app-sub-item-icon" aria-hidden="true">
+          <Icon />
+        </span>
+        <span className="app-sub-item-text">{t(`tools.${tool.id}.name`)}</span>
+      </button>
+    );
+  };
 
   return (
-    <nav className={mergeClasses(styles.nav, collapsed && styles.collapsed)} aria-label={t("app.name")}>
-      <div className={styles.header}>
-        <Tooltip
-          content={toggleLabel}
-          relationship="label"
-          positioning={collapsed ? "after" : "below"}
-          showDelay={400}
-          hideDelay={100}
-          visible={hamburgerTooltip && !animating}
-          onVisibleChange={(_, d) => setHamburgerTooltip(d.visible)}
+    <div style={{ display: "flex", height: "100%", flexShrink: 0 }}>
+      {/* Left dark icon rail: categories / groups ONLY */}
+      <nav className="app-rail" aria-label={t("app.name")}>
+        <button
+          type="button"
+          className="app-rail-brand"
+          title={t("app.name")}
+          aria-label={t("app.name")}
+          onClick={() => handleGroupClick("home")}
         >
-          <Hamburger
-            className={styles.hamburger}
-            onClick={(e) => {
-              setHamburgerTooltip(false);
-              (e.currentTarget as HTMLElement).blur();
-              onToggle();
-            }}
-            aria-expanded={!collapsed}
-          />
-        </Tooltip>
-        <div className={mergeClasses(styles.brand, fade)} aria-hidden={collapsed}>
-          <img className={styles.logo} src="./app.png" alt="" />
-          <Subtitle2 className={styles.brandText}>{t("app.name")}</Subtitle2>
-        </div>
-      </div>
+          <img src="./app.png" alt="" />
+        </button>
 
-      <NavItem
-        collapsed={collapsed}
-        tooltipEnabled={tooltipEnabled}
-        className={mergeClasses(styles.search, !collapsed && styles.searchBox)}
-        icon={<Search24Regular />}
-        label={t("palette.title")}
-        tooltip={`${t("palette.title")} (Ctrl+K)`}
-        trailing={<Caption1 className={styles.kbd}>Ctrl+K</Caption1>}
-        onClick={() => useUi.getState().setPaletteOpen(true)}
-      />
+        <button
+          type="button"
+          className="app-rail-btn"
+          title={collapsed ? t("nav.expand") : t("nav.collapse")}
+          aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
+          aria-expanded={!collapsed}
+          onClick={onToggleCollapse}
+        >
+          <PanelLeftIcon size={18} />
+        </button>
 
-      <div className={styles.body}>
-        {routeItem("home", HomeIcon, t("nav.home"))}
-        {CATEGORIES.map((category) => (
-          <div key={category} className={styles.group} role="group" aria-label={t(`categories.${category}`)}>
-            <div
-              className={mergeClasses(styles.sectionHeader, collapsed && styles.sectionHeaderCollapsed)}
-              aria-hidden
+        <div className="app-rail-divider" />
+
+        {RAIL_GROUPS.map((group) => {
+          const label = t(group.labelKey);
+          const isActive = activeGroup === group.id;
+          return (
+            <button
+              key={group.id}
+              type="button"
+              className={`app-rail-btn${isActive ? " is-active" : ""}`}
+              title={label}
+              aria-label={label}
+              aria-current={isActive ? "true" : undefined}
+              onClick={() => handleGroupClick(group.id)}
             >
-              {t(`categories.${category}`)}
-            </div>
-            {TOOLS.filter((tool) => tool.category === category).map((tool) =>
-              routeItem(tool.id, tool.icon, t(`tools.${tool.id}.name`)),
-            )}
-          </div>
-        ))}
-      </div>
+              {GROUP_ICONS[group.id]}
+              {runningGroups.has(group.id) && <span className="app-rail-dot" />}
+            </button>
+          );
+        })}
 
-      <div className={styles.footer}>
-        <div className={styles.divider} />
-        <NavItem
-          collapsed={collapsed}
-          tooltipEnabled={tooltipEnabled}
-          icon={running > 0 ? <Spinner size="extra-tiny" /> : <JobsIcon />}
-          label={t("jobs.title")}
-          tooltip={runningLabel}
-          selected={jobsPopupOpen}
-          dataJobsTrigger
-          trailing={
-            running > 0 && (
-              <Badge size="small" className={styles.trailing}>
-                {running}
-              </Badge>
-            )
-          }
-          iconOverlay={running > 0 && <Badge size="small">{running}</Badge>}
-          onClick={toggleJobsPopup}
-        />
-        {routeItem("settings", SettingsIcon, t("nav.settings"))}
-      </div>
-    </nav>
+        <div className="app-rail-spacer" />
+
+        {collapsed && (
+          <button
+            type="button"
+            className={`app-rail-btn${paletteOpen ? " is-active" : ""}`}
+            title={`${t("palette.title")} (Ctrl+K)`}
+            aria-label={t("palette.title")}
+            onClick={() => setPaletteOpen(true)}
+          >
+            <SearchIcon size={18} />
+          </button>
+        )}
+
+        {collapsed && <JobsButton compact />}
+
+        <button
+          type="button"
+          className={`app-rail-btn${isSettings ? " is-active" : ""}`}
+          title={t("nav.settings")}
+          aria-label={t("nav.settings")}
+          aria-current={isSettings ? "page" : undefined}
+          onClick={() => navigate("settings")}
+        >
+          <SettingsIcon size={18} />
+        </button>
+      </nav>
+
+      {/* Collapsible secondary panel: concrete items with their own icons */}
+      <aside className={`app-sub-sidebar${collapsed ? " is-collapsed" : ""}`} aria-hidden={collapsed}>
+        <div className="app-sub-sidebar-inner">
+          <div className="app-sub-header">
+            <div className="app-sub-header-left">
+              <span className="app-sub-title">{headerTitle}</span>
+            </div>
+          </div>
+
+        <div className="app-sub-search-wrap">
+          <button
+            type="button"
+            className="app-sub-search-btn"
+            aria-label={`${t("palette.title")} (Ctrl+K)`}
+            onClick={() => setPaletteOpen(true)}
+          >
+            <SearchIcon size={15} />
+            <span className="app-sub-search-text">{t("palette.title")}</span>
+            <kbd className="app-sub-kbd">Ctrl+K</kbd>
+          </button>
+        </div>
+
+        <div className="app-sub-list">
+          {isSettings ? (
+            SETTINGS_TABS.map((tab) => {
+              const isActive = settingsTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`app-sub-item${isActive ? " is-active" : ""}`}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setSettingsTab(tab.id)}
+                >
+                  <span className="app-sub-item-icon" aria-hidden="true">
+                    {SETTINGS_TAB_ICONS[tab.id]}
+                  </span>
+                  <span className="app-sub-item-text">{t(tab.labelKey)}</span>
+                </button>
+              );
+            })
+          ) : activeGroup === "home" ? (
+            <>
+              <div className="app-sub-label">{t("home.recentTools")}</div>
+              {recentTools.map((tool) => renderToolRow(tool))}
+            </>
+          ) : (
+            groupTools.map((tool) => renderToolRow(tool))
+          )}
+        </div>
+
+        <div className="app-sub-foot">
+          <JobsButton />
+        </div>
+        </div>
+      </aside>
+    </div>
   );
 }

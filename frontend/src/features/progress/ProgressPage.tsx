@@ -2,48 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  Button,
-  Caption1,
-  Field,
-  Input,
-  makeStyles,
-  mergeClasses,
-  Popover,
-  PopoverSurface,
-  PopoverTrigger,
-  Slider,
-  SpinButton,
-  Switch,
-  Tab,
-  TabList,
-  tokens,
-  Tooltip,
-} from "@fluentui/react-components";
-import {
-  Add16Regular,
-  ArrowCounterclockwise16Regular,
-  Delete16Regular,
-  Image16Regular,
-  ReOrderDotsVertical16Regular,
-  Save16Filled,
-  WeatherMoon16Regular,
-  WeatherSunny16Regular,
-} from "@fluentui/react-icons";
+import { makeStyles, mergeClasses, Popover, PopoverSurface, PopoverTrigger } from "@fluentui/react-components";
+import { ArrowCounterclockwise16Regular } from "@fluentui/react-icons";
 import { toPng } from "html-to-image";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { ActionBar } from "../../components/ActionBar";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { SliderField } from "../../components/SliderField";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/SettingsPanel";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSegmented, UiSlider } from "../../design/controls";
+import { CheckIcon, GripIcon, PlusIcon, XIcon } from "../../design/icons";
 import { api } from "../../lib/bridge";
 import { checkerboard } from "../../lib/checkerboard";
 import { dialogFilter } from "../../lib/fileTypes";
 import { fileName, joinPath } from "../../lib/format";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { useOpenPath } from "../../lib/useOpenPath";
+import { useOutputDir } from "../../components/outputDir";
 import { ProgressCard, rowPercent, type CardOptions, type ProgressRow, type ValueMode } from "./ProgressCard";
 import { errorMessage } from "../../lib/errors";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
@@ -107,105 +83,92 @@ const useForm = create<ProgressState>((set) => ({
 }));
 
 const useStyles = makeStyles({
-  columns: {
-    display: "grid",
-    gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)",
-    gap: "16px",
-    alignItems: "start",
-    "@media (max-width: 1100px)": { gridTemplateColumns: "minmax(0, 1fr)" },
-  },
-  rows: { display: "flex", flexDirection: "column", gap: "6px" },
-  row: {
-    display: "grid",
-    gridTemplateColumns: "20px 28px minmax(60px, 1.2fr) minmax(50px, 1fr) 72px 28px",
-    alignItems: "center",
-    gap: "8px",
-    padding: "6px 8px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-  },
-  countRow: { gridTemplateColumns: "20px 28px minmax(60px, 1.2fr) minmax(40px, 1fr) 72px auto 72px 28px" },
-  slash: { color: tokens.colorNeutralForeground3 },
-  slider: { minWidth: "0 !important", width: "100%" },
-  handle: { cursor: "grab", color: tokens.colorNeutralForeground3, display: "grid", placeItems: "center", touchAction: "none" },
-  swatch: {
-    width: "26px",
-    height: "26px",
-    minWidth: "26px",
-    padding: "0",
-    borderRadius: tokens.borderRadiusMedium,
-    border: `2px solid ${tokens.colorNeutralStroke1}`,
-    cursor: "pointer",
-  },
-  palette: { display: "grid", gridTemplateColumns: "repeat(4, 32px)", gap: "8px", marginBottom: "12px" },
-  paletteItem: { width: "32px", height: "32px", borderRadius: tokens.borderRadiusMedium, border: "none", cursor: "pointer", boxShadow: tokens.shadow4 },
-  custom: { display: "flex", gap: "8px", alignItems: "center" },
-  colorInput: { width: "40px", height: "28px", border: "none", padding: "0", background: "none", cursor: "pointer" },
-  spin: { minWidth: "0", width: "100%" },
-  nameInput: { minWidth: "0", width: "100%" },
-  options: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: "12px 16px",
-    "@media (max-width: 550px)": { gridTemplateColumns: "1fr" },
-  },
-  bannerRow: { display: "flex", gap: "8px", alignItems: "center" },
-  bannerName: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: tokens.colorNeutralForeground3 },
-  previewPanel: { position: "sticky", top: "0" },
-  previewBox: {
-    borderRadius: tokens.borderRadiusLarge,
-    padding: "20px",
-    ...checkerboard(),
-    overflow: "hidden",
-    display: "flex",
-    justifyContent: "center",
-  },
-  muted: { color: tokens.colorNeutralForeground3 },
-  stack: { display: "flex", flexDirection: "column", gap: "16px" },
-  saveRow: { display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" },
-  saveDir: { flex: "1 1 280px", minWidth: 0 },
-  saveName: { width: "200px" },
+  bars: { flex: "0 1 auto", maxHeight: "50%", padding: "8px 14px" },
+  preview: checkerboard(),
 });
 
 function ColorButton({ row: r, onChange }: { row: ProgressRow; onChange: (c: { from: string; to: string }) => void }) {
-  const styles = useStyles();
   const { t } = useTranslation();
   return (
-    <Popover withArrow trapFocus>
+    <Popover trapFocus>
       <PopoverTrigger disableButtonEnhancement>
-        <Tooltip content={t("progress.color")} relationship="label">
-          <button className={styles.swatch} style={{ background: `linear-gradient(135deg, ${r.from}, ${r.to})` }} />
-        </Tooltip>
+        <button
+          type="button"
+          className="ui-swatch"
+          style={{ background: `linear-gradient(135deg, ${r.from}, ${r.to})` }}
+          title={t("progress.color")}
+          aria-label={t("progress.color")}
+        />
       </PopoverTrigger>
       <PopoverSurface>
-        <div className={styles.palette}>
-          {PRESETS.map(({ name, colors }) => (
-            <button
-              key={name}
-              className={styles.paletteItem}
-              style={{ background: `linear-gradient(135deg, ${colors.from}, ${colors.to})` }}
-              onClick={() => onChange(colors)}
-              aria-label={t(`progress.colors.${name}`)}
-              title={t(`progress.colors.${name}`)}
-            />
-          ))}
+        <div className="ui-swatch-grid">
+          {PRESETS.map(({ name, colors }) => {
+            const active = colors.from === r.from && colors.to === r.to;
+            return (
+              <button
+                key={name}
+                type="button"
+                className="ui-swatch"
+                style={{ background: `linear-gradient(135deg, ${colors.from}, ${colors.to})` }}
+                onClick={() => onChange(colors)}
+                aria-pressed={active}
+                aria-label={t(`progress.colors.${name}`)}
+                title={t(`progress.colors.${name}`)}
+              >
+                {active && <CheckIcon size={14} />}
+              </button>
+            );
+          })}
         </div>
-        <div className={styles.custom}>
-          <Caption1>{t("progress.custom")}</Caption1>
-          <input type="color" className={styles.colorInput} value={r.from} onChange={(e) => onChange({ from: e.target.value, to: r.to })} aria-label={t("progress.colorFrom")} />
-          <span>→</span>
-          <input type="color" className={styles.colorInput} value={r.to} onChange={(e) => onChange({ from: r.from, to: e.target.value })} aria-label={t("progress.colorTo")} />
+        <div className="ui-swatch-custom">
+          {t("progress.custom")}
+          <input type="color" className="ui-swatch" value={r.from} onChange={(e) => onChange({ from: e.target.value, to: r.to })} aria-label={t("progress.colorFrom")} />
+          <input type="color" className="ui-swatch" value={r.to} onChange={(e) => onChange({ from: r.from, to: e.target.value })} aria-label={t("progress.colorTo")} />
         </div>
       </PopoverSurface>
     </Popover>
   );
 }
 
-/** Whole number typed into a SpinButton, read from the step value or the edited text (which may end in "%"). */
-function spinNumber(value: number | null | undefined, displayValue: string | undefined): number | null {
-  const v = value ?? parseInt(String(displayValue ?? "").replace("%", ""), 10);
-  return Number.isFinite(v) ? Math.round(Number(v)) : null;
+interface CountFieldProps {
+  value: number;
+  min: number;
+  max: number;
+  label: string;
+  onChange: (value: number) => void;
+}
+
+/** Whole number; what is being typed counts only after Enter or leaving the field, the arrow keys at once. */
+function CountField({ value, min, max, label, onChange }: CountFieldProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commit = (next: number) => {
+    setDraft(null);
+    if (Number.isFinite(next)) onChange(Math.max(min, Math.min(max, Math.round(next))));
+  };
+  const typed = () => (draft?.trim() ? Number(draft) : value);
+
+  return (
+    <input
+      className="ui-input ui-set-number"
+      inputMode="numeric"
+      role="spinbutton"
+      value={draft ?? String(value)}
+      aria-label={label}
+      aria-valuenow={value}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
+      onBlur={() => draft !== null && commit(typed())}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit(typed());
+        else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          commit(typed() + (e.key === "ArrowUp" ? 1 : -1));
+        }
+      }}
+    />
+  );
 }
 
 interface SortableRowProps {
@@ -216,68 +179,59 @@ interface SortableRowProps {
 }
 
 function SortableRow({ row: r, mode, onChange, onRemove }: SortableRowProps) {
-  const styles = useStyles();
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: r.id });
-  const max = mode === "count" ? r.total : 100;
-  const spinLabels = {
-    incrementButton: { "aria-label": t("common.increase") },
-    decrementButton: { "aria-label": t("common.decrease") },
-  };
   return (
     <div
       ref={setNodeRef}
-      className={mergeClasses(styles.row, mode === "count" && styles.countRow)}
+      className="ui-bar-row"
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      <span className={styles.handle} {...attributes} {...listeners} aria-label={t("progress.reorder")}>
-        <ReOrderDotsVertical16Regular />
+      <span className="ui-bar-grip" {...attributes} {...listeners} aria-label={t("progress.reorder")}>
+        <GripIcon size={14} />
       </span>
       <ColorButton row={r} onChange={onChange} />
-      <Input className={styles.nameInput} value={r.name} onChange={(_, d) => onChange({ name: d.value })} aria-label={t("progress.name")} />
-      <Slider
-        className={styles.slider}
-        min={0}
-        max={max}
-        value={Math.min(r.value, max)}
-        onChange={(_, d) => onChange({ value: d.value })}
-        aria-label={t("progress.value")}
+      <input
+        className="ui-input"
+        value={r.name}
+        onChange={(e) => onChange({ name: e.target.value })}
+        aria-label={t("progress.name")}
       />
-      <SpinButton
-        className={styles.spin}
-        min={0}
-        max={max}
-        value={r.value}
-        displayValue={mode === "count" ? `${r.value}` : `${r.value}%`}
-        onChange={(_, d) => {
-          const v = spinNumber(d.value, d.displayValue);
-          if (v !== null) onChange({ value: Math.max(0, Math.min(max, v)) });
-        }}
-        aria-label={t("progress.value")}
-        {...spinLabels}
-      />
-      {mode === "count" && (
+      {mode === "percent" ? (
         <>
-          <span className={styles.slash}>/</span>
-          <SpinButton
-            className={styles.spin}
+          <input
+            type="range"
+            className="ui-slider"
+            min={0}
+            max={100}
+            value={r.value}
+            onChange={(e) => onChange({ value: Number(e.target.value) })}
+            aria-label={t("progress.value")}
+          />
+          <span className="ui-bar-percent">{r.value}%</span>
+        </>
+      ) : (
+        <>
+          <CountField
+            value={r.value}
+            min={0}
+            max={r.total}
+            label={t("progress.value")}
+            onChange={(value) => onChange({ value })}
+          />
+          <span className="ui-muted">/</span>
+          <CountField
+            value={r.total}
             min={1}
             max={MAX_TOTAL}
-            value={r.total}
-            onChange={(_, d) => {
-              const v = spinNumber(d.value, d.displayValue);
-              if (v === null) return;
-              const total = Math.max(1, Math.min(MAX_TOTAL, v));
-              onChange({ total, value: Math.min(r.value, total) });
-            }}
-            aria-label={t("progress.total")}
-            {...spinLabels}
+            label={t("progress.total")}
+            onChange={(total) => onChange({ total, value: Math.min(r.value, total) })}
           />
         </>
       )}
-      <Tooltip content={t("common.remove")} relationship="label">
-        <Button appearance="subtle" size="small" icon={<Delete16Regular />} onClick={onRemove} />
-      </Tooltip>
+      <UiButton size="sm" variant="subtle" iconOnly title={t("common.remove")} aria-label={t("common.remove")} onClick={onRemove}>
+        <XIcon size={14} />
+      </UiButton>
     </div>
   );
 }
@@ -288,26 +242,29 @@ export default function ProgressPage() {
   const notify = useNotify();
   const form = useForm();
   const outputDir = useOutputDir(form.outputDir);
-  const { reveal } = useOpenPath();
   const cardRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [cardHeight, setCardHeight] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const rowIds = form.rows.map((r) => r.id);
   const accessibility = useSortableAccessibility(rowIds, (id) => form.rows.find((r) => r.id === id)?.name || String(id));
 
-  // Scale the live preview down to the panel width.
+  // The live preview is scaled down to the space it has.
   useEffect(() => {
     const box = previewRef.current;
-    if (!box) return;
-    const update = () => setScale(Math.min(1, (box.clientWidth - 40) / form.options.width));
+    if (!box || !cardHeight) return;
+    const update = () =>
+      setScale(Math.min(1, (box.clientWidth - 40) / form.options.width, (box.clientHeight - 40) / cardHeight));
     update();
     const observer = new ResizeObserver(update);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [form.options.width]);
+  }, [form.options.width, cardHeight]);
+
+  useEffect(() => setSaved(null), [form.rows, form.options]);
 
   useEffect(() => {
     const card = cardRef.current;
@@ -340,13 +297,11 @@ export default function ProgressPage() {
   const exportPng = async () => {
     if (!cardRef.current) return;
     setExporting(true);
+    setSaved(null);
     try {
       const dataUrl = await toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
       const result = await api.progress.save(dataUrl, joinPath(outputDir, pngName(form.fileName || t("progress.defaultName"))));
-      notify.success(t("progress.toast.saved"), {
-        body: result.outPath,
-        action: { label: t("common.showInFolder"), onClick: () => reveal(result.outPath) },
-      });
+      setSaved(result.outPath);
     } catch (err) {
       notify.error(t("progress.toast.error"), { body: errorMessage(t, err) });
     } finally {
@@ -357,108 +312,161 @@ export default function ProgressPage() {
   const canExport = form.rows.length > 0 && !!outputDir && !exporting;
   useToolShortcuts({ run: canExport && exportPng });
 
-  const average = form.rows.length
-    ? Math.round(form.rows.reduce((sum, r) => sum + rowPercent(r, form.options.valueMode), 0) / form.rows.length)
-    : 0;
-
   const setValueMode = (valueMode: ValueMode) => {
     if (valueMode === form.options.valueMode) return;
     form.set({ rows: convertRows(form.rows, valueMode), options: { ...form.options, valueMode } });
   };
 
+  const settings = (
+    <>
+      <SettingsGroup title={t("progress.header")}>
+        <SettingsRow label={t("progress.title")} stacked>
+          <input
+            className="ui-input"
+            value={form.options.title}
+            placeholder={t("progress.titlePlaceholder")}
+            aria-label={t("progress.title")}
+            onChange={(e) => setOption("title", e.target.value)}
+          />
+        </SettingsRow>
+        <SettingsRow label={t("progress.banner")}>
+          <UiButton size="sm" title={form.bannerPath || undefined} onClick={pickBanner}>
+            <span className="ui-truncate">{form.bannerPath ? fileName(form.bannerPath) : t("common.browse")}</span>
+          </UiButton>
+          {form.options.banner && (
+            <UiButton
+              size="sm"
+              variant="subtle"
+              iconOnly
+              title={t("common.remove")}
+              aria-label={t("common.remove")}
+              onClick={() => form.set({ bannerPath: "", options: { ...form.options, banner: null } })}
+            >
+              <XIcon size={14} />
+            </UiButton>
+          )}
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup title={t("progress.appearance")}>
+        <SettingsRow label={t("progress.background")} stacked>
+          <UiSegmented<CardOptions["theme"]>
+            options={[
+              { value: "dark", label: t("settings.themes.dark") },
+              { value: "light", label: t("settings.themes.light") },
+            ]}
+            value={form.options.theme}
+            ariaLabel={t("progress.background")}
+            onChange={(theme) => setOption("theme", theme)}
+          />
+        </SettingsRow>
+        <SettingsRow label={t("progress.values")} stacked>
+          <UiSegmented<ValueMode>
+            options={[
+              { value: "percent", label: t("progress.valuesPercent") },
+              { value: "count", label: t("progress.valuesCount") },
+            ]}
+            value={form.options.valueMode}
+            ariaLabel={t("progress.values")}
+            onChange={setValueMode}
+          />
+        </SettingsRow>
+        <SettingsSwitch
+          label={t("progress.showValue")}
+          checked={form.options.showValue}
+          onChange={(checked) => setOption("showValue", checked)}
+        />
+        <SettingsSwitch
+          label={t("progress.rounded")}
+          checked={form.options.rounded}
+          onChange={(checked) => setOption("rounded", checked)}
+        />
+        <UiSlider
+          label={t("progress.width")}
+          value={form.options.width}
+          min={500}
+          max={1400}
+          step={50}
+          format={(v) => `${v} px`}
+          onChange={(v) => setOption("width", v)}
+        />
+        <UiSlider
+          label={t("progress.barHeight")}
+          value={form.options.barHeight}
+          min={32}
+          max={80}
+          step={4}
+          format={(v) => `${v} px`}
+          onChange={(v) => setOption("barHeight", v)}
+        />
+      </SettingsGroup>
+    </>
+  );
+
   return (
-    <ToolPage toolId="progress">
-      <div className={styles.columns}>
-        <div className={styles.stack}>
-          <Panel
-            title={t("progress.bars")}
-            actions={
-              <>
-                <Tooltip content={t("progress.reset")} relationship="label">
-                  <Button appearance="subtle" icon={<ArrowCounterclockwise16Regular />} onClick={() => form.set({ rows: DEFAULT_ROWS() })} />
-                </Tooltip>
-                <Button appearance="subtle" icon={<Add16Regular />} onClick={() => form.set({ rows: [...form.rows, row(t("progress.newBar"), 50, form.rows.length % PRESETS.length)] })}>
-                  {t("common.add")}
-                </Button>
-              </>
-            }
-          >
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={accessibility}>
-              <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
-                <div className={styles.rows}>
-                  {form.rows.map((r) => (
-                    <SortableRow key={r.id} row={r} mode={form.options.valueMode} onChange={(patch) => updateRow(r.id, patch)} onRemove={() => form.set({ rows: form.rows.filter((x) => x.id !== r.id) })} />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-            {form.rows.length === 0 && <Caption1 className={styles.muted}>{t("progress.noBars")}</Caption1>}
-          </Panel>
-
-          <Panel title={t("progress.appearance")}>
-            <Field label={t("progress.title")}>
-              <Input value={form.options.title} placeholder={t("progress.titlePlaceholder")} onChange={(_, d) => setOption("title", d.value)} />
-            </Field>
-            <Field label={t("progress.banner")}>
-              <div className={styles.bannerRow}>
-                <Caption1 className={styles.bannerName}>{form.bannerPath ? fileName(form.bannerPath) : t("progress.noBanner")}</Caption1>
-                {form.options.banner && (
-                  <Button appearance="subtle" icon={<Delete16Regular />} onClick={() => form.set({ bannerPath: "", options: { ...form.options, banner: null } })} aria-label={t("common.remove")} />
-                )}
-                <Button icon={<Image16Regular />} onClick={pickBanner}>
-                  {t("common.browse")}
-                </Button>
-              </div>
-            </Field>
-            <div className={styles.options}>
-              <SliderField label={t("progress.width")} value={form.options.width} min={500} max={1400} step={50} format={(v) => `${v}px`} onChange={(v) => setOption("width", v)} />
-              <SliderField label={t("progress.barHeight")} value={form.options.barHeight} min={32} max={80} step={4} format={(v) => `${v}px`} onChange={(v) => setOption("barHeight", v)} />
-              <Field label={t("progress.background")}>
-                <TabList size="small" selectedValue={form.options.theme} onTabSelect={(_, d) => setOption("theme", d.value as "dark" | "light")}>
-                  <Tab value="dark" icon={<WeatherMoon16Regular />}>
-                    {t("settings.themes.dark")}
-                  </Tab>
-                  <Tab value="light" icon={<WeatherSunny16Regular />}>
-                    {t("settings.themes.light")}
-                  </Tab>
-                </TabList>
-              </Field>
-              <Field label={t("progress.values")}>
-                <TabList size="small" selectedValue={form.options.valueMode} onTabSelect={(_, d) => setValueMode(d.value as ValueMode)}>
-                  <Tab value="percent">{t("progress.valuesPercent")}</Tab>
-                  <Tab value="count">{t("progress.valuesCount")}</Tab>
-                </TabList>
-              </Field>
-              <div>
-                <Switch checked={form.options.rounded} label={t("progress.rounded")} onChange={(_, d) => setOption("rounded", d.checked)} />
-                <Switch checked={form.options.showValue} label={t("progress.showValue")} onChange={(_, d) => setOption("showValue", d.checked)} />
-              </div>
-            </div>
-            <div className={styles.saveRow}>
-              <OutputFolderField value={form.outputDir} onChange={(dir) => form.set({ outputDir: dir })} className={styles.saveDir} />
-              <Field label={t("common.fileName")} className={styles.saveName}>
-                <Input value={form.fileName} placeholder={t("progress.defaultName")} onChange={(_, d) => form.set({ fileName: d.value })} />
-              </Field>
-            </div>
-          </Panel>
-        </div>
-
-        <Panel title={t("progress.preview")} className={styles.previewPanel}>
-          <div ref={previewRef} className={styles.previewBox}>
-            <div style={{ width: form.options.width * scale, height: cardHeight * scale }}>
-              <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: form.options.width }}>
-                <ProgressCard ref={cardRef} rows={form.rows} options={form.options} />
-              </div>
-            </div>
+    <Workbench toolId="progress" settings={settings}>
+      <div ref={previewRef} className={mergeClasses("ui-wb-preview", styles.preview)}>
+        <div style={{ width: form.options.width * scale, height: cardHeight * scale }}>
+          <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: form.options.width }}>
+            <ProgressCard ref={cardRef} rows={form.rows} options={form.options} />
           </div>
-        </Panel>
+        </div>
+      </div>
+      <FileHead name={t("progress.bars")}>
+        <UiButton size="sm" variant="subtle" onClick={() => form.set({ rows: DEFAULT_ROWS() })}>
+          <ArrowCounterclockwise16Regular />
+          {t("progress.reset")}
+        </UiButton>
+        <UiButton
+          size="sm"
+          variant="subtle"
+          onClick={() =>
+            form.set({ rows: [...form.rows, row(t("progress.newBar"), 50, form.rows.length % PRESETS.length)] })
+          }
+        >
+          <PlusIcon size={13} />
+          {t("common.add")}
+        </UiButton>
+      </FileHead>
+      <div className={mergeClasses("ui-wb-scroll", styles.bars)}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+          accessibility={accessibility}
+        >
+          <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
+            <div>
+              {form.rows.map((r) => (
+                <SortableRow
+                  key={r.id}
+                  row={r}
+                  mode={form.options.valueMode}
+                  onChange={(patch) => updateRow(r.id, patch)}
+                  onRemove={() => form.set({ rows: form.rows.filter((x) => x.id !== r.id) })}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+        {form.rows.length === 0 && <p className="ui-set-note">{t("progress.noBars")}</p>}
       </div>
 
-      <ActionBar idleText={t("progress.idle", { count: form.rows.length, average })}>
-        <Button appearance="primary" icon={<Save16Filled />} disabled={!canExport} onClick={exportPng}>
+      <ActionBar
+        fields={
+          <OutputFields
+            dir={form.outputDir}
+            onDirChange={(dir) => form.set({ outputDir: dir })}
+            name={form.fileName}
+            defaultName={t("progress.defaultName")}
+            onNameChange={(name) => form.set({ fileName: name })}
+          />
+        }
+        result={!!saved && { title: t("progress.toast.saved"), path: saved, sourceToolId: "progress" }}
+      >
+        <RunButton disabled={!canExport} onClick={exportPng}>
           {exporting ? t("progress.exporting") : t("progress.export")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

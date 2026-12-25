@@ -1,4 +1,4 @@
-// Single source of truth for navigation, the Home page tiles and routing.
+// Single source of truth for navigation, the Home page and routing.
 
 import {
   ArrowDownload24Filled,
@@ -14,7 +14,6 @@ import {
   Crop24Regular,
   DataBarHorizontal24Filled,
   DataBarHorizontal24Regular,
-  DocumentPdf24Regular,
   DocumentMultiple24Filled,
   DocumentMultiple24Regular,
   FilmstripImage24Filled,
@@ -25,7 +24,6 @@ import {
   VideoSwitch24Regular,
   Gif24Filled,
   Gif24Regular,
-  Image24Regular,
   ImageArrowForward24Filled,
   ImageArrowForward24Regular,
   ImageEdit24Filled,
@@ -37,12 +35,9 @@ import {
   ScanText24Filled,
   ScanText24Regular,
   Timeline24Filled,
-  TextT24Regular,
   Timeline24Regular,
-  Video24Regular,
   Wand24Filled,
   Wand24Regular,
-  Wrench24Regular,
   type FluentIcon,
 } from "@fluentui/react-icons";
 import {
@@ -59,9 +54,7 @@ export interface ToolDefinition {
   id: string;
   category: CategoryId;
   icon: FluentIcon;
-  /** Accent used for the icon tile on the Home page. */
-  accent: string;
-  /** File kinds the tool takes from "Send to"; an object opens a sub-tab, whose name replaces the description. */
+  /** File kinds the tool takes from "Send to"; an object opens a sub-tab, whose name is shown next to the tool. */
   accepts?: Partial<Record<MediaKind, true | { subTab: string; noteKey: string }>>;
   /** Shows the FFmpeg install banner while FFmpeg is missing. */
   needsFfmpeg?: boolean;
@@ -69,64 +62,39 @@ export interface ToolDefinition {
 
 export const CATEGORIES: CategoryId[] = ["download", "video", "gif", "image", "text", "pdf", "system", "generators"];
 
-export const CATEGORY_ACCENTS: Record<CategoryId, string> = {
-  download: "#4d9a1f",
-  video: "#e0475b",
-  gif: "#8b5cf6",
-  image: "#3b82f6",
-  text: "#14a37f",
-  pdf: "#d9480f",
-  system: "#c2851a",
-  generators: "#0e9aa7",
-};
-
-/** Shown next to the category name on the Home page. */
-export const CATEGORY_ICONS: Record<CategoryId, FluentIcon> = {
-  download: ArrowDownload24Regular,
-  video: Video24Regular,
-  gif: Gif24Regular,
-  image: Image24Regular,
-  text: TextT24Regular,
-  pdf: DocumentPdf24Regular,
-  system: Wrench24Regular,
-  generators: DataBarHorizontal24Regular,
-};
-
-export const SETTINGS_ACCENT = "#5b6b7f";
-
 export const TOOLS: ToolDefinition[] = [
-  { id: "media_convert", category: "video", icon: bundleIcon(VideoSwitch24Filled, VideoSwitch24Regular), accent: CATEGORY_ACCENTS.video, accepts: { video: true, audio: true }, needsFfmpeg: true },
-  { id: "download", category: "download", icon: bundleIcon(ArrowDownload24Filled, ArrowDownload24Regular), accent: CATEGORY_ACCENTS.download, needsFfmpeg: true },
-  { id: "instagram", category: "download", icon: bundleIcon(ImageMultiple24Filled, ImageMultiple24Regular), accent: CATEGORY_ACCENTS.download },
-  { id: "video_sync", category: "video", icon: bundleIcon(Timeline24Filled, Timeline24Regular), accent: CATEGORY_ACCENTS.video, accepts: { video: true }, needsFfmpeg: true },
-  { id: "video_to_gif", category: "gif", icon: bundleIcon(FilmstripImage24Filled, FilmstripImage24Regular), accent: CATEGORY_ACCENTS.gif, accepts: { video: true }, needsFfmpeg: true },
-  { id: "gif_editor", category: "gif", icon: bundleIcon(Gif24Filled, Gif24Regular), accent: CATEGORY_ACCENTS.gif, accepts: { gif: true } },
-  { id: "compressor", category: "image", icon: bundleIcon(ArrowMinimize24Filled, ArrowMinimize24Regular), accent: CATEGORY_ACCENTS.image, accepts: { image: true } },
-  { id: "image_tools", category: "image", icon: bundleIcon(Crop24Filled, Crop24Regular), accent: CATEGORY_ACCENTS.image, accepts: { image: true } },
-  { id: "converter", category: "image", icon: bundleIcon(ImageArrowForward24Filled, ImageArrowForward24Regular), accent: CATEGORY_ACCENTS.image, accepts: { image: true, gif: true } },
-  { id: "rembg", category: "image", icon: bundleIcon(Wand24Filled, Wand24Regular), accent: CATEGORY_ACCENTS.image, accepts: { image: true } },
-  { id: "upscale", category: "image", icon: bundleIcon(ArrowMaximize24Filled, ArrowMaximize24Regular), accent: CATEGORY_ACCENTS.image, accepts: { image: true } },
-  { id: "watermark", category: "image", icon: bundleIcon(ImageEdit24Filled, ImageEdit24Regular), accent: CATEGORY_ACCENTS.image, accepts: { image: true } },
-  { id: "tts", category: "text", icon: bundleIcon(PersonVoice24Filled, PersonVoice24Regular), accent: CATEGORY_ACCENTS.text },
-  { id: "transcribe", category: "text", icon: bundleIcon(ClosedCaption24Filled, ClosedCaption24Regular), accent: CATEGORY_ACCENTS.text, accepts: { video: true, audio: true }, needsFfmpeg: true },
-  { id: "ocr", category: "text", icon: bundleIcon(ScanText24Filled, ScanText24Regular), accent: CATEGORY_ACCENTS.text, accepts: { image: true, gif: true, pdf: true } },
-  { id: "pdf", category: "pdf", icon: bundleIcon(DocumentMultiple24Filled, DocumentMultiple24Regular), accent: CATEGORY_ACCENTS.pdf, accepts: { pdf: true } },
-  { id: "pdf_compress", category: "pdf", icon: DocumentCompress24, accent: CATEGORY_ACCENTS.pdf, accepts: { pdf: true } },
-  { id: "pdf_split", category: "pdf", icon: DocumentSplit24, accent: CATEGORY_ACCENTS.pdf, accepts: { pdf: true } },
+  { id: "media_convert", category: "video", icon: bundleIcon(VideoSwitch24Filled, VideoSwitch24Regular), accepts: { video: true, audio: true }, needsFfmpeg: true },
+  { id: "download", category: "download", icon: bundleIcon(ArrowDownload24Filled, ArrowDownload24Regular), needsFfmpeg: true },
+  { id: "instagram", category: "download", icon: bundleIcon(ImageMultiple24Filled, ImageMultiple24Regular) },
+  { id: "video_sync", category: "video", icon: bundleIcon(Timeline24Filled, Timeline24Regular), accepts: { video: true }, needsFfmpeg: true },
+  { id: "video_to_gif", category: "gif", icon: bundleIcon(FilmstripImage24Filled, FilmstripImage24Regular), accepts: { video: true }, needsFfmpeg: true },
+  { id: "gif_editor", category: "gif", icon: bundleIcon(Gif24Filled, Gif24Regular), accepts: { gif: true } },
+  { id: "compressor", category: "image", icon: bundleIcon(ArrowMinimize24Filled, ArrowMinimize24Regular), accepts: { image: true } },
+  { id: "image_tools", category: "image", icon: bundleIcon(Crop24Filled, Crop24Regular), accepts: { image: true } },
+  { id: "converter", category: "image", icon: bundleIcon(ImageArrowForward24Filled, ImageArrowForward24Regular), accepts: { image: true, gif: true } },
+  { id: "rembg", category: "image", icon: bundleIcon(Wand24Filled, Wand24Regular), accepts: { image: true } },
+  { id: "upscale", category: "image", icon: bundleIcon(ArrowMaximize24Filled, ArrowMaximize24Regular), accepts: { image: true } },
+  { id: "watermark", category: "image", icon: bundleIcon(ImageEdit24Filled, ImageEdit24Regular), accepts: { image: true } },
+  { id: "tts", category: "text", icon: bundleIcon(PersonVoice24Filled, PersonVoice24Regular) },
+  { id: "transcribe", category: "text", icon: bundleIcon(ClosedCaption24Filled, ClosedCaption24Regular), accepts: { video: true, audio: true }, needsFfmpeg: true },
+  { id: "ocr", category: "text", icon: bundleIcon(ScanText24Filled, ScanText24Regular), accepts: { image: true, gif: true, pdf: true } },
+  { id: "pdf", category: "pdf", icon: bundleIcon(DocumentMultiple24Filled, DocumentMultiple24Regular), accepts: { pdf: true } },
+  { id: "pdf_compress", category: "pdf", icon: DocumentCompress24, accepts: { pdf: true } },
+  { id: "pdf_split", category: "pdf", icon: DocumentSplit24, accepts: { pdf: true } },
   {
     id: "pdf_convert",
     category: "pdf",
     icon: DocumentConvert24,
-    accent: CATEGORY_ACCENTS.pdf,
+
     accepts: {
       image: { subTab: "imagesToPdf", noteKey: "pdf.convert.imagesToPdf" },
       gif: { subTab: "imagesToPdf", noteKey: "pdf.convert.imagesToPdf" },
       pdf: { subTab: "pdfToImages", noteKey: "pdf.convert.pdfToImages" },
     },
   },
-  { id: "pdf_extract", category: "pdf", icon: DocumentExtract24, accent: CATEGORY_ACCENTS.pdf, accepts: { pdf: true } },
-  { id: "duplicates", category: "system", icon: bundleIcon(FolderSearch24Filled, FolderSearch24Regular), accent: CATEGORY_ACCENTS.system },
-  { id: "progress", category: "generators", icon: bundleIcon(DataBarHorizontal24Filled, DataBarHorizontal24Regular), accent: CATEGORY_ACCENTS.generators },
+  { id: "pdf_extract", category: "pdf", icon: DocumentExtract24, accepts: { pdf: true } },
+  { id: "duplicates", category: "system", icon: bundleIcon(FolderSearch24Filled, FolderSearch24Regular) },
+  { id: "progress", category: "generators", icon: bundleIcon(DataBarHorizontal24Filled, DataBarHorizontal24Regular) },
 ];
 
 export const toolById = (id: string) => TOOLS.find((tool) => tool.id === id);
@@ -142,3 +110,37 @@ const JOB_KIND_TOOLS: Record<string, string> = {
 };
 
 export const toolForJob = (kind: string) => toolById(JOB_KIND_TOOLS[kind] ?? kind.split(".")[0]);
+
+/** Compact groups shown on the left dark icon rail (categories merged cleanly into 7 items). */
+export type RailGroupId = "home" | "download" | "video" | "image" | "text" | "pdf" | "system";
+
+export interface RailGroupDefinition {
+  id: RailGroupId;
+  categories: CategoryId[];
+  labelKey: string;
+}
+
+export const RAIL_GROUPS: RailGroupDefinition[] = [
+  { id: "home", categories: [], labelKey: "nav.home" },
+  { id: "download", categories: ["download"], labelKey: "categories.download" },
+  { id: "video", categories: ["video", "gif"], labelKey: "nav.groups.video" },
+  { id: "image", categories: ["image"], labelKey: "categories.image" },
+  { id: "text", categories: ["text"], labelKey: "nav.groups.text" },
+  { id: "pdf", categories: ["pdf"], labelKey: "categories.pdf" },
+  { id: "system", categories: ["system", "generators"], labelKey: "categories.system" },
+];
+
+export const TOOL_RAIL_GROUPS = RAIL_GROUPS.filter((g) => g.id !== "home");
+
+export function toolsInRailGroup(groupId: RailGroupId): ToolDefinition[] {
+  const group = RAIL_GROUPS.find((g) => g.id === groupId);
+  if (!group || group.categories.length === 0) return [];
+  return TOOLS.filter((tool) => group.categories.includes(tool.category));
+}
+
+export function railGroupForRoute(route: string): RailGroupId {
+  const tool = toolById(route);
+  if (!tool) return "home";
+  const match = RAIL_GROUPS.find((g) => g.categories.includes(tool.category));
+  return match?.id ?? "home";
+}

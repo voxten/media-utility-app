@@ -1,26 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Caption1, makeStyles, Slider, tokens } from "@fluentui/react-components";
-import { Pause20Filled, Play20Filled } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
+import { UiButton } from "../design/controls";
+import { PauseIcon, PlayIcon } from "../design/icons";
 import { formatDuration } from "../lib/format";
 
-const useStyles = makeStyles({
-  root: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    padding: "10px 14px",
-    borderRadius: tokens.borderRadiusXLarge,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-  },
-  play: { borderRadius: "50%", minWidth: "40px", width: "40px", height: "40px" },
-  slider: { flexGrow: 1 },
-  time: { fontVariantNumeric: "tabular-nums", color: tokens.colorNeutralForeground3, minWidth: "88px", textAlign: "right" },
-});
-
 export function AudioPlayer({ src, autoPlay }: { src: string; autoPlay?: boolean }) {
-  const styles = useStyles();
   const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -40,7 +24,7 @@ export function AudioPlayer({ src, autoPlay }: { src: string; autoPlay?: boolean
   };
 
   return (
-    <div className={styles.root}>
+    <div className="ui-player">
       <audio
         ref={audioRef}
         src={src}
@@ -52,21 +36,27 @@ export function AudioPlayer({ src, autoPlay }: { src: string; autoPlay?: boolean
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onError={() => setPlaying(false)}
       />
-      <Button appearance="primary" className={styles.play} icon={playing ? <Pause20Filled /> : <Play20Filled />} onClick={toggle} aria-label={playing ? t("common.pause") : t("common.play")} />
-      <Slider
-        className={styles.slider}
+      <UiButton iconOnly onClick={toggle} aria-label={playing ? t("common.pause") : t("common.play")}>
+        {playing ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
+      </UiButton>
+      <input
+        type="range"
+        className="ui-slider"
         min={0}
         max={Math.max(duration, 0.1)}
+        step={0.1}
         value={Math.min(position, duration || 0)}
-        onChange={(_, d) => {
-          if (audioRef.current) audioRef.current.currentTime = d.value;
-          setPosition(d.value);
+        onChange={(e) => {
+          const next = Number(e.target.value);
+          if (audioRef.current) audioRef.current.currentTime = next;
+          setPosition(next);
         }}
         aria-label={t("common.seek")}
+        aria-valuetext={formatDuration(position)}
       />
-      <Caption1 className={styles.time}>
+      <span className="ui-player-time">
         {formatDuration(position)} / {formatDuration(duration)}
-      </Caption1>
+      </span>
     </div>
   );
 }

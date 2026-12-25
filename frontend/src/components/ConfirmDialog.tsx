@@ -2,7 +2,6 @@
 // A single <ConfirmHost /> is mounted in the shell.
 
 import {
-  Button,
   Dialog,
   DialogActions,
   DialogBody,
@@ -10,17 +9,13 @@ import {
   DialogSurface,
   DialogTitle,
   makeStyles,
-  tokens,
 } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
+import { UiButton } from "../design/controls";
 
 const useStyles = makeStyles({
   body: { wordBreak: "break-word" },
-  danger: {
-    backgroundColor: tokens.colorPaletteRedBackground3,
-    ":hover": { backgroundColor: tokens.colorPaletteRedForeground1 },
-  },
 });
 
 interface ConfirmRequest {
@@ -55,16 +50,10 @@ export function ConfirmHost() {
           <DialogTitle>{request?.title}</DialogTitle>
           {request?.body && <DialogContent className={styles.body}>{request.body}</DialogContent>}
           <DialogActions>
-            <Button appearance="secondary" onClick={() => close(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              appearance="primary"
-              className={request?.danger ? styles.danger : undefined}
-              onClick={() => close(true)}
-            >
+            <UiButton onClick={() => close(false)}>{t("common.cancel")}</UiButton>
+            <UiButton variant={request?.danger ? "danger" : "primary"} onClick={() => close(true)}>
               {request?.confirmLabel ?? t("common.ok")}
-            </Button>
+            </UiButton>
           </DialogActions>
         </DialogBody>
       </DialogSurface>

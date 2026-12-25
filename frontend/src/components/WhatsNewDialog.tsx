@@ -7,30 +7,28 @@ import {
   AccordionHeader,
   AccordionItem,
   AccordionPanel,
-  Badge,
   Body1,
   Body1Strong,
-  Button,
   Caption1,
   Dialog,
   DialogBody,
   DialogContent,
   DialogSurface,
   DialogTitle,
-  DialogTrigger,
   makeStyles,
   tokens,
 } from "@fluentui/react-components";
-import { Dismiss24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
+import { UiButton } from "../design/controls";
+import { XIcon } from "../design/icons";
 import { api } from "../lib/bridge";
 import { getChangelog } from "../lib/changelog";
 import { useSettings } from "../stores/settings";
 import { useNotify } from "./notify";
 
 const useStyles = makeStyles({
-  surface: { maxWidth: "640px", width: "100%" },
+  surface: { maxWidth: "600px", width: "100%" },
   content: { maxHeight: "min(64vh, 600px)", overflowY: "auto", paddingRight: "4px" },
   header: { display: "flex", alignItems: "baseline", gap: "8px", flexWrap: "wrap", minWidth: 0 },
   date: { color: tokens.colorNeutralForeground3 },
@@ -39,7 +37,7 @@ const useStyles = makeStyles({
   sectionTitle: { color: tokens.colorNeutralForeground2 },
   list: { margin: 0, paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "4px" },
   code: {
-    fontFamily: tokens.fontFamilyMonospace,
+    fontFamily: "var(--ui-font-mono)",
     fontSize: tokens.fontSizeBase200,
     padding: "0 4px",
     borderRadius: tokens.borderRadiusSmall,
@@ -108,9 +106,16 @@ export function WhatsNewHost() {
         <DialogBody>
           <DialogTitle
             action={
-              <DialogTrigger action="close">
-                <Button appearance="subtle" aria-label={t("common.close")} icon={<Dismiss24Regular />} />
-              </DialogTrigger>
+              <UiButton
+                size="sm"
+                variant="subtle"
+                iconOnly
+                title={t("common.close")}
+                aria-label={t("common.close")}
+                onClick={() => useWhatsNewStore.setState({ open: false })}
+              >
+                <XIcon size={14} />
+              </UiButton>
             }
           >
             {t("whatsNew.title")}
@@ -122,12 +127,11 @@ export function WhatsNewHost() {
                   <AccordionHeader>
                     <span className={styles.header}>
                       <Body1Strong>{t("settings.version", { version: release.version })}</Body1Strong>
-                      <Caption1 className={styles.date}>{formatDate(release.date, language)}</Caption1>
-                      {release.version === currentVersion && (
-                        <Badge appearance="tint" size="small">
-                          {t("whatsNew.current")}
-                        </Badge>
-                      )}
+                      <Caption1 className={styles.date}>
+                        {[formatDate(release.date, language), release.version === currentVersion && t("whatsNew.current")]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </Caption1>
                     </span>
                   </AccordionHeader>
                   <AccordionPanel className={styles.panel}>

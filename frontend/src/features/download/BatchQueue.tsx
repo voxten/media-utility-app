@@ -1,219 +1,140 @@
-// Batch tab: the link list and the per-link queue with progress and totals; a running queue can be reordered and links skipped.
+// Links of the download queue: how each one went, their order, and the links waiting to be started.
 
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { Badge, Button, Caption1, makeStyles, mergeClasses, ProgressBar, Spinner, Text, Textarea, tokens, Tooltip } from "@fluentui/react-components";
 import {
-  CheckmarkCircle16Filled,
-  CheckmarkCircle16Regular,
-  Clock16Regular,
-  Dismiss16Regular,
-  DismissCircle16Filled,
-  DismissCircle16Regular,
-  ReOrderDotsVertical16Regular,
-} from "@fluentui/react-icons";
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Panel } from "../../components/Panel";
+import { UiButton } from "../../design/controls";
+import { CheckIcon, GripIcon, LinkIcon, VideoIcon, XIcon } from "../../design/icons";
+import { ProgressRing } from "../../design/ProgressRing";
+import { formatName } from "../../lib/fileTypes";
 import { formatBytes, formatDuration } from "../../lib/format";
 import { translateMessage } from "../../lib/jobMessage";
 import { useSortableAccessibility } from "../../lib/sortableAccessibility";
-import { useDownloadForm } from "./store";
 import type { BatchItem } from "./types";
 
-const useStyles = makeStyles({
-  panel: { flexGrow: 1, display: "flex", flexDirection: "column", minHeight: "260px" },
-  area: {
-    flexGrow: 1,
-    minHeight: "180px",
-    display: "flex",
-    flexDirection: "column",
-    width: "100%",
-    "& textarea": {
-      fontFamily: tokens.fontFamilyMonospace,
-      maxHeight: "none",
-      minHeight: "inherit",
-      boxSizing: "border-box",
-      flexGrow: 1,
-      height: "100%",
-    },
-  },
-  queue: { display: "flex", flexDirection: "column", gap: "6px", marginTop: "12px" },
-  item: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    padding: "10px 14px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-  },
-  controllable: { paddingLeft: "6px", paddingRight: "6px" },
-  dragging: { position: "relative", zIndex: 1, boxShadow: tokens.shadow8 },
-  handle: {
-    display: "flex",
-    flexShrink: 0,
-    width: "16px",
-    color: tokens.colorNeutralForeground3,
-    cursor: "grab",
-    touchAction: "none",
-    borderRadius: tokens.borderRadiusSmall,
-    ":focus-visible": { outline: `2px solid ${tokens.colorStrokeFocus2}` },
-  },
-  handleSpace: { flexShrink: 0, width: "16px" },
-  skipSpace: { flexShrink: 0, width: "24px" },
-  icon: { display: "grid", placeItems: "center", flexShrink: 0, width: "20px" },
-  content: { flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" },
-  title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: tokens.fontSizeBase300 },
-  sub: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    color: tokens.colorNeutralForeground3,
-    fontSize: tokens.fontSizeBase100,
-  },
-  meta: { flexShrink: 0, display: "flex", alignItems: "center", gap: "10px" },
-  size: { fontVariantNumeric: "tabular-nums", fontWeight: tokens.fontWeightSemibold },
-  duration: { fontVariantNumeric: "tabular-nums", color: tokens.colorNeutralForeground3, display: "flex", alignItems: "center", gap: "4px" },
-  progress: { width: "140px", flexShrink: 0, display: "flex", flexDirection: "column", gap: "4px" },
-  summary: {
-    display: "flex",
-    alignItems: "center",
-    gap: "16px",
-    flexWrap: "wrap",
-    padding: "10px 14px",
-    marginTop: "10px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground2,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-  },
-  ok: { color: tokens.colorPaletteGreenForeground1 },
-  bad: { color: tokens.colorPaletteRedForeground1 },
-  muted: { color: tokens.colorNeutralForeground3 },
-  smallIcon: { fontSize: "12px" },
-});
+const joined = (parts: Array<string | null | undefined | false>) => parts.filter(Boolean).join(" · ");
 
-interface BatchQueueProps {
-  queue: BatchItem[];
-  running: boolean;
-  totalSize?: number;
-  totalDuration?: number;
-  /** Given while the queue runs: the item indexes in their new order after dragging. */
-  onReorder?: (order: number[]) => void;
-  /** Given while the queue runs: leaves out a waiting link or stops a running one. */
-  onSkip?: (index: number) => void;
+function itemStat(item: BatchItem, t: TFunction): string {
+  switch (item.status) {
+    case "running":
+      return `${Math.round(item.percent ?? 0)}%`;
+    case "done":
+      return item.size ? formatBytes(item.size) : "";
+    case "error":
+      return t("download.itemStatus.error");
+    case "skipped":
+      return t("download.itemStatus.skipped");
+    case "cancelled":
+      return t("common.jobStatus.cancelled");
+    default:
+      return t("download.itemStatus.pending");
+  }
 }
 
 interface RowProps {
   item: BatchItem;
-  running: boolean;
   controllable: boolean;
   onSkip?: (index: number) => void;
 }
 
-function QueueRow({ item, running, controllable, onSkip }: RowProps) {
+function QueueRow({ item, controllable, onSkip }: RowProps) {
   const { t } = useTranslation();
-  const styles = useStyles();
-  const isDone = item.status === "done";
+  const isRunning = item.status === "running";
   const isError = item.status === "error";
-  const isSkipped = item.status === "skipped";
-  const isCancelled = item.status === "cancelled";
-  const isPending = item.status === "pending";
-  const isRunning = item.status === "running" && running;
-  const draggable = controllable && isPending;
-  const skippable = controllable && !!onSkip && (isPending || isRunning);
-  const error = item.error ? translateMessage(t, item.error) : undefined;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.index, disabled: !draggable });
+  const draggable = controllable && item.status === "pending";
+  const skippable = controllable && !!onSkip && (item.status === "pending" || isRunning);
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+    id: item.index,
+    disabled: !draggable,
+  });
+
+  const about = joined([item.uploader, item.site, !!item.height && `${item.height}p`, item.ext && formatName(item.ext)]);
+  const transfer = joined([
+    item.downloaded != null && !!item.total && `${formatBytes(item.downloaded)} / ${formatBytes(item.total)}`,
+    !!item.speed && `${formatBytes(item.speed)}/s`,
+    !!item.eta && t("common.eta", { time: formatDuration(item.eta) }),
+  ]);
+  const sub = isError && item.error ? translateMessage(t, item.error) : (isRunning && transfer) || about;
 
   return (
     <div
       ref={setNodeRef}
       style={controllable ? { transform: CSS.Translate.toString(transform), transition } : undefined}
-      className={mergeClasses(styles.item, controllable && styles.controllable, isDragging && styles.dragging)}
-      title={error ?? item.url}
+      className="ui-dl-queue-row"
+      title={item.url}
     >
-      {controllable &&
-        (draggable ? (
-          <span className={styles.handle} {...attributes} {...listeners} aria-label={t("common.dragToReorder")}>
-            <ReOrderDotsVertical16Regular />
-          </span>
-        ) : (
-          <span className={styles.handleSpace} />
-        ))}
-      <div className={styles.icon}>
-        {isDone ? (
-          <CheckmarkCircle16Filled className={styles.ok} />
-        ) : isError ? (
-          <DismissCircle16Filled className={styles.bad} />
-        ) : isSkipped ? (
-          <CheckmarkCircle16Regular className={styles.muted} />
-        ) : isCancelled ? (
-          <DismissCircle16Regular className={styles.muted} />
-        ) : isRunning ? (
-          <Spinner size="extra-tiny" />
-        ) : (
-          <Clock16Regular className={styles.muted} />
-        )}
+      {controllable && (
+        <span className="ui-dl-queue-grip">
+          {draggable && (
+            <span {...attributes} {...listeners} aria-label={t("common.dragToReorder")}>
+              <GripIcon size={14} />
+            </span>
+          )}
+        </span>
+      )}
+      <div className="ui-dl-queue-thumb" aria-hidden="true">
+        {item.thumbnail ? <img src={item.thumbnail} alt="" /> : <VideoIcon size={18} />}
+        {!!item.length && <span className="ui-dl-time">{formatDuration(item.length)}</span>}
       </div>
-      <div className={styles.content}>
-        <Text weight={isRunning ? "semibold" : "medium"} className={styles.title}>
-          {item.title || item.url}
-        </Text>
-        {((isError && error) || item.title) && (
-          <Caption1 className={isError ? styles.bad : styles.sub}>{isError && error ? error : item.url}</Caption1>
-        )}
+      <div className="ui-dl-queue-meta">
+        <span className="ui-truncate ui-dl-queue-title">{item.title || item.url}</span>
+        {sub && <span className={isError ? "ui-coral" : "ui-truncate ui-muted"}>{sub}</span>}
       </div>
-      <div className={styles.meta}>
-        {isRunning ? (
-          <div className={styles.progress}>
-            <ProgressBar value={(item.percent ?? 0) / 100} thickness="medium" />
-          </div>
-        ) : isDone ? (
-          <div className={styles.meta}>
-            {item.size != null && item.size > 0 && (
-              <Badge appearance="tint" color="informative" className={styles.size}>
-                {formatBytes(item.size)}
-              </Badge>
-            )}
-            {item.duration != null && item.duration > 0 && (
-              <Caption1 className={styles.duration}>
-                <Clock16Regular className={styles.smallIcon} />
-                {formatDuration(item.duration)}
-              </Caption1>
-            )}
-          </div>
-        ) : isError ? (
-          <Badge appearance="tint" color="danger">
-            {t("download.itemStatus.error")}
-          </Badge>
-        ) : (
-          <Caption1 className={styles.muted}>
-            {isSkipped
-              ? t("download.itemStatus.skipped")
-              : isCancelled
-                ? t("common.jobStatus.cancelled")
-                : t("download.itemStatus.pending")}
-          </Caption1>
+      <span className={`ui-dl-queue-stat${isError ? " ui-coral" : ""}`}>{itemStat(item, t)}</span>
+      <span className="ui-dl-queue-mark">
+        {isRunning && (
+          <ProgressRing size={18} percent={item.percent ?? 0} indeterminate={item.percent == null} tone="sage" />
         )}
-      </div>
-      {controllable &&
-        (skippable ? (
-          <Tooltip content={t("download.skip")} relationship="label">
-            <Button appearance="subtle" size="small" icon={<Dismiss16Regular />} onClick={() => onSkip?.(item.index)} />
-          </Tooltip>
-        ) : (
-          <span className={styles.skipSpace} />
-        ))}
+        {item.status === "done" && <CheckIcon size={16} className="ui-sage" />}
+      </span>
+      {controllable && (
+        <span className="ui-dl-queue-action">
+          {skippable && (
+            <UiButton
+              size="sm"
+              variant="subtle"
+              iconOnly
+              onClick={() => onSkip?.(item.index)}
+              title={t("download.skip")}
+              aria-label={t("download.skip")}
+            >
+              <XIcon size={14} />
+            </UiButton>
+          )}
+        </span>
+      )}
     </div>
   );
 }
 
-export function BatchQueue({ queue, running, totalSize, totalDuration, onReorder, onSkip }: BatchQueueProps) {
+interface BatchQueueProps {
+  queue: BatchItem[];
+  running: boolean;
+  /** Links added but not started yet. */
+  drafts: string[];
+  onRemoveDraft: (url: string) => void;
+  onReorder?: (order: number[]) => void;
+  onSkip?: (index: number) => void;
+}
+
+export function BatchQueue({ queue, running, drafts, onRemoveDraft, onReorder, onSkip }: BatchQueueProps) {
   const { t } = useTranslation();
-  const styles = useStyles();
-  const batchText = useDownloadForm((s) => s.batchText);
-  const set = useDownloadForm((s) => s.set);
-  const doneCount = queue.filter((i) => i.status === "done").length;
   const controllable = running && !!onReorder;
   const ids = queue.map((item) => item.index);
   const sensors = useSensors(
@@ -233,34 +154,35 @@ export function BatchQueue({ queue, running, totalSize, totalDuration, onReorder
   };
 
   return (
-    <Panel className={styles.panel} title={t("download.queueTitle")}>
-      <Textarea
-        className={styles.area}
-        resize="vertical"
-        value={batchText}
-        placeholder={running ? t("download.batchPlaceholderRunning") : "https://www.youtube.com/watch?v=…\nhttps://x.com/…/status/…"}
-        onChange={(_, d) => set({ batchText: d.value })}
-      />
-      {queue.length > 0 && (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={accessibility}>
-          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <div className={styles.queue}>
-              {queue.map((item) => (
-                <QueueRow key={item.index} item={item} running={running} controllable={controllable} onSkip={onSkip} />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-      )}
-      {doneCount > 0 && (
-        <div className={styles.summary}>
-          <Text weight="semibold">{t("download.summary", { done: doneCount, total: queue.length })}</Text>
-          {totalSize != null && <Caption1 className={styles.muted}>{t("download.totalSize", { size: formatBytes(totalSize) })}</Caption1>}
-          {totalDuration != null && (
-            <Caption1 className={styles.muted}>{t("download.totalDuration", { duration: formatDuration(totalDuration) })}</Caption1>
-          )}
+    <section className="ui-dl-queue" aria-label={t("download.batch")}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+        accessibility={accessibility}
+      >
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          {queue.map((item) => (
+            <QueueRow key={item.index} item={item} controllable={controllable} onSkip={onSkip} />
+          ))}
+        </SortableContext>
+      </DndContext>
+      {drafts.map((url) => (
+        <div key={url} className="ui-dl-queue-row is-draft">
+          <LinkIcon size={16} className="ui-dim" />
+          <span className="ui-truncate ui-dl-queue-meta">{url}</span>
+          <UiButton
+            size="sm"
+            variant="subtle"
+            iconOnly
+            onClick={() => onRemoveDraft(url)}
+            title={t("common.remove")}
+            aria-label={t("common.remove")}
+          >
+            <XIcon size={14} />
+          </UiButton>
         </div>
-      )}
-    </Panel>
+      ))}
+    </section>
   );
 }

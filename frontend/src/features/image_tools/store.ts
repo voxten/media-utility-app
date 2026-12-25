@@ -28,7 +28,7 @@ export const useImageToolsForm = create<ImageToolsForm>((set) => ({
   selected: 0,
   opsByFile: {},
   sizes: {},
-  activeTool: "crop",
+  activeTool: "select",
   outputFormat: "original",
   outputDir: "",
   saved: null,

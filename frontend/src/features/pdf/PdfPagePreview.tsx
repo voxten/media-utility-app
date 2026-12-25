@@ -1,24 +1,23 @@
 // Large preview of one PDF page: opens at once with the thumbnail, then swaps in a sharp render.
 
 import { useState } from "react";
-import { Dialog, DialogBody, DialogSurface, DialogTitle, makeStyles, Text, tokens } from "@fluentui/react-components";
+import { Dialog, DialogSurface, makeStyles, mergeClasses } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
 import { api } from "../../lib/bridge";
 import { ON_IMAGE } from "../../lib/onImage";
 import type { PdfPageInfo } from "./usePdfPages";
 import { errorMessage } from "../../lib/errors";
+import { UiButton } from "../../design/controls";
+import { XIcon } from "../../design/icons";
 import { useNotify } from "../../components/notify";
 
 const useStyles = makeStyles({
-  surface: { width: "min(80vw, 900px)", maxWidth: "min(80vw, 900px)" },
-  body: { gridColumn: "1 / -1" },
-  img: {
-    width: "100%",
-    maxHeight: "75vh",
-    objectFit: "contain",
-    backgroundColor: ON_IMAGE.paper,
-    borderRadius: tokens.borderRadiusMedium,
-  },
+  surface: { minWidth: "min(92vw, 360px)", maxWidth: "min(92vw, 1000px)" },
+  head: { display: "flex", alignItems: "center", gap: "8px", padding: "10px 10px 10px 16px" },
+  name: { fontSize: "14px", fontWeight: 600 },
+  page: { flex: "1 0 auto", color: "var(--ui-ink-2)", fontSize: "12.5px" },
+  body: { display: "grid", placeItems: "center", padding: "0 16px 16px" },
+  img: { display: "block", height: "min(80vh, 1100px)", maxWidth: "100%", objectFit: "contain", borderRadius: "4px", outline: "1px solid var(--ui-border)", backgroundColor: ON_IMAGE.paper },
 });
 
 export function usePdfPagePreview() {
@@ -40,19 +39,21 @@ export function usePdfPagePreview() {
 
   const dialog = (
     <Dialog open={open} onOpenChange={(_, d) => setOpen(d.open)}>
-      <DialogSurface className={styles.surface}>
-        <DialogBody>
-          <DialogTitle>
-            {preview && (
-              <Text weight="semibold">
-                {preview.page.fileName} · {t("pdf.pageShort", { page: preview.page.page + 1 })}
-              </Text>
-            )}
-          </DialogTitle>
-          <div className={styles.body}>
-            {preview && <img className={styles.img} src={preview.src} alt="" />}
-          </div>
-        </DialogBody>
+      <DialogSurface className={mergeClasses("ui-pick-dialog is-fit", styles.surface)} aria-label={preview?.page.fileName}>
+        {preview && (
+          <>
+            <div className={styles.head}>
+              <span className={mergeClasses("ui-truncate", styles.name)}>{preview.page.fileName}</span>
+              <span className={styles.page}>{t("pdf.pageShort", { page: preview.page.page + 1 })}</span>
+              <UiButton size="sm" variant="subtle" iconOnly title={t("common.close")} aria-label={t("common.close")} onClick={() => setOpen(false)}>
+                <XIcon size={15} />
+              </UiButton>
+            </div>
+            <div className={styles.body}>
+              <img className={styles.img} src={preview.src} alt="" />
+            </div>
+          </>
+        )}
       </DialogSurface>
     </Dialog>
   );

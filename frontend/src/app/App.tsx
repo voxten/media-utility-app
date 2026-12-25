@@ -52,7 +52,6 @@ export function App() {
   const load = useSettings((s) => s.load);
   const [bootError, setBootError] = useState<string | null>(null);
   const { theme, dark } = useAppTheme();
-  const mica = useUi((s) => s.mica);
 
   useEffect(() => {
     withTimeout(boot(load), BOOT_TIMEOUT_MS).catch((err) => setBootError(errorMessage(i18n.t, err)));
@@ -93,11 +92,11 @@ export function App() {
   }, [animations]);
 
   useEffect(() => {
-    // With Mica the window base must stay transparent so DWM's backdrop shows through.
-    document.body.style.backgroundColor = mica ? "transparent" : theme.colorNeutralBackground2;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.body.style.backgroundColor = dark ? "#0d0d0f" : "#f2f1ed";
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
     api.app.setTitleBarTheme(dark).catch(() => undefined);
-  }, [dark, theme, mica]);
+  }, [dark]);
 
   return (
     <FluentProvider theme={theme}>

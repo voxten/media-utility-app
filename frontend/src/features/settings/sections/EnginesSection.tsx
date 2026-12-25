@@ -1,18 +1,16 @@
 import { useEffect } from "react";
-import { Badge, Button, Skeleton, SkeletonItem, Spinner, Switch } from "@fluentui/react-components";
+import { Skeleton, SkeletonItem, Spinner } from "@fluentui/react-components";
 import {
   ArrowClockwise16Regular,
   ArrowDownload16Regular,
   ArrowSync16Regular,
-  ArrowSync24Regular,
   ArrowUndo16Regular,
-  CheckmarkCircle16Filled,
-  CloudArrowDown24Regular,
+  Checkmark16Regular,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../../components/notify";
-import { Section } from "../../../components/Page";
 import { SettingGroup, SettingRow } from "../../../components/SettingRow";
+import { UiButton, UiStatus, UiSwitchControl } from "../../../design/controls";
 import { api } from "../../../lib/bridge";
 import { errorMessage } from "../../../lib/errors";
 import type { EngineInfo } from "../../../lib/types";
@@ -25,17 +23,13 @@ import { useSettingsStyles } from "./styles";
 function EngineBadge({ engine }: { engine: EngineInfo }) {
   const { t } = useTranslation();
   if (engine.restartRequired) {
-    return (
-      <Badge appearance="tint" color="informative">
-        {t("settings.engines.afterRestart")}
-      </Badge>
-    );
+    return <UiStatus>{t("settings.engines.afterRestart")}</UiStatus>;
   }
   if (engine.updateAvailable || !engine.latest) return null;
   return (
-    <Badge appearance="tint" color="success" icon={<CheckmarkCircle16Filled />}>
+    <UiStatus tone="ok" icon={<Checkmark16Regular />}>
       {t("settings.engines.upToDate")}
-    </Badge>
+    </UiStatus>
   );
 }
 
@@ -65,42 +59,38 @@ export function EnginesSection() {
   const canRestore = !running && list.some((e) => e.downloaded);
 
   return (
-    <Section
+    <SettingGroup
       title={t("settings.engines.title")}
       actions={
         <div className={styles.actionRow}>
           {canRestore && (
-            <Button appearance="subtle" size="small" icon={<ArrowUndo16Regular />} onClick={run(reset, "engines.failed")}>
+            <UiButton size="sm" variant="subtle" onClick={run(reset, "engines.failed")}>
+              <ArrowUndo16Regular />
               {t("settings.engines.restore")}
-            </Button>
+            </UiButton>
           )}
-          <Button
-            appearance="subtle"
-            size="small"
-            icon={checking ? <Spinner size="extra-tiny" /> : <ArrowSync16Regular />}
-            disabled={checking || running}
-            onClick={run(check, "settings.engines.checkFailed")}
-          >
+          <UiButton size="sm" variant="subtle" disabled={checking || running} onClick={run(check, "settings.engines.checkFailed")}>
+            {checking ? <Spinner size="extra-tiny" /> : <ArrowSync16Regular />}
             {t("settings.engines.check")}
-          </Button>
+          </UiButton>
           {needsRestart && !running && (
-            <Button appearance="primary" size="small" icon={<ArrowClockwise16Regular />} onClick={run(api.system.restart, "engines.failed")}>
+            <UiButton size="sm" variant="primary" onClick={run(api.system.restart, "engines.failed")}>
+              <ArrowClockwise16Regular />
               {t("engines.restart")}
-            </Button>
+            </UiButton>
           )}
         </div>
       }
     >
-      <SettingGroup>
-        {!engines ? (
-          <Skeleton>
-            <SkeletonItem size={64} />
-          </Skeleton>
-        ) : (
-          engines.map((engine) => (
+      {!engines ? (
+        <Skeleton>
+          <SkeletonItem size={64} />
+        </Skeleton>
+      ) : (
+        <>
+          {engines.map((engine) => (
             <SettingRow
               key={engine.id}
-              icon={CloudArrowDown24Regular}
               title={engine.id}
               description={
                 [
@@ -115,28 +105,25 @@ export function EnginesSection() {
                 <InstallProgress job={job} onCancel={() => api.jobs.cancel(job.id)} />
               ) : engine.updateAvailable ? (
                 !running && (
-                  <Button
-                    appearance="primary"
-                    size="small"
-                    icon={<ArrowDownload16Regular />}
-                    onClick={run(() => update(engine.id), "engines.failed")}
-                  >
+                  <UiButton size="sm" variant="primary" onClick={run(() => update(engine.id), "engines.failed")}>
+                    <ArrowDownload16Regular />
                     {t("engines.update")}
-                  </Button>
+                  </UiButton>
                 )
               ) : (
                 <EngineBadge engine={engine} />
               )}
             </SettingRow>
-          ))
-        )}
-        <SettingRow icon={ArrowSync24Regular} title={t("settings.engines.autoCheck")}>
-          <Switch
-            checked={settings.engineUpdateCheck ?? true}
-            onChange={(_, d) => updateSettings({ engineUpdateCheck: d.checked })}
-          />
-        </SettingRow>
-      </SettingGroup>
-    </Section>
+          ))}
+          <SettingRow title={t("settings.engines.autoCheck")}>
+            <UiSwitchControl
+              checked={settings.engineUpdateCheck ?? true}
+              ariaLabel={t("settings.engines.autoCheck")}
+              onChange={(engineUpdateCheck) => updateSettings({ engineUpdateCheck })}
+            />
+          </SettingRow>
+        </>
+      )}
+    </SettingGroup>
   );
 }

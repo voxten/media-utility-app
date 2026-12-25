@@ -18,7 +18,11 @@
     "collapse": "Collapse navigation",
     "expand": "Expand navigation",
     "runningJobs_one": "{{count}} task running",
-    "runningJobs_other": "{{count}} tasks running"
+    "runningJobs_other": "{{count}} tasks running",
+    "groups": {
+      "video": "Video & GIF",
+      "text": "Text & Audio"
+    }
   },
   "categories": {
     "download": "Download",
@@ -121,14 +125,9 @@
     }
   },
   "home": {
-    "greeting": "Welcome to Media Studio",
-    "subtitle": "Pick a tool to get started. Tasks run in the background, so you can switch between tools freely.",
     "recentTools": "Recently used",
-    "quickStartPlaceholder": "Paste a link to a video or photos, or drop files",
-    "quickStartOpen": "Open",
-    "quickStartBrowse": "Choose files",
-    "recentJobs": "Recent tasks",
-    "noJobs": "No tasks have been run yet."
+    "startPlaceholder": "Paste a link or drop files",
+    "recent": "Recently finished"
   },
   "whatsNew": {
     "title": "What's new",
@@ -137,22 +136,28 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Appearance, language, default locations and dependencies.",
+    "tabs": {
+      "general": "General",
+      "files": "Files & browser",
+      "performance": "Performance & storage",
+      "dependencies": "Dependencies & engines"
+    },
+    "windowBehavior": {
+      "title": "Window"
+    },
     "appearance": "Appearance",
     "theme": "Theme",
-    "themeDescription": "Choose an app theme or follow the system.",
     "themes": {
       "system": "System",
       "light": "Light",
       "dark": "Dark"
     },
     "language": "Language",
-    "languageDescription": "Language of the user interface.",
-    "files": "Files",
+    "files": "Saving",
     "outputDir": "Default output folder",
-    "outputDirDescription": "Tools save files here unless you choose another location.",
+    "outputDirDescription": "Used when a tool has no other folder set.",
     "cookies": "Cookie files",
-    "cookiesDescription": "Netscape-format cookie files for downloading content that requires signing in.",
+    "cookiesDescription": "Needed for content that requires signing in (Netscape format). An empty field uses the file from %APPDATA%\\MediaStudio\\cookies.",
     "cookieSites": {
       "youtube": "YouTube",
       "x": "X (Twitter)",
@@ -160,7 +165,6 @@
       "facebook": "Facebook",
       "tiktok": "TikTok"
     },
-    "cookiesHint": "Leave empty to use a file from %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt, tiktok_cookies.txt).",
     "dependencies": "Dependencies",
     "deps": {
       "ffmpeg": "FFmpeg",
@@ -198,12 +202,11 @@
     "depOptional": "Not installed",
     "usedBy": "Used by: {{tools}}",
     "refresh": "Refresh",
-    "about": "About",
+    "about": "App",
     "version": "Version {{version}}",
     "python": "Python {{version}}",
     "backendMock": "Preview mode (no Python backend)",
     "accent": "Accent color",
-    "accentDescription": "Buttons, selection, switches and progress bars.",
     "accents": {
       "app": "Indigo (default)",
       "system": "Windows accent",
@@ -222,11 +225,6 @@
       "micaAlt": "Mica Alt",
       "none": "Solid"
     },
-    "backdropDescriptions": {
-      "mica": "Translucent, lightly tinted by your wallpaper.",
-      "micaAlt": "Translucent, more strongly tinted by your wallpaper.",
-      "none": "A plain background without the Windows 11 effect."
-    },
     "animations": "Animations",
     "animationsDescription": "When on, the app follows the animation effects setting in Windows.",
     "micaRestart": "The change takes effect after restarting the app.",
@@ -242,77 +240,69 @@
       "autoCheck": "Check for updates at start-up"
     },
     "storage": {
-      "title": "Storage & cache",
+      "title": "Storage",
       "cacheTitle": "Cache",
-      "cacheDesc": "Temporary conversion files, downloaded archives and cached thumbnails.",
       "usage_one": "{{size}} · {{count}} file",
       "usage_other": "{{size}} · {{count}} files",
       "modelsTitle": "AI models",
       "appDataTitle": "App data folder",
-      "appDataDesc": "Primary Media Studio directory containing settings and app data.",
       "logsTitle": "Logs",
       "logsDesc": "Errors and app activity, useful when reporting a problem.",
-      "clearCache": "Clear cache",
       "clearingCache": "Clearing…",
       "cacheCleared": "Cache cleared: freed {{size}}",
-      "openFolder": "Open in Explorer",
       "archiveTitle": "Download archive",
-      "clearArchive": "Clear archive",
       "archiveCleared": "Download archive cleared",
-      "archiveDesc_one": "{{count}} video remembered; queues skip it when “Skip videos downloaded before” is on.",
-      "archiveDesc_other": "{{count}} videos remembered; queues skip them when “Skip videos downloaded before” is on."
+      "archiveDesc_one": "{{count}} video remembered; queues skip it when “Skip already downloaded” is on.",
+      "archiveDesc_other": "{{count}} videos remembered; queues skip them when “Skip already downloaded” is on.",
+      "clear": "Clear"
     },
     "hardware": {
-      "title": "Hardware & performance",
+      "title": "This computer",
       "cpu": "Processor",
-      "cpuDetails": "{{threads}} logical threads · {{arch}} architecture",
-      "noGpu": "Integrated graphics or no dedicated GPU detected",
-      "cudaActive": "PyTorch CUDA acceleration active (v{{version}})",
-      "cudaInactive": "CUDA unavailable, running on CPU",
+      "gpu": "Graphics card",
+      "processing": "Processing",
+      "noGpu": "No dedicated card",
+      "cudaActive": "AI models run on the graphics card (CUDA {{version}})",
+      "cudaInactive": "AI models run on the processor",
       "videoEncoding": "Encode video on the graphics card",
       "noVideoEncoder": "No hardware encoder found, video is encoded on the processor",
       "ram": "RAM",
-      "ramDetails": "{{avail}} free of {{total}} total memory",
+      "ramDetails": "{{avail}} free of {{total}}",
       "concurrency": "Tasks at once",
       "concurrencyDesc": "Tasks beyond this number wait in the queue. Checking links and reading PDFs never waits.",
-      "concurrencyTasks_one": "{{count}} task",
-      "concurrencyTasks_other": "{{count}} tasks"
+      "cpuThreads_one": "{{count}} thread",
+      "cpuThreads_other": "{{count}} threads"
     },
     "notifications": {
-      "title": "Notifications & feedback",
-      "desktop": "Desktop notifications",
-      "desktopDesc": "Displays system notifications in Windows Action Center when long-running background tasks finish.",
-      "sound": "Task completion sound",
-      "soundDesc": "Plays a subtle audio chime when a job finishes or encounters an error.",
-      "test": "Test sound & notification",
+      "title": "When a task ends",
+      "desktop": "System notification",
+      "sound": "Sound",
+      "test": "Test",
       "testSent": "Test notification sent!"
     },
     "browser": {
       "title": "Browser",
       "bookmark": "Download button",
-      "bookmarkDesc": "Drag the button to your browser's bookmarks bar. Clicking it opens the current page in Media Studio.",
+      "bookmarkDesc": "Drag it to the bookmarks bar. A click opens the current page in Media Studio.",
       "bookmarkName": "Download in Media Studio",
-      "copyHint": "If dragging does not work, add a new bookmark and paste the copied code as its address.",
+      "copyHint": "Copy the code to add the bookmark by hand",
       "copied": "Bookmark code copied",
       "hotkey": "Global shortcut",
-      "hotkeyDesc": "Opens the copied link in Media Studio, also when the window is hidden.",
+      "hotkeyDesc": "Opens the copied link in Media Studio, even when the window is hidden.",
       "hotkeyOff": "Off",
       "hotkeyTaken": "{{hotkey}} is used by another program. Pick a different shortcut."
     },
     "advanced": {
-      "title": "Advanced & system tools",
-      "customFfmpeg": "Custom FFmpeg executable",
-      "customFfmpegDesc": "Optionally pick your own ffmpeg.exe instead of the one found on PATH or installed in Dependencies.",
+      "customFfmpeg": "Custom FFmpeg",
+      "customFfmpegDesc": "Used instead of the one from Dependencies.",
       "customFfmpegInvalid": "Choose ffmpeg.exe or the folder that contains it.",
       "closeToTray": "Close to tray",
-      "closeToTrayDesc": "The X button hides the window to the notification area and jobs keep running. Quit from the tray icon menu.",
+      "closeToTrayDesc": "Tasks keep running; quit from the tray icon's menu.",
       "clipboardWatch": "Offer copied links",
-      "clipboardWatchDesc": "When you return to the app with a new YouTube, TikTok, X or Instagram link in the clipboard, offer to download it.",
-      "confirmExit": "Confirm exit on active jobs",
-      "confirmExitDesc": "Ask for confirmation before closing the application if background jobs are still running.",
-      "resetSettings": "Restore default settings",
-      "resetSettingsDesc": "Resets all settings and preferences to default values.",
-      "resetBtn": "Restore defaults",
+      "clipboardWatchDesc": "Offers to download a copied link when you return to the app.",
+      "confirmExit": "Ask before closing while tasks run",
+      "resetSettings": "Default settings",
+      "resetBtn": "Restore",
       "resetConfirmTitle": "Are you sure you want to reset settings?",
       "resetConfirmBody": "All your preferences will be reset to defaults. Downloaded AI models and user data will not be deleted.",
       "resetConfirmAction": "Yes, reset all",
@@ -367,6 +357,7 @@
     "filesTitle_other": "{{count}} files",
     "savedSuccess": "File saved",
     "loading": "Loading…",
+    "viewMode": "View",
     "viewSplit": "Split slider",
     "viewSide": "Side by side",
     "viewAfter": "Result only",
@@ -395,18 +386,8 @@
     "replaceTitle": "Replace the file?",
     "replaceBody": "{{name}} already exists in this folder.",
     "replace": "Replace",
-    "increase": "Increase",
-    "decrease": "Decrease",
-    "idle": {
-      "filesReady_one": "{{count}} file ready",
-      "filesReady_other": "{{count}} files ready",
-      "pickFile": "Add a file to start.",
-      "pickFiles": "Add files to start.",
-      "ready": "Ready to start."
-    },
     "skippedFiles_one": "{{count}} file skipped: this tool cannot open it",
     "skippedFiles_other": "{{count}} files skipped: this tool cannot open them",
-    "backToOptions": "Change options",
     "trimStart": "Start",
     "trimEnd": "End",
     "trimLength": "Length {{duration}}",
@@ -418,7 +399,11 @@
       "outside": "{{name}} is outside the list.",
       "dropped": "{{name}} dropped at position {{position}} of {{total}}.",
       "cancelled": "Moving {{name}} cancelled."
-    }
+    },
+    "needsDownload": "Needs a download",
+    "backToFiles": "Back to files",
+    "format": "Format",
+    "choose": "Choose…"
   },
   "fileTypes": {
     "images": "Images",
@@ -444,42 +429,25 @@
       "converted": "{{src}} → {{dst}} ({{kb}} KB)",
       "failed": "Failed to convert {{src}}: {{error}}"
     },
-    "source": "Source",
-    "sourceFolder": "Folder",
-    "sourceFiles": "Files",
-    "inputFolder": "Input folder",
     "fromFormat": "Source format",
-    "swap": "Swap formats",
     "matching_one": "Found {{count}} {{format}} file.",
     "matching_other": "Found {{count}} {{format}} files.",
     "dropTitle": "Drop images here",
-    "dropHint": "or click to choose files ({{formats}})",
+    "dropHint": "Supported: {{formats}}",
     "output": "Output",
     "toFormat": "Target format",
     "quality": "Quality",
-    "method": "WEBP compression method",
+    "method": "WebP compression effort",
     "methodHint": "0 = fastest, 6 = best compression.",
     "start": "Convert",
-    "filesSelected_one": "{{count}} file selected",
-    "filesSelected_other": "{{count}} files selected",
-    "idle": {
-      "pickFolder": "Choose a folder with images.",
-      "pickFiles": "Add images to convert.",
-      "ready_one": "{{count}} file ready to convert",
-      "ready_other": "{{count}} files ready to convert"
-    },
-    "summary": {
-      "title": "Summary",
-      "converted": "Converted",
-      "failed": "Errors",
-      "size": "Size",
-      "saved": "Saved"
-    },
     "toast": {
       "error": "Conversion failed"
-    }
+    },
+    "pickFolder": "Whole folder",
+    "done": "Converted {{converted}} of {{total}}"
   },
   "compressor": {
+    "sizeTitle": "Size",
     "status": {
       "processing": "Compressing: {{file}} ({{index}}/{{total}})",
       "done": "Compression completed successfully."
@@ -491,13 +459,10 @@
       "targetMissed": "{{name}}: target size not reached, smallest result is {{size}}"
     },
     "mode": "Compression mode",
-    "modeSmart": "Balanced",
     "modeLossless": "Lossless",
-    "modeTarget": "Target size",
+    "modeTargetShort": "Target size",
     "quality": "Quality",
-    "targetKb": "Target size (KB)",
     "before": "Original",
-    "after": "Compressed",
     "compressAction": "Compress & save",
     "summary": "{{processed}}/{{total}} files · saved {{saved}} (−{{percent}}%)",
     "toast": {
@@ -507,7 +472,12 @@
     "dropTitle": "Drop images to compress",
     "dropHint": "One or more files: {{formats}}",
     "compressAll": "Compress {{count}} files",
-    "noGain": "No gain"
+    "noGain": "No gain",
+    "sizeOf": "of {{size}}",
+    "compression": "Compression",
+    "targetSize": "Largest size",
+    "compressedCount_one": "{{count}} image compressed",
+    "compressedCount_other": "{{count}} images compressed"
   },
   "pdf": {
     "status": {
@@ -527,13 +497,9 @@
       "noGain": "The PDF could not be made smaller; the original was kept."
     },
     "dropTitle": "Drop PDF files here",
-    "dropMore": "Add more PDF files",
-    "dropHint": "or click to choose documents",
     "dropSingleTitle": "Drop a PDF file here",
-    "dropSingleHint": "or click to select a single PDF",
     "dropImagesTitle": "Drop image files here",
-    "dropMoreImages": "Add more images",
-    "dropImagesHint": "or click to select images ({{formats}})",
+    "dropImagesHint": "Supported: {{formats}}",
     "dropChange": "Change PDF file",
     "pagesTitle": "Pages",
     "pageCount_one": "{{count}} page",
@@ -542,52 +508,50 @@
     "preview": "Preview",
     "removePage": "Remove page",
     "rotateRight": "Rotate 90° clockwise",
-    "sortByFile": "Sort by file and page number",
+    "sortByFile": "Sort by file",
     "loading": "Loading pages…",
-    "merge": "Merge & save",
+    "merge": "Merge",
     "defaultName": "merged.pdf",
     "compress": {
-      "preset": "Compression level",
+      "preset": "Level",
       "presetLow": "Low · 200 DPI",
       "presetBalanced": "Balanced · 150 DPI",
       "presetHigh": "High · 100 DPI",
-      "action": "Compress & save",
+      "action": "Compress",
       "result": "{{before}} → {{after}} (−{{percent}}%)",
-      "noGain": "{{size}} · could not be made smaller, original kept"
+      "noGain": "{{size}} · could not be made smaller, original kept",
+      "title": "Compression"
     },
     "split": {
-      "mode": "Split mode",
-      "modeAll": "Every page as a separate PDF",
-      "modeGroups": "Each group as a separate PDF",
-      "groupsHint": "Click pages to add them to the selected group; Shift+click adds a run of pages",
+      "mode": "Separate file for",
+      "modeAll": "Each page",
+      "modeGroups": "Groups",
+      "groupsHint": "Click pages to add them to the selected group; Shift+click adds a run of pages.",
       "group": "Group {{n}}",
       "newGroup": "New group",
       "removeGroup": "Remove group",
-      "action": "Split to folder"
+      "action": "Split",
+      "noPages": "no pages"
     },
     "convert": {
-      "pdfToImages": "PDF → Image files",
-      "imagesToPdf": "Images → PDF document",
-      "format": "Image format",
-      "dpi": "Resolution (DPI)",
-      "actionToImages": "Export pages to folder",
-      "actionFromImages": "Create PDF from images",
+      "pdfToImages": "PDF → images",
+      "imagesToPdf": "Images → PDF",
+      "dpi": "Resolution",
+      "actionToImages": "Save images",
+      "actionFromImages": "Create PDF",
       "defaultPdfName": "from_images.pdf",
       "dpiScreen": "Screen",
       "dpiStandard": "Standard",
       "dpiPrint": "Print",
       "pages": "Pages",
-      "allPages": "All pages"
+      "allPages": "All pages",
+      "direction": "Direction",
+      "images": "Images"
     },
     "extract": {
-      "action": "Export to .txt",
+      "action": "Extract text",
       "chars_one": "{{count}} character",
       "chars_other": "{{count}} characters"
-    },
-    "idle": {
-      "empty": "Add PDF files to get started.",
-      "ready_one": "{{count}} page ready to merge",
-      "ready_other": "{{count}} pages ready to merge"
     },
     "toast": {
       "merged_one": "Merged {{count}} page",
@@ -609,7 +573,7 @@
       "extractError": "Could not extract text"
     },
     "rotateLeft": "Rotate 90° counter-clockwise",
-    "rotateAll": "Rotate all pages 90° clockwise"
+    "rotateAll": "Rotate all"
   },
   "duplicates": {
     "status": {
@@ -673,9 +637,15 @@
     "groupTitle_other": "Group {{index}} · {{count}} files",
     "allSelected": "All copies selected",
     "confirmAllCopies_one": "In {{count}} group every copy is selected, so no copy of it will be left.",
-    "confirmAllCopies_other": "In {{count}} groups every copy is selected, so no copy of them will be left."
+    "confirmAllCopies_other": "In {{count}} groups every copy is selected, so no copy of them will be left.",
+    "search": "Look for",
+    "dropTitle": "Drop a folder to search",
+    "changeFolder": "Change folder",
+    "placeholder": "Duplicates will appear here",
+    "scanAgain": "Scan again"
   },
   "tts": {
+    "loadFile": "Load .txt",
     "status": {
       "synthesizing": "Generating speech…",
       "encoding": "Encoding audio…",
@@ -683,7 +653,6 @@
     },
     "text": "Text",
     "placeholder": "Type or paste the text to be read aloud…",
-    "counter": "{{chars}} characters · {{words}} words",
     "voice": "Voice",
     "engineEdge": "Edge",
     "engineLocal": "System",
@@ -692,22 +661,15 @@
     "loadingVoices": "Loading voices…",
     "language": "Language",
     "voiceLabel": "Voice",
-    "searchVoice": "Search voices…",
     "noVoices": "No voices available for this engine.",
     "gender": {
       "male": "male",
       "female": "female"
     },
     "rate": "Speaking rate",
-    "fileName": "File name",
     "format": "Format",
     "defaultName": "speech",
-    "preview": "Preview",
     "generate": "Generate speech",
-    "idle": {
-      "empty": "Enter some text to get started.",
-      "ready": "Ready · voice: {{voice}}"
-    },
     "toast": {
       "error": "Speech generation failed"
     },
@@ -717,7 +679,13 @@
       "readText": "Could not read the text file"
     },
     "wordsPerMinute_one": "{{count}} word/min",
-    "wordsPerMinute_other": "{{count}} words/min"
+    "wordsPerMinute_other": "{{count}} words/min",
+    "engine": "Voice source",
+    "done": "Recording saved",
+    "chars_one": "{{count}} character",
+    "chars_other": "{{count}} characters",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words"
   },
   "transcribe": {
     "dropTitle": "Drop a video or recording here",
@@ -735,12 +703,9 @@
     "start": "Transcribe",
     "done": "Transcript saved",
     "doneDetail": "{{language}} · took {{elapsed}}",
-    "transcript": "Transcript",
     "copied": "Text copied",
     "noSpeech": "No speech found.",
     "modelPromo": {
-      "title": "This Whisper model is not downloaded",
-      "desc": "Downloaded once, then works on this computer without internet.",
       "installBtn": "Download ({{size}})",
       "ready": "The model is ready"
     },
@@ -754,7 +719,12 @@
       "loadingModel": "Loading the model…",
       "transcribing": "Transcribing ({{percent}}%)…",
       "done": "Done"
-    }
+    },
+    "speech": "Speech",
+    "output": "Result",
+    "translateHint": "Turbo cannot translate; pick another model",
+    "copyText": "Copy text",
+    "placeholder": "The transcript will appear here"
   },
   "ocr": {
     "dropTitle": "Drop images or a PDF here",
@@ -763,7 +733,7 @@
     "change": "Change files",
     "noClipboardImage": "The clipboard has no image.",
     "language": "Language",
-    "searchablePdf": "Save PDF with selectable text",
+    "searchablePdf": "Save a searchable PDF",
     "start": "Recognize text",
     "text": "Text",
     "saveTxt": "Save TXT",
@@ -783,9 +753,23 @@
       "page": "Reading page {{current}} of {{total}}…",
       "saving": "Saving the PDF…",
       "done": "Done"
-    }
+    },
+    "recognition": "Recognition",
+    "placeholder": "The text will appear here"
   },
   "download": {
+    "optionsTitle": "Options",
+    "pasteShort": "Paste",
+    "toolbarMax": "Max:",
+    "toolbarCodec": "Codec:",
+    "toolbarParallel": "Parallel:",
+    "toolbarLimit": "Limit:",
+    "optMetaShort": "Cover and metadata",
+    "optSponsorShort": "Cut out sponsors",
+    "optArchiveShort": "Skip already downloaded",
+    "optClipShort": "Clip range",
+    "embedMetaHint": "Saves the cover, chapters and tags in the file",
+    "queueEmpty": "The queue is empty",
     "status": {
       "probing": "Fetching media info…",
       "thumbnail": "Fetching thumbnail…",
@@ -821,69 +805,46 @@
       "tiktokDramaLoginOrApp": "This is a TikTok Short Drama episode — TikTok does not serve its video without signing in, or it is only available in the TikTok app or selected regions. Try adding a TikTok cookie file in Settings → Cookie files or enabling Cookies from a browser.",
       "tiktokDramaUnavailable": "This TikTok Short Drama episode does not provide a web video stream — it is likely only available in the TikTok app or in another region."
     },
-    "single": "Single link",
     "batch": "Queue",
-    "urlPlaceholder": "Paste a link from YouTube, X or another site…",
+    "urlPlaceholder": "Video link",
     "paste": "Paste from clipboard",
     "check": "Check",
-    "emptyTitle": "Paste a link to see available formats",
-    "emptyBody": "After checking the link you can choose a video quality or audio only.",
+    "emptyTitle": "Paste a video link",
+    "emptyBody": "YouTube, X, TikTok, Instagram, Vimeo, Twitch and more. Several links at once make a queue.",
     "modeVideo": "Video",
     "modeAudio": "Audio only",
     "modeMuxed": "Ready-made files",
     "audioCodec": "Audio format",
-    "formats": "Available formats",
     "colQuality": "Quality",
-    "colFormat": "Format",
-    "colCodec": "Codecs",
-    "colSize": "Size",
-    "auto": "Best available quality",
-    "recommended": "Recommended",
     "audioOnly": "Audio",
     "noFormats": "No formats in this category.",
-    "playlistBadge_one": "Playlist / Folder ({{count}} video)",
-    "playlistBadge_other": "Playlist / Folder ({{count}} videos)",
+    "playlistBadge_one": "{{count}} video",
+    "playlistBadge_other": "{{count}} videos",
     "downloadPlaylist_one": "Download playlist ({{count}} video)",
     "downloadPlaylist_other": "Download playlist ({{count}} videos)",
     "retryFailed_one": "Retry failed ({{count}})",
     "retryFailed_other": "Retry failed ({{count}})",
-    "queueTitle": "Links",
     "itemStatus": {
       "pending": "Pending",
       "error": "Failed",
       "skipped": "Downloaded before"
     },
-    "output": "Save",
     "template": "File name template",
     "subtitles": {
       "label": "Subtitles",
       "off": "None",
       "site": "From the site",
-      "auto": "From the site, else Whisper",
-      "modelHint": "Whisper {{model}} makes subtitles when the site has none. Change the model in Transcription."
+      "autoShort": "Auto (Whisper)",
+      "modelHint": "Needs the Whisper {{model}} model"
     },
     "download": "Download",
     "downloadAll": "Download all",
     "addToBatch": "Add to queue",
-    "batchTitle_one": "{{count}} link",
-    "batchTitle_other": "{{count}} links",
-    "batchPlaceholderRunning": "Paste more links, one per line, to add them to the queue…",
     "summary": "Downloaded: {{done}}/{{total}}",
-    "totalSize": "Total size: {{size}}",
-    "totalDuration": "Total time: {{duration}}",
-    "idle": {
-      "empty": "Paste a link and click “Check”.",
-      "ready": "Choose a format and click “Download”.",
-      "batchEmpty": "Add links to the queue.",
-      "batch_one": "{{count}} link queued",
-      "batch_other": "{{count}} links queued"
-    },
     "toast": {
       "done": "Download finished",
       "error": "Download failed",
-      "probeError": "Could not read the link",
-      "addedToBatch_one": "Added {{count}} link to queue",
-      "addedToBatch_other": "Added {{count}} links to queue"
+      "probeError": "Could not read the link"
     },
     "batchFormat": {
       "mode": "Download",
@@ -893,8 +854,6 @@
       "rateLimit": "Speed limit",
       "noLimit": "No limit"
     },
-    "skipArchived": "Skip videos downloaded before",
-    "embedMeta": "Cover and metadata in the file",
     "selectAll": "Select all",
     "selectNone": "Clear selection",
     "pending": {
@@ -909,7 +868,6 @@
     },
     "downloadSelected_one": "Download {{count}} of {{total}}",
     "downloadSelected_other": "Download {{count}} of {{total}}",
-    "sponsorblock": "Cut out sponsor segments",
     "sponsorblockHint": "YouTube only. Sponsor, self-promotion and subscribe reminders are removed using the SponsorBlock community database.",
     "clip": {
       "title": "Only part of the video",
@@ -920,7 +878,16 @@
     },
     "skip": "Skip",
     "photosTitle": "This link holds photos",
-    "openInPhotos": "Open in Photo downloader"
+    "openInPhotos": "Open in Photo downloader",
+    "queuePlaceholder": "Add a link to the queue",
+    "queueEmptyHint": "You can paste many links at once, one per line.",
+    "nextLink": "New link",
+    "allFormats": "All formats",
+    "fewerFormats": "Fewer formats",
+    "views_one": "{{views}} view",
+    "views_other": "{{views}} views",
+    "batchTitle_one": "{{count}} link",
+    "batchTitle_other": "{{count}} links"
   },
   "upscale": {
     "status": {
@@ -935,15 +902,13 @@
       "smallerTiles": "Not enough memory, trying again with {{size}} px tiles"
     },
     "dropTitle": "Drop image to upscale",
-    "dropHint": "or click to choose a file ({{formats}})",
+    "dropHint": "Supported: {{formats}}",
     "models": {
       "general": "Real-ESRGAN · Photos & graphics",
       "anime": "Real-ESRGAN · Anime & illustrations"
     },
     "modelPromo": {
-      "title": "AI model: {{model}}",
-      "desc": "Requires a one-time download of model weights to run locally on your computer.",
-      "installBtn": "Download & activate model ({{size}})",
+      "installBtn": "Download ({{size}})",
       "ready": "AI model downloaded and ready to use!"
     },
     "options": {
@@ -951,16 +916,12 @@
       "scale": "Scale factor",
       "scale2x": "2×",
       "scale4x": "4×",
-      "alphaMode": "Transparency handling",
+      "alphaMode": "Transparency",
       "alphaSmooth": "Smooth",
       "alphaAi": "AI",
       "antiHalo": "Edge protection",
-      "antiHaloHint": "Prevents dark edge fringing and haloing around transparent cutouts"
-    },
-    "idle": {
-      "ready": "Ready to upscale image.",
-      "done": "Image successfully upscaled.",
-      "needModel": "Download the selected AI model above to begin."
+      "antiHaloHint": "Prevents dark edge fringing and haloing around transparent cutouts",
+      "alphaMethod": "Method"
     },
     "runBtn": "Upscale",
     "suffix": "_upscaled",
@@ -979,11 +940,9 @@
       "lamaMissing": "IOPaint/PyTorch not installed – OpenCV (Telea) was used instead. To use LaMa: pip install iopaint torch torchvision"
     },
     "dropTitle": "Drop an image with a watermark",
-    "dropHint": "or click to choose a file ({{formats}})",
+    "dropHint": "Supported: {{formats}}",
     "lamaPromo": {
-      "title": "LaMa AI Model (optional)",
-      "desc": "Removes watermarks with photorealistic quality by reconstructing textures and background.",
-      "installBtn": "Download & install model (~196 MB)",
+      "installBtn": "Download (~196 MB)",
       "ready": "LaMa model installed and activated!"
     },
     "tools": "Mask tools",
@@ -997,27 +956,25 @@
     "methods": {
       "telea": "OpenCV · Telea (fast)",
       "ns": "OpenCV · Navier-Stokes",
-      "lama": "AI · LaMa (best quality)",
-      "lamaMissing": "AI · LaMa (not installed)"
+      "lama": "AI · LaMa (best quality)"
     },
     "suffix": "_clean",
     "backToMask": "Back to mask",
     "remove": "Remove watermark",
     "idle": {
-      "paint": "Paint over the watermark.",
-      "ready": "Mask ready.",
-      "done": "Done – compare and save the result."
+      "paint": "Paint over the watermark."
     },
     "toast": {
       "fallback": "A fallback method was used",
       "error": "Could not remove the watermark",
       "loadError": "Cannot open the image",
       "emptyMask": "Paint over the watermark first"
-    }
+    },
+    "mask": "Mask"
   },
   "progress": {
     "bars": "Progress bars",
-    "reset": "Restore sample",
+    "reset": "Sample bars",
     "newBar": "New stage",
     "noBars": "Add your first bar.",
     "color": "Colour",
@@ -1031,8 +988,7 @@
     "appearance": "Appearance",
     "title": "Title",
     "titlePlaceholder": "e.g. Project progress – October",
-    "banner": "Header banner",
-    "noBanner": "No banner",
+    "banner": "Banner",
     "width": "Width",
     "barHeight": "Bar height",
     "background": "Background",
@@ -1041,12 +997,9 @@
     "valuesPercent": "Percentages",
     "valuesCount": "Numbers",
     "showValue": "Show values",
-    "preview": "Live preview",
     "defaultName": "progress.png",
     "export": "Export PNG",
     "exporting": "Exporting…",
-    "idle_one": "{{count}} bar · {{average}}% on average",
-    "idle_other": "{{count}} bars · {{average}}% on average",
     "toast": {
       "saved": "Image saved",
       "error": "Could not export the image",
@@ -1061,20 +1014,17 @@
       "orange": "Orange",
       "pink": "Pink",
       "gray": "Grey"
-    }
+    },
+    "header": "Header"
   },
   "jobs": {
     "title": "Tasks",
     "pending": "Queued",
-    "activeCount": "{{count}} in progress",
     "openTool": "Open tool",
-    "clearFinished": "Clear finished",
     "clearHistory": "Clear history",
     "clearHistoryTitle": "Clear task history?",
-    "clearHistoryBody": "Finished tasks from earlier sessions will be removed from the list. Files stay on disk.",
+    "clearHistoryBody": "Finished tasks will be removed from here and from the Home page. Files stay on disk.",
     "outputMissing": "The file was moved or deleted",
-    "collapseDetails": "Collapse details",
-    "expandDetails": "Expand details",
     "toastDone": "{{tool}}: finished",
     "toastError": "{{tool}}: failed",
     "notifyDone": "Task completed",
@@ -1082,15 +1032,7 @@
     "retry": "Retry",
     "openFile": "Open file",
     "searchHistory": "Search",
-    "filterTool": "Tool",
-    "filterStatus": "Status",
-    "anyTool": "All tools",
-    "anyStatus": "Any status",
     "noHistoryMatches": "No tasks match.",
-    "filter": "Filter",
-    "removeFilter": "Remove filter",
-    "clearFilters": "Clear filters",
-    "historyCount": "{{shown}} of {{total}}",
     "copyPath": "Copy path",
     "copyError": "Copy error",
     "copyLink": "Copy link",
@@ -1120,18 +1062,14 @@
       "subtitlesSkipped_one": "{{count}} subtitle track skipped",
       "subtitlesSkipped_other": "{{count}} subtitle tracks skipped"
     },
-    "tabNow": "Now",
-    "tabHistory": "History",
     "today": "Today",
     "yesterday": "Yesterday",
-    "noSessionJobs": "No tasks in this session",
-    "showHistory": "Show history",
-    "historyEmpty": "History is empty",
     "openWithSettings": "Open with these settings",
     "rerun": "Run again",
     "rerunStarted": "Started again",
     "rerunFailed": "Could not run the task again",
-    "removeFromHistory": "Remove from history"
+    "empty": "No tasks",
+    "remove": "Remove from list"
   },
   "palette": {
     "title": "Search",
@@ -1139,9 +1077,7 @@
     "noResults": "No results.",
     "showJobs": "Show tasks",
     "theme": "Switch theme to: {{theme}}",
-    "language": "Switch language to: {{language}}",
-    "navigate": "select",
-    "open": "open"
+    "language": "Switch language to: {{language}}"
   },
   "rembg": {
     "status": {
@@ -1153,11 +1089,9 @@
       "done": "Background removed successfully."
     },
     "dropTitle": "Drop image here to remove background",
-    "dropHint": "or click to choose a file ({{formats}})",
+    "dropHint": "Supported: {{formats}}",
     "modelPromo": {
-      "title": "BiRefNet background removal model",
-      "desc": "Background removal needs rembg, ONNX Runtime and the BiRefNet model. They install in the background.",
-      "installBtn": "Download & activate AI (~1.1 GB)",
+      "installBtn": "Download (~1.1 GB)",
       "ready": "AI model is ready to use!"
     },
     "options": {
@@ -1177,18 +1111,15 @@
       "bgBlack": "Black",
       "bgWhite": "White",
       "bgGreen": "Green",
-      "chokeNone": "None"
+      "chokeNone": "None",
+      "cutout": "Cutout",
+      "edges": "Edges"
     },
     "preview": {
-      "after": "Cutout",
-      "timeElapsed": "Elapsed: {{seconds}}s"
+      "after": "Cutout"
     },
     "actions": {
       "remove": "Remove background"
-    },
-    "idle": {
-      "ready": "Ready to remove the background.",
-      "needModel": "Install the AI model above to begin."
     }
   },
   "engines": {
@@ -1258,44 +1189,32 @@
     "width": "Width (px)",
     "height": "Height (px)",
     "lockAspect": "Lock aspect ratio",
-    "scalePercent": "Scale percentage",
-    "presets": "Presets",
+    "presets": "Preset",
     "presetOriginal": "Original",
     "presetFullHd": "Full HD (1920×1080)",
     "preset4k": "4K UHD (3840×2160)",
     "presetSquare": "Square 1:1 (1080×1080)",
     "presetStory": "Story / TikTok 9:16 (1080×1920)",
     "presetClassic": "Classic 4:3 (1600×1200)",
-    "filter": "Resampling filter",
+    "filter": "Resampling",
     "filterLanczos": "Lanczos (highest quality)",
     "filterBicubic": "Bicubic (smooth)",
     "filterBilinear": "Bilinear (fast)",
     "filterNearest": "Nearest neighbor (Pixel Art)",
-    "cropPreset": "Crop aspect ratio",
+    "cropPreset": "Proportions",
     "cropFree": "Freeform",
     "crop1_1": "Square 1:1",
     "crop16_9": "Widescreen 16:9",
     "crop9_16": "Vertical 9:16",
     "crop4_3": "Standard 4:3",
     "crop3_2": "Photo 3:2",
-    "rotation": "Rotation",
-    "flip": "Flip",
     "rotateLeft": "Rotate 90° CCW",
     "rotateRight": "Rotate 90° CW",
-    "rotate180": "Rotate 180°",
     "flipH": "Flip horizontal",
     "flipV": "Flip vertical",
-    "toolbox": {
-      "title": "Toolbox",
-      "select": "Pointer / Preview",
-      "crop": "Crop",
-      "resize": "Resize",
-      "transform": "Rotate & Flip",
-      "reset": "Reset to original"
-    },
     "copyClipboard": "Copy to clipboard",
     "copied": "Image copied to clipboard!",
-    "saveAction": "Save image as…",
+    "saveAction": "Save image",
     "applyToAll": "Apply to all",
     "appliedToAll": "Settings applied to all images in queue",
     "processBatch": "Process and save ({{count}})",
@@ -1315,7 +1234,13 @@
       "error": "Error modifying image"
     },
     "dropTitle": "Drop images to edit",
-    "dropHint": "One or more files: {{formats}}"
+    "dropHint": "One or more files: {{formats}}",
+    "crop": "Crop",
+    "cropStart": "Crop",
+    "size": "Size",
+    "filterHint": "How pixels are averaged when the size changes",
+    "turn": "Rotate and flip",
+    "reset": "Undo edits"
   },
   "clipboard": {
     "found": "Copied link",
@@ -1325,25 +1250,20 @@
   },
   "transfer": {
     "sendTo": "Send to…",
-    "sendAllTo": "Send all to…",
-    "modalTitle": "Send file to another tool",
+    "modalTitle": "Send to a tool",
     "dropTitle": "Open in a tool",
     "dropHint": "Drop to choose a tool",
-    "modalDesc": "Choose a tool to continue working with this file.",
-    "sourceFiles": "Selected files ({{count}})",
-    "compatibleTools": "Compatible tools",
-    "noCompatibleTools": "No compatible tools found for this file type.",
+    "noCompatibleTools": "No tool opens files of this kind.",
     "toastLoaded": "File successfully loaded into tool",
     "toastLoadedFrom": "Loaded file from: {{source}}",
     "convertedTitle": "Converted images",
     "compressedTitle": "Compressed images",
-    "processedTitle": "Processing results",
-    "openOutputFolder": "Show output folder"
+    "processedTitle": "Processing results"
   },
   "instagram": {
-    "urlPlaceholder": "https://…",
-    "emptyTitle": "Paste a link to a post, photo, story or profile",
-    "emptyBody": "Photos, post videos and whole carousels are saved in full quality: Instagram, TikTok, Facebook, X, Pinterest, Reddit and more. Stories, profiles and some posts need a cookies file.",
+    "urlPlaceholder": "Paste a link to a post, photo, story or profile",
+    "emptyTitle": "Photos from the link will appear here",
+    "emptyBody": "Instagram, TikTok, Facebook, X, Pinterest, Reddit and more. Stories, profiles and some posts need a cookies file.",
     "selectAll": "Select all",
     "selectNone": "Select none",
     "stop": "Stop",
@@ -1353,10 +1273,6 @@
     "downloadCount_one": "Download {{count}} file",
     "downloadCount_other": "Download {{count}} files",
     "saved": "Saved files",
-    "idle": {
-      "empty": "Paste a link to a post, story or profile",
-      "ready": "Choose what to download"
-    },
     "status": {
       "probing": "Reading post…",
       "probed": "Post loaded",
@@ -1395,10 +1311,11 @@
       "itemGone": "{{name}}: no longer at this link"
     },
     "isVideoTitle": "This link holds a video",
-    "openInVideo": "Open in Video downloader"
+    "openInVideo": "Open in Video downloader",
+    "loading": "Loading…"
   },
   "video_sync": {
-    "dropTitle": "Drop a video file here or click to browse",
+    "dropTitle": "Drop a video file here",
     "dropHint": "Supports {{formats}}",
     "changeVideo": "Change video",
     "errors": {
@@ -1434,7 +1351,9 @@
     "audioSource": "Audio",
     "pickAudio": "Audio file…",
     "previewLength": "Preview length",
-    "preview": "Preview"
+    "preview": "Preview",
+    "audioTrack": "Track or file",
+    "playPreview": "Play preview"
   },
   "gif": {
     "speed": "Speed",
@@ -1452,12 +1371,13 @@
       "playsCount_other": "{{count}} times",
       "sizeLimit": "Size limit",
       "noLimit": "No limit",
-      "customSize": "Custom…"
+      "customSize": "Custom…",
+      "ditherHint": "Blends colours with fine dots, so gradients look smoother",
+      "maxSize": "Largest size"
     },
     "gifsicle": {
-      "title": "gifsicle is not installed",
-      "description": "Needed for lossy compression and size limits on GIFs (~0.3 MB).",
-      "install": "Install",
+      "title": "Lossy compression and size limit",
+      "install": "Install (~0.3 MB)",
       "ready": "gifsicle installed"
     },
     "errors": {
@@ -1529,7 +1449,8 @@
       "done_other": "Saved {{count}} files",
       "failed": "{{file}}: {{error}}",
       "targetMissed": "{{file}} stays above the size limit ({{size}})."
-    }
+    },
+    "boomerangHint": "Plays forwards, then backwards"
   },
   "errors": {
     "crashTitle": "Something went wrong",
@@ -1583,14 +1504,12 @@
     "rerunUnsupported": "The settings of this task were not saved."
   },
   "media_convert": {
-    "output": "Output",
+    "output": "Result",
     "format": "Format",
-    "video": "Video",
     "audio": "Audio",
-    "audioOnly": "sound only",
     "byQuality": "Quality",
-    "bySize": "File size",
-    "copyOnly": "Container only",
+    "bySize": "Size",
+    "copyOnly": "Copy",
     "codec": "Codec",
     "qualityLabel": "Quality",
     "quality": {
@@ -1599,15 +1518,13 @@
       "small": "Small file"
     },
     "targetSize": "Target size",
-    "targetSizeEach": "For each file",
+    "targetSizeEach": "Target size of each file",
     "resolution": "Resolution",
     "keepResolution": "Unchanged",
     "mute": "Remove sound",
     "bitrate": "Bitrate",
     "normalize": "Even out loudness",
-    "files": "Files",
     "dropTitle": "Drop videos or audio files",
-    "trim": "Trim",
     "wholeFile": "Whole file",
     "start": "Convert",
     "done_one": "File converted",
@@ -1632,7 +1549,9 @@
       "subtitlesSkipped": "Picture subtitles fit only in MKV, skipped in {{format}}: {{count}}",
       "audioReencoded": "Sound tracks {{format}} cannot hold were encoded: {{count}}",
       "hdrLost": "{{file}}: HDR is not kept, colors may look flatter"
-    }
+    },
+    "compression": "Compression",
+    "copyHint": "Only the container changes; picture and sound stay as they are."
   },
   "ffmpegBanner": {
     "title": "FFmpeg is not installed",

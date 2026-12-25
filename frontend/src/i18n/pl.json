@@ -20,7 +20,11 @@
     "runningJobs_one": "{{count}} zadanie w toku",
     "runningJobs_few": "{{count}} zadania w toku",
     "runningJobs_many": "{{count}} zadań w toku",
-    "runningJobs_other": "{{count}} zadania w toku"
+    "runningJobs_other": "{{count}} zadania w toku",
+    "groups": {
+      "video": "Wideo i GIF",
+      "text": "Tekst i audio"
+    }
   },
   "categories": {
     "download": "Pobieranie",
@@ -123,14 +127,9 @@
     }
   },
   "home": {
-    "greeting": "Witaj w Media Studio",
-    "subtitle": "Wybierz narzędzie, aby zacząć. Zadania działają w tle, więc możesz przełączać się między nimi.",
     "recentTools": "Ostatnio używane",
-    "quickStartPlaceholder": "Wklej link do filmu lub zdjęć albo upuść pliki",
-    "quickStartOpen": "Otwórz",
-    "quickStartBrowse": "Wybierz pliki",
-    "recentJobs": "Ostatnie zadania",
-    "noJobs": "Nie uruchomiono jeszcze żadnego zadania."
+    "startPlaceholder": "Wklej link albo upuść pliki",
+    "recent": "Ostatnio zrobione"
   },
   "whatsNew": {
     "title": "Co nowego",
@@ -139,22 +138,28 @@
   },
   "settings": {
     "title": "Ustawienia",
-    "subtitle": "Wygląd, język, domyślne lokalizacje i zależności.",
+    "tabs": {
+      "general": "Ogólne",
+      "files": "Pliki i przeglądarka",
+      "performance": "Wydajność i pamięć",
+      "dependencies": "Zależności i silniki"
+    },
+    "windowBehavior": {
+      "title": "Okno"
+    },
     "appearance": "Wygląd",
     "theme": "Motyw",
-    "themeDescription": "Wybierz motyw aplikacji lub dopasuj go do systemu.",
     "themes": {
       "system": "Systemowy",
       "light": "Jasny",
       "dark": "Ciemny"
     },
     "language": "Język",
-    "languageDescription": "Język interfejsu aplikacji.",
-    "files": "Pliki",
+    "files": "Zapisywanie",
     "outputDir": "Domyślny folder zapisu",
-    "outputDirDescription": "Tu narzędzia zapisują pliki, jeśli nie wskażesz innego miejsca.",
+    "outputDirDescription": "Używany, gdy w narzędziu nie wskażesz innego.",
     "cookies": "Pliki cookies",
-    "cookiesDescription": "Pliki cookies (format Netscape) potrzebne do pobierania treści wymagających zalogowania.",
+    "cookiesDescription": "Potrzebne do treści wymagających zalogowania (format Netscape). Puste pole używa pliku z %APPDATA%\\MediaStudio\\cookies.",
     "cookieSites": {
       "youtube": "YouTube",
       "x": "X (Twitter)",
@@ -162,7 +167,6 @@
       "facebook": "Facebook",
       "tiktok": "TikTok"
     },
-    "cookiesHint": "Pozostaw puste, aby użyć pliku z %APPDATA%\\MediaStudio\\cookies (x.com_cookies.txt, youtube_cookies.txt, instagram_cookies.txt, facebook_cookies.txt, tiktok_cookies.txt).",
     "dependencies": "Zależności",
     "deps": {
       "ffmpeg": "FFmpeg",
@@ -200,12 +204,11 @@
     "depOptional": "Nie zainstalowano",
     "usedBy": "Używane przez: {{tools}}",
     "refresh": "Odśwież",
-    "about": "O aplikacji",
+    "about": "Program",
     "version": "Wersja {{version}}",
     "python": "Python {{version}}",
     "backendMock": "Tryb podglądu (bez backendu Python)",
     "accent": "Kolor akcentu",
-    "accentDescription": "Przyciski, zaznaczenie, przełączniki i paski postępu.",
     "accents": {
       "app": "Indygo (domyślny)",
       "system": "Jak w Windows",
@@ -224,11 +227,6 @@
       "micaAlt": "Mica Alt",
       "none": "Jednolite"
     },
-    "backdropDescriptions": {
-      "mica": "Półprzezroczyste, lekko zabarwione kolorem tapety.",
-      "micaAlt": "Półprzezroczyste, mocniej zabarwione kolorem tapety.",
-      "none": "Zwykłe tło bez efektu Windows 11."
-    },
     "animations": "Animacje",
     "animationsDescription": "Gdy włączone, aplikacja stosuje ustawienie efektów animacji z Windows.",
     "micaRestart": "Zmiana zostanie zastosowana po ponownym uruchomieniu aplikacji.",
@@ -244,54 +242,51 @@
       "autoCheck": "Sprawdzaj aktualizacje przy starcie"
     },
     "storage": {
-      "title": "Pamięć i pamięć podręczna",
+      "title": "Miejsce na dysku",
       "cacheTitle": "Pamięć podręczna",
-      "cacheDesc": "Tymczasowe pliki konwersji, pobrane archiwa i miniatury robocze.",
       "usage_one": "{{size}} · {{count}} plik",
       "usage_few": "{{size}} · {{count}} pliki",
       "usage_many": "{{size}} · {{count}} plików",
       "usage_other": "{{size}} · {{count}} pliku",
       "modelsTitle": "Modele AI",
       "appDataTitle": "Folder danych aplikacji",
-      "appDataDesc": "Główny katalog Media Studio zawierający konfigurację i pliki tymczasowe.",
       "logsTitle": "Logi",
       "logsDesc": "Błędy i przebieg pracy aplikacji, przydatne przy zgłaszaniu problemu.",
-      "clearCache": "Wyczyść pamięć podręczną",
       "clearingCache": "Czyszczenie…",
       "cacheCleared": "Wyczyszczono pamięć podręczną: zwolniono {{size}}",
-      "openFolder": "Otwórz w Eksploratorze",
       "archiveTitle": "Archiwum pobranych",
-      "clearArchive": "Wyczyść archiwum",
       "archiveCleared": "Archiwum pobranych wyczyszczone",
-      "archiveDesc_one": "Zapamiętany {{count}} film; kolejka go pominie, gdy włączysz „Pomijaj pobrane wcześniej”.",
-      "archiveDesc_other": "Zapamiętanych {{count}} filmów; kolejka je pominie, gdy włączysz „Pomijaj pobrane wcześniej”.",
-      "archiveDesc_few": "Zapamiętane {{count}} filmy; kolejka je pominie, gdy włączysz „Pomijaj pobrane wcześniej”.",
-      "archiveDesc_many": "Zapamiętanych {{count}} filmów; kolejka je pominie, gdy włączysz „Pomijaj pobrane wcześniej”."
+      "archiveDesc_one": "Zapamiętany {{count}} film; kolejka go pominie, gdy włączysz „Pomijaj już pobrane”.",
+      "archiveDesc_other": "Zapamiętanych {{count}} filmów; kolejka je pominie, gdy włączysz „Pomijaj już pobrane”.",
+      "archiveDesc_few": "Zapamiętane {{count}} filmy; kolejka je pominie, gdy włączysz „Pomijaj już pobrane”.",
+      "archiveDesc_many": "Zapamiętanych {{count}} filmów; kolejka je pominie, gdy włączysz „Pomijaj już pobrane”.",
+      "clear": "Wyczyść"
     },
     "hardware": {
-      "title": "Wydajność i sprzęt",
+      "title": "Ten komputer",
       "cpu": "Procesor",
-      "cpuDetails": "{{threads}} wątków logicznych · architektura {{arch}}",
-      "noGpu": "Zintegrowana grafika lub brak dedykowanego GPU",
-      "cudaActive": "Akceleracja PyTorch CUDA aktywna (v{{version}})",
-      "cudaInactive": "CUDA niedostępna, praca na CPU",
+      "gpu": "Karta graficzna",
+      "processing": "Przetwarzanie",
+      "noGpu": "Brak osobnej karty",
+      "cudaActive": "Modele AI działają na karcie (CUDA {{version}})",
+      "cudaInactive": "Modele AI działają na procesorze",
       "videoEncoding": "Koduj wideo na karcie graficznej",
       "noVideoEncoder": "Nie znaleziono kodera sprzętowego, wideo koduje procesor",
       "ram": "Pamięć RAM",
-      "ramDetails": "{{avail}} wolne z {{total}} całkowitej pamięci",
+      "ramDetails": "{{avail}} wolne z {{total}}",
       "concurrency": "Zadania naraz",
       "concurrencyDesc": "Kolejne zadania czekają w kolejce. Sprawdzanie linków i odczyt PDF nigdy nie czekają.",
-      "concurrencyTasks_one": "{{count}} zadanie",
-      "concurrencyTasks_few": "{{count}} zadania",
-      "concurrencyTasks_many": "{{count}} zadań",
-      "concurrencyTasks_other": "{{count}} zadania"
+      "cpuThreads_one": "{{count}} wątek",
+      "cpuThreads_other": "{{count}} wątku",
+      "cpuThreads_few": "{{count}} wątki",
+      "cpuThreads_many": "{{count}} wątków"
     },
     "browser": {
       "title": "Przeglądarka",
       "bookmark": "Przycisk pobierania",
-      "bookmarkDesc": "Przeciągnij przycisk na pasek zakładek przeglądarki. Kliknięcie otworzy bieżącą stronę w Media Studio.",
+      "bookmarkDesc": "Przeciągnij go na pasek zakładek. Kliknięcie otworzy bieżącą stronę w Media Studio.",
       "bookmarkName": "Pobierz w Media Studio",
-      "copyHint": "Jeśli przeciąganie nie działa, dodaj nową zakładkę i wklej skopiowany kod jako jej adres.",
+      "copyHint": "Skopiuj kod, żeby dodać zakładkę ręcznie",
       "copied": "Skopiowano kod zakładki",
       "hotkey": "Skrót w całym systemie",
       "hotkeyDesc": "Otwiera skopiowany link w Media Studio, także gdy okno jest schowane.",
@@ -299,28 +294,23 @@
       "hotkeyTaken": "{{hotkey}} zajmuje inny program. Wybierz inny skrót."
     },
     "notifications": {
-      "title": "Powiadomienia i dźwięki",
-      "desktop": "Powiadomienia systemowe",
-      "desktopDesc": "Wyświetla powiadomienia w systemie po zakończeniu długotrwałych zadań w tle.",
-      "sound": "Dźwięk ukończenia zadania",
-      "soundDesc": "Odtwarza subtelny sygnał dźwiękowy po ukończeniu lub błędzie zadania.",
-      "test": "Przetestuj dźwięk i powiadomienie",
+      "title": "Po zakończeniu zadania",
+      "desktop": "Powiadomienie systemowe",
+      "sound": "Dźwięk",
+      "test": "Wypróbuj",
       "testSent": "Wysłano testowe powiadomienie!"
     },
     "advanced": {
-      "title": "Narzędzia i zaawansowane",
-      "customFfmpeg": "Niestandardowa ścieżka do FFmpeg",
-      "customFfmpegDesc": "Opcjonalnie wskaż własny ffmpeg.exe zamiast tego z PATH albo zainstalowanego w Zależnościach.",
+      "customFfmpeg": "Własny FFmpeg",
+      "customFfmpegDesc": "Używany zamiast tego z Zależności.",
       "customFfmpegInvalid": "Wskaż plik ffmpeg.exe albo folder, w którym się znajduje.",
       "closeToTray": "Zamykanie do zasobnika",
-      "closeToTrayDesc": "Przycisk X chowa okno do zasobnika systemowego, a zadania działają dalej. Program zamkniesz z menu ikony w zasobniku.",
+      "closeToTrayDesc": "Zadania działają dalej, a program zamkniesz z menu ikony w zasobniku.",
       "clipboardWatch": "Proponowanie skopiowanych linków",
-      "clipboardWatchDesc": "Gdy wrócisz do programu z nowym linkiem YouTube, TikTok, X lub Instagram w schowku, zaproponuje jego pobranie.",
-      "confirmExit": "Potwierdzenie zamykania okna",
-      "confirmExitDesc": "Wyświetla ostrzeżenie przy próbie zamknięcia programu, gdy w tle trwają aktywne zadania.",
-      "resetSettings": "Przywracanie ustawień fabrycznych",
-      "resetSettingsDesc": "Przywraca wszystkie ustawienia do wartości domyślnych.",
-      "resetBtn": "Przywróć domyślne",
+      "clipboardWatchDesc": "Po powrocie do programu proponuje pobranie skopiowanego linku.",
+      "confirmExit": "Pytaj przed zamknięciem, gdy trwają zadania",
+      "resetSettings": "Ustawienia domyślne",
+      "resetBtn": "Przywróć",
       "resetConfirmTitle": "Czy na pewno chcesz zresetować ustawienia?",
       "resetConfirmBody": "Wszystkie Twoje preferencje zostaną przywrócone do wartości domyślnych. Pobrane modele AI i dane nie zostaną usunięte.",
       "resetConfirmAction": "Tak, zresetuj wszystko",
@@ -379,6 +369,7 @@
     "filesTitle_other": "{{count}} pliku",
     "savedSuccess": "Zapisano plik",
     "loading": "Ładowanie…",
+    "viewMode": "Widok",
     "viewSplit": "Suwak",
     "viewSide": "Obok siebie",
     "viewAfter": "Tylko wynik",
@@ -407,22 +398,10 @@
     "replaceTitle": "Zastąpić plik?",
     "replaceBody": "Plik {{name}} już jest w tym folderze.",
     "replace": "Zastąp",
-    "increase": "Zwiększ",
-    "decrease": "Zmniejsz",
-    "idle": {
-      "filesReady_one": "{{count}} plik gotowy",
-      "filesReady_few": "{{count}} pliki gotowe",
-      "filesReady_many": "{{count}} plików gotowych",
-      "filesReady_other": "{{count}} pliku gotowego",
-      "pickFile": "Dodaj plik, aby zacząć.",
-      "pickFiles": "Dodaj pliki, aby zacząć.",
-      "ready": "Gotowe do startu."
-    },
     "skippedFiles_one": "Pominięto {{count}} plik: to narzędzie go nie otworzy",
     "skippedFiles_few": "Pominięto {{count}} pliki: to narzędzie ich nie otworzy",
     "skippedFiles_many": "Pominięto {{count}} plików: to narzędzie ich nie otworzy",
     "skippedFiles_other": "Pominięto {{count}} pliku: to narzędzie ich nie otworzy",
-    "backToOptions": "Zmień opcje",
     "trimStart": "Początek",
     "trimEnd": "Koniec",
     "trimLength": "Długość {{duration}}",
@@ -434,7 +413,11 @@
       "outside": "{{name}}: poza listą.",
       "dropped": "Upuszczono: {{name}}, pozycja {{position}} z {{total}}.",
       "cancelled": "Anulowano przenoszenie: {{name}}."
-    }
+    },
+    "needsDownload": "Wymaga pobrania",
+    "backToFiles": "Wróć do plików",
+    "format": "Format",
+    "choose": "Wybierz…"
   },
   "fileTypes": {
     "images": "Obrazy",
@@ -460,48 +443,27 @@
       "converted": "{{src}} → {{dst}} ({{kb}} KB)",
       "failed": "Nie udało się przekonwertować {{src}}: {{error}}"
     },
-    "source": "Źródło",
-    "sourceFolder": "Folder",
-    "sourceFiles": "Pliki",
-    "inputFolder": "Folder wejściowy",
     "fromFormat": "Format źródłowy",
-    "swap": "Zamień formaty",
     "matching_one": "Znaleziono {{count}} plik {{format}}.",
     "matching_few": "Znaleziono {{count}} pliki {{format}}.",
     "matching_many": "Znaleziono {{count}} plików {{format}}.",
     "matching_other": "Znaleziono {{count}} pliku {{format}}.",
     "dropTitle": "Upuść obrazy tutaj",
-    "dropHint": "lub kliknij, aby wybrać pliki ({{formats}})",
+    "dropHint": "Obsługiwane: {{formats}}",
     "output": "Wynik",
     "toFormat": "Format docelowy",
     "quality": "Jakość",
-    "method": "Metoda kompresji WEBP",
+    "method": "Kompresja WebP",
     "methodHint": "0 = najszybciej, 6 = najlepsza kompresja.",
     "start": "Konwertuj",
-    "filesSelected_one": "Wybrano {{count}} plik",
-    "filesSelected_few": "Wybrano {{count}} pliki",
-    "filesSelected_many": "Wybrano {{count}} plików",
-    "filesSelected_other": "Wybrano {{count}} pliku",
-    "idle": {
-      "pickFolder": "Wybierz folder z obrazami.",
-      "pickFiles": "Dodaj obrazy do konwersji.",
-      "ready_one": "{{count}} plik gotowy do konwersji",
-      "ready_few": "{{count}} pliki gotowe do konwersji",
-      "ready_many": "{{count}} plików gotowych do konwersji",
-      "ready_other": "{{count}} pliku gotowego do konwersji"
-    },
-    "summary": {
-      "title": "Podsumowanie",
-      "converted": "Przekonwertowano",
-      "failed": "Błędy",
-      "size": "Rozmiar",
-      "saved": "Oszczędność"
-    },
     "toast": {
       "error": "Konwersja nie powiodła się"
-    }
+    },
+    "pickFolder": "Cały folder",
+    "done": "Przekonwertowano {{converted}} z {{total}}"
   },
   "compressor": {
+    "sizeTitle": "Rozmiar",
     "status": {
       "processing": "Kompresja: {{file}} ({{index}}/{{total}})",
       "done": "Kompresja zakończona pomyślnie."
@@ -513,13 +475,10 @@
       "targetMissed": "{{name}}: nie udało się zejść do docelowego rozmiaru, najmniejszy wynik to {{size}}"
     },
     "mode": "Tryb kompresji",
-    "modeSmart": "Zrównoważona",
     "modeLossless": "Bezstratna",
-    "modeTarget": "Dopasuj do limitu",
+    "modeTargetShort": "Do limitu",
     "quality": "Jakość",
-    "targetKb": "Docelowy rozmiar (KB)",
     "before": "Oryginał",
-    "after": "Po kompresji",
     "compressAction": "Kompresuj i zapisz",
     "summary": "{{processed}}/{{total}} plików · zaoszczędzono {{saved}} (−{{percent}}%)",
     "toast": {
@@ -529,7 +488,14 @@
     "dropTitle": "Upuść obrazy do kompresji",
     "dropHint": "Jeden lub więcej plików: {{formats}}",
     "compressAll": "Kompresuj pliki ({{count}})",
-    "noGain": "Bez zysku"
+    "noGain": "Bez zysku",
+    "sizeOf": "z {{size}}",
+    "compression": "Kompresja",
+    "targetSize": "Najwyżej",
+    "compressedCount_one": "Skompresowano {{count}} obraz",
+    "compressedCount_few": "Skompresowano {{count}} obrazy",
+    "compressedCount_many": "Skompresowano {{count}} obrazów",
+    "compressedCount_other": "Skompresowano {{count}} obrazu"
   },
   "pdf": {
     "status": {
@@ -549,13 +515,9 @@
       "noGain": "Nie udało się zmniejszyć PDF-a, więc zostawiono oryginał."
     },
     "dropTitle": "Upuść pliki PDF tutaj",
-    "dropMore": "Dodaj kolejne pliki PDF",
-    "dropHint": "lub kliknij, aby wybrać dokumenty",
     "dropSingleTitle": "Upuść dokument PDF tutaj",
-    "dropSingleHint": "lub kliknij, aby wybrać pojedynczy plik PDF",
     "dropImagesTitle": "Upuść pliki graficzne tutaj",
-    "dropMoreImages": "Dodaj kolejne obrazy",
-    "dropImagesHint": "lub kliknij, aby wybrać obrazy ({{formats}})",
+    "dropImagesHint": "Obsługiwane: {{formats}}",
     "dropChange": "Zmień plik PDF",
     "pagesTitle": "Strony",
     "pageCount_one": "{{count}} strona",
@@ -566,56 +528,52 @@
     "preview": "Podgląd",
     "removePage": "Usuń stronę",
     "rotateRight": "Obróć o 90° w prawo",
-    "sortByFile": "Sortuj według pliku i numeru strony",
+    "sortByFile": "Sortuj według pliku",
     "loading": "Wczytywanie stron…",
-    "merge": "Połącz i zapisz",
+    "merge": "Połącz",
     "defaultName": "polaczony.pdf",
     "compress": {
-      "preset": "Poziom kompresji",
+      "preset": "Poziom",
       "presetLow": "Lekka · 200 DPI",
       "presetBalanced": "Zrównoważona · 150 DPI",
       "presetHigh": "Maksymalna · 100 DPI",
-      "action": "Kompresuj i zapisz",
+      "action": "Kompresuj",
       "result": "{{before}} → {{after}} (−{{percent}}%)",
-      "noGain": "{{size}} · nie dało się zmniejszyć, zostawiono oryginał"
+      "noGain": "{{size}} · nie dało się zmniejszyć, zostawiono oryginał",
+      "title": "Kompresja"
     },
     "split": {
-      "mode": "Sposób podziału",
-      "modeAll": "Każda strona jako osobny plik PDF",
-      "modeGroups": "Każda grupa jako osobny plik PDF",
-      "groupsHint": "Klikaj strony, aby dodać je do wybranej grupy; Shift+klik dodaje kilka stron naraz",
+      "mode": "Osobny plik dla",
+      "modeAll": "Każdej strony",
+      "modeGroups": "Grup stron",
+      "groupsHint": "Klikaj strony, aby dodać je do wybranej grupy. Shift+klik dodaje kilka naraz.",
       "group": "Grupa {{n}}",
       "newGroup": "Nowa grupa",
       "removeGroup": "Usuń grupę",
-      "action": "Podziel do folderu"
+      "action": "Podziel",
+      "noPages": "brak stron"
     },
     "convert": {
-      "pdfToImages": "PDF → Pliki graficzne",
-      "imagesToPdf": "Grafiki → Dokument PDF",
-      "format": "Format obrazu",
-      "dpi": "Rozdzielczość (DPI)",
-      "actionToImages": "Eksportuj strony do folderu",
-      "actionFromImages": "Utwórz PDF ze zdjęć",
+      "pdfToImages": "PDF → obrazy",
+      "imagesToPdf": "Obrazy → PDF",
+      "dpi": "Rozdzielczość",
+      "actionToImages": "Zapisz obrazy",
+      "actionFromImages": "Utwórz PDF",
       "defaultPdfName": "z_obrazow.pdf",
       "dpiScreen": "Ekran",
       "dpiStandard": "Standard",
       "dpiPrint": "Druk",
       "pages": "Strony",
-      "allPages": "Wszystkie strony"
+      "allPages": "Wszystkie strony",
+      "direction": "Kierunek",
+      "images": "Obrazy"
     },
     "extract": {
-      "action": "Eksportuj do .txt",
+      "action": "Wyodrębnij tekst",
       "chars_one": "{{count}} znak",
       "chars_few": "{{count}} znaki",
       "chars_many": "{{count}} znaków",
       "chars_other": "{{count}} znaku"
-    },
-    "idle": {
-      "empty": "Dodaj pliki PDF, aby zacząć.",
-      "ready_one": "{{count}} strona gotowa do połączenia",
-      "ready_few": "{{count}} strony gotowe do połączenia",
-      "ready_many": "{{count}} stron gotowych do połączenia",
-      "ready_other": "{{count}} strony gotowe do połączenia"
     },
     "toast": {
       "merged_one": "Połączono {{count}} stronę",
@@ -645,7 +603,7 @@
       "extractError": "Nie udało się wyodrębnić tekstu"
     },
     "rotateLeft": "Obróć o 90° w lewo",
-    "rotateAll": "Obróć wszystkie strony o 90° w prawo"
+    "rotateAll": "Obróć wszystkie"
   },
   "duplicates": {
     "status": {
@@ -729,9 +687,15 @@
     "confirmAllCopies_one": "W {{count}} grupie zaznaczono wszystkie kopie, więc nie zostanie żadna.",
     "confirmAllCopies_few": "W {{count}} grupach zaznaczono wszystkie kopie, więc nie zostanie z nich żadna.",
     "confirmAllCopies_many": "W {{count}} grupach zaznaczono wszystkie kopie, więc nie zostanie z nich żadna.",
-    "confirmAllCopies_other": "W {{count}} grupach zaznaczono wszystkie kopie, więc nie zostanie z nich żadna."
+    "confirmAllCopies_other": "W {{count}} grupach zaznaczono wszystkie kopie, więc nie zostanie z nich żadna.",
+    "search": "Czego szukać",
+    "dropTitle": "Upuść folder do przeszukania",
+    "changeFolder": "Zmień folder",
+    "placeholder": "Tu pojawią się duplikaty",
+    "scanAgain": "Skanuj ponownie"
   },
   "tts": {
+    "loadFile": "Wczytaj .txt",
     "status": {
       "synthesizing": "Generowanie mowy…",
       "encoding": "Kodowanie pliku audio…",
@@ -739,7 +703,6 @@
     },
     "text": "Tekst",
     "placeholder": "Wpisz lub wklej tekst, który ma zostać przeczytany…",
-    "counter": "{{chars}} znaków · {{words}} słów",
     "voice": "Głos",
     "engineEdge": "Edge",
     "engineLocal": "Systemowe",
@@ -748,22 +711,15 @@
     "loadingVoices": "Wczytywanie głosów…",
     "language": "Język",
     "voiceLabel": "Głos",
-    "searchVoice": "Szukaj głosu…",
     "noVoices": "Brak dostępnych głosów dla tego silnika.",
     "gender": {
       "male": "męski",
       "female": "żeński"
     },
     "rate": "Tempo mowy",
-    "fileName": "Nazwa pliku",
     "format": "Format",
     "defaultName": "mowa",
-    "preview": "Odsłuch",
     "generate": "Generuj mowę",
-    "idle": {
-      "empty": "Wpisz tekst, aby zacząć.",
-      "ready": "Gotowe · głos: {{voice}}"
-    },
     "toast": {
       "error": "Nie udało się wygenerować mowy"
     },
@@ -775,7 +731,17 @@
     "wordsPerMinute_one": "{{count}} słowo/min",
     "wordsPerMinute_few": "{{count}} słowa/min",
     "wordsPerMinute_many": "{{count}} słów/min",
-    "wordsPerMinute_other": "{{count}} słowa/min"
+    "wordsPerMinute_other": "{{count}} słowa/min",
+    "engine": "Źródło głosów",
+    "done": "Nagranie zapisane",
+    "chars_one": "{{count}} znak",
+    "chars_few": "{{count}} znaki",
+    "chars_many": "{{count}} znaków",
+    "chars_other": "{{count}} znaku",
+    "words_one": "{{count}} słowo",
+    "words_few": "{{count}} słowa",
+    "words_many": "{{count}} słów",
+    "words_other": "{{count}} słowa"
   },
   "transcribe": {
     "dropTitle": "Upuść tutaj film lub nagranie",
@@ -793,12 +759,9 @@
     "start": "Transkrybuj",
     "done": "Zapisano transkrypcję",
     "doneDetail": "{{language}} · trwało {{elapsed}}",
-    "transcript": "Transkrypcja",
     "copied": "Skopiowano tekst",
     "noSpeech": "Nie znaleziono mowy.",
     "modelPromo": {
-      "title": "Ten model Whisper nie jest pobrany",
-      "desc": "Pobierasz go raz, potem działa na tym komputerze bez internetu.",
       "installBtn": "Pobierz ({{size}})",
       "ready": "Model jest gotowy"
     },
@@ -812,7 +775,12 @@
       "loadingModel": "Wczytywanie modelu…",
       "transcribing": "Transkrypcja ({{percent}}%)…",
       "done": "Gotowe"
-    }
+    },
+    "speech": "Mowa",
+    "output": "Wynik",
+    "translateHint": "Turbo nie tłumaczy, wybierz inny model",
+    "copyText": "Kopiuj tekst",
+    "placeholder": "Tu pojawi się transkrypcja"
   },
   "ocr": {
     "dropTitle": "Upuść tutaj obrazy lub PDF",
@@ -821,7 +789,7 @@
     "change": "Zmień pliki",
     "noClipboardImage": "Schowek nie zawiera obrazu.",
     "language": "Język",
-    "searchablePdf": "Zapisz PDF z zaznaczalnym tekstem",
+    "searchablePdf": "PDF z zaznaczalnym tekstem",
     "start": "Rozpoznaj tekst",
     "text": "Tekst",
     "saveTxt": "Zapisz TXT",
@@ -841,9 +809,23 @@
       "page": "Odczytywanie strony {{current}} z {{total}}…",
       "saving": "Zapisywanie PDF…",
       "done": "Gotowe"
-    }
+    },
+    "recognition": "Rozpoznawanie",
+    "placeholder": "Tu pojawi się tekst"
   },
   "download": {
+    "optionsTitle": "Opcje",
+    "pasteShort": "Wklej",
+    "toolbarMax": "Maks:",
+    "toolbarCodec": "Kodek:",
+    "toolbarParallel": "Naraz:",
+    "toolbarLimit": "Limit:",
+    "optMetaShort": "Okładka i metadane",
+    "optSponsorShort": "Wycinaj sponsorów",
+    "optArchiveShort": "Pomijaj już pobrane",
+    "optClipShort": "Fragment",
+    "embedMetaHint": "Zapisuje w pliku okładkę, rozdziały i tagi",
+    "queueEmpty": "Kolejka jest pusta",
     "status": {
       "probing": "Pobieranie informacji o materiale…",
       "thumbnail": "Pobieranie miniatury…",
@@ -881,30 +863,23 @@
       "tiktokDramaLoginOrApp": "To odcinek TikTok Short Drama — TikTok nie udostępnia jego wideo bez zalogowania albo jest dostępny tylko w aplikacji TikTok lub w wybranych regionach. Spróbuj dodać plik cookies TikToka w Ustawieniach → Pliki cookies albo włączyć Ciasteczka z przeglądarki.",
       "tiktokDramaUnavailable": "Ten odcinek TikTok Short Drama nie udostępnia strumienia wideo w przeglądarce — prawdopodobnie jest dostępny tylko w aplikacji TikTok albo w innym regionie."
     },
-    "single": "Pojedynczy link",
     "batch": "Kolejka",
-    "urlPlaceholder": "Wklej link do filmu z YouTube, X lub innego serwisu…",
+    "urlPlaceholder": "Link do filmu",
     "paste": "Wklej ze schowka",
     "check": "Sprawdź",
-    "emptyTitle": "Wklej link, aby zobaczyć dostępne formaty",
-    "emptyBody": "Po sprawdzeniu linku wybierzesz jakość wideo albo samą ścieżkę audio.",
+    "emptyTitle": "Wklej link do filmu",
+    "emptyBody": "YouTube, X, TikTok, Instagram, Vimeo, Twitch i inne. Kilka linków naraz utworzy kolejkę.",
     "modeVideo": "Wideo",
     "modeAudio": "Tylko audio",
     "modeMuxed": "Gotowe pliki",
     "audioCodec": "Format audio",
-    "formats": "Dostępne formaty",
     "colQuality": "Jakość",
-    "colFormat": "Format",
-    "colCodec": "Kodeki",
-    "colSize": "Rozmiar",
-    "auto": "Najlepsza dostępna jakość",
-    "recommended": "Zalecane",
     "audioOnly": "Audio",
     "noFormats": "Brak formatów w tej kategorii.",
-    "playlistBadge_one": "Playlista / Folder ({{count}} film)",
-    "playlistBadge_few": "Playlista / Folder ({{count}} filmy)",
-    "playlistBadge_many": "Playlista / Folder ({{count}} filmów)",
-    "playlistBadge_other": "Playlista / Folder ({{count}} filmów)",
+    "playlistBadge_one": "{{count}} film",
+    "playlistBadge_few": "{{count}} filmy",
+    "playlistBadge_many": "{{count}} filmów",
+    "playlistBadge_other": "{{count}} filmu",
     "downloadPlaylist_one": "Pobierz playlistę ({{count}} film)",
     "downloadPlaylist_few": "Pobierz playlistę ({{count}} filmy)",
     "downloadPlaylist_many": "Pobierz playlistę ({{count}} filmów)",
@@ -913,49 +888,27 @@
     "retryFailed_few": "Ponów niepobrane ({{count}})",
     "retryFailed_many": "Ponów niepobrane ({{count}})",
     "retryFailed_other": "Ponów niepobrane ({{count}})",
-    "queueTitle": "Lista linków",
     "itemStatus": {
       "pending": "Oczekuje",
       "error": "Błąd",
       "skipped": "Pobrany wcześniej"
     },
-    "output": "Zapis",
     "template": "Wzorzec nazwy pliku",
     "subtitles": {
       "label": "Napisy",
       "off": "Brak",
       "site": "Ze strony",
-      "auto": "Ze strony, a gdy brak — Whisper",
-      "modelHint": "Whisper {{model}} tworzy napisy, gdy strona ich nie ma. Model zmienisz w Transkrypcji."
+      "autoShort": "Auto (Whisper)",
+      "modelHint": "Wymaga modelu Whisper {{model}}"
     },
     "download": "Pobierz",
     "downloadAll": "Pobierz wszystkie",
     "addToBatch": "Dopisz do kolejki",
-    "batchTitle_one": "{{count}} link",
-    "batchTitle_few": "{{count}} linki",
-    "batchTitle_many": "{{count}} linków",
-    "batchTitle_other": "{{count}} linku",
-    "batchPlaceholderRunning": "Wklej kolejne linki, jeden w wierszu, aby dopisać je do kolejki…",
     "summary": "Pobrano: {{done}}/{{total}}",
-    "totalSize": "Łączny rozmiar: {{size}}",
-    "totalDuration": "Łączny czas: {{duration}}",
-    "idle": {
-      "empty": "Wklej link i kliknij „Sprawdź”.",
-      "ready": "Wybierz format i kliknij „Pobierz”.",
-      "batchEmpty": "Dodaj linki do kolejki.",
-      "batch_one": "{{count}} link w kolejce",
-      "batch_few": "{{count}} linki w kolejce",
-      "batch_many": "{{count}} linków w kolejce",
-      "batch_other": "{{count}} linku w kolejce"
-    },
     "toast": {
       "done": "Pobieranie zakończone",
       "error": "Pobieranie nie powiodło się",
-      "probeError": "Nie udało się odczytać linku",
-      "addedToBatch_one": "Dopisano {{count}} link do kolejki",
-      "addedToBatch_few": "Dopisano {{count}} linki do kolejki",
-      "addedToBatch_many": "Dopisano {{count}} linków do kolejki",
-      "addedToBatch_other": "Dopisano {{count}} linku do kolejki"
+      "probeError": "Nie udało się odczytać linku"
     },
     "batchFormat": {
       "mode": "Pobieraj",
@@ -965,8 +918,6 @@
       "rateLimit": "Limit prędkości",
       "noLimit": "Bez limitu"
     },
-    "skipArchived": "Pomijaj pobrane wcześniej",
-    "embedMeta": "Okładka i metadane w pliku",
     "selectAll": "Zaznacz wszystkie",
     "selectNone": "Odznacz wszystkie",
     "pending": {
@@ -987,7 +938,6 @@
     "downloadSelected_other": "Pobierz {{count}} z {{total}}",
     "downloadSelected_few": "Pobierz {{count}} z {{total}}",
     "downloadSelected_many": "Pobierz {{count}} z {{total}}",
-    "sponsorblock": "Wytnij fragmenty sponsorowane",
     "sponsorblockHint": "Tylko YouTube. Sponsorzy, autopromocja i prośby o subskrypcję są wycinane według społecznej bazy SponsorBlock.",
     "clip": {
       "title": "Tylko fragment filmu",
@@ -998,7 +948,20 @@
     },
     "skip": "Pomiń",
     "photosTitle": "Pod tym linkiem są zdjęcia",
-    "openInPhotos": "Otwórz w pobieraniu zdjęć"
+    "openInPhotos": "Otwórz w pobieraniu zdjęć",
+    "queuePlaceholder": "Dodaj link do kolejki",
+    "queueEmptyHint": "Możesz wkleić wiele linków naraz, każdy w osobnym wierszu.",
+    "nextLink": "Nowy link",
+    "allFormats": "Wszystkie formaty",
+    "fewerFormats": "Mniej formatów",
+    "views_one": "{{views}} wyświetlenie",
+    "views_few": "{{views}} wyświetlenia",
+    "views_many": "{{views}} wyświetleń",
+    "views_other": "{{views}} wyświetleń",
+    "batchTitle_one": "{{count}} link",
+    "batchTitle_few": "{{count}} linki",
+    "batchTitle_many": "{{count}} linków",
+    "batchTitle_other": "{{count}} linku"
   },
   "upscale": {
     "status": {
@@ -1013,15 +976,13 @@
       "smallerTiles": "Za mało pamięci, kolejna próba z kafelkami {{size}} px"
     },
     "dropTitle": "Upuść obraz do przeskalowania",
-    "dropHint": "lub kliknij, aby wybrać plik ({{formats}})",
+    "dropHint": "Obsługiwane: {{formats}}",
     "models": {
       "general": "Real-ESRGAN · Zdjęcia i grafiki",
       "anime": "Real-ESRGAN · Anime i ilustracje"
     },
     "modelPromo": {
-      "title": "Model AI: {{model}}",
-      "desc": "Wymaga jednorazowego pobrania wag modelu AI do uruchomienia na Twoim komputerze.",
-      "installBtn": "Pobierz i aktywuj model ({{size}})",
+      "installBtn": "Pobierz ({{size}})",
       "ready": "Model AI został pobrany i jest gotowy do użycia!"
     },
     "options": {
@@ -1029,16 +990,12 @@
       "scale": "Powiększenie",
       "scale2x": "2×",
       "scale4x": "4×",
-      "alphaMode": "Obsługa przezroczystości",
+      "alphaMode": "Przezroczystość",
       "alphaSmooth": "Gładka",
       "alphaAi": "AI",
       "antiHalo": "Ochrona krawędzi",
-      "antiHaloHint": "Eliminuje ciemne obwódki na brzegach przezroczystych obiektów"
-    },
-    "idle": {
-      "ready": "Gotowy do powiększenia obrazu.",
-      "done": "Obraz został pomyślnie powiększony.",
-      "needModel": "Pobierz wybrany model AI powyżej, aby rozpocząć."
+      "antiHaloHint": "Eliminuje ciemne obwódki na brzegach przezroczystych obiektów",
+      "alphaMethod": "Metoda"
     },
     "runBtn": "Powiększ",
     "suffix": "_upscaled",
@@ -1057,11 +1014,9 @@
       "lamaMissing": "Brak IOPaint/PyTorch – użyto algorytmu OpenCV (Telea). Aby użyć modelu LaMa: pip install iopaint torch torchvision"
     },
     "dropTitle": "Upuść obraz ze znakiem wodnym",
-    "dropHint": "lub kliknij, aby wybrać plik ({{formats}})",
+    "dropHint": "Obsługiwane: {{formats}}",
     "lamaPromo": {
-      "title": "Model AI LaMa (opcjonalny)",
-      "desc": "Usuwaj znaki wodne z fotorealistyczną jakością, precyzyjnie rekonstruując tło.",
-      "installBtn": "Pobierz i zainstaluj model (~196 MB)",
+      "installBtn": "Pobierz (~196 MB)",
       "ready": "Model LaMa został zainstalowany i aktywowany!"
     },
     "tools": "Narzędzia maski",
@@ -1075,27 +1030,25 @@
     "methods": {
       "telea": "OpenCV · Telea (szybka)",
       "ns": "OpenCV · Navier-Stokes",
-      "lama": "AI · LaMa (najlepsza jakość)",
-      "lamaMissing": "AI · LaMa (niezainstalowany)"
+      "lama": "AI · LaMa (najlepsza jakość)"
     },
     "suffix": "_bez_znaku",
     "backToMask": "Wróć do maski",
     "remove": "Usuń znak wodny",
     "idle": {
-      "paint": "Zamaluj obszar znaku wodnego.",
-      "ready": "Maska gotowa.",
-      "done": "Gotowe – porównaj i zapisz wynik."
+      "paint": "Zamaluj obszar znaku wodnego."
     },
     "toast": {
       "fallback": "Użyto metody zastępczej",
       "error": "Nie udało się usunąć znaku wodnego",
       "loadError": "Nie można otworzyć obrazu",
       "emptyMask": "Najpierw zamaluj znak wodny"
-    }
+    },
+    "mask": "Maska"
   },
   "progress": {
     "bars": "Paski postępu",
-    "reset": "Przywróć przykładowe",
+    "reset": "Przykładowe",
     "newBar": "Nowy etap",
     "noBars": "Dodaj pierwszy pasek.",
     "color": "Kolor",
@@ -1109,8 +1062,7 @@
     "appearance": "Wygląd",
     "title": "Tytuł",
     "titlePlaceholder": "np. Postęp projektu – październik",
-    "banner": "Baner nagłówka",
-    "noBanner": "Brak banera",
+    "banner": "Baner",
     "width": "Szerokość",
     "barHeight": "Wysokość paska",
     "background": "Tło",
@@ -1119,14 +1071,9 @@
     "valuesPercent": "Procenty",
     "valuesCount": "Liczby",
     "showValue": "Pokaż wartości",
-    "preview": "Podgląd na żywo",
     "defaultName": "postep.png",
     "export": "Eksportuj PNG",
     "exporting": "Eksportowanie…",
-    "idle_one": "{{count}} pasek · średnio {{average}}%",
-    "idle_few": "{{count}} paski · średnio {{average}}%",
-    "idle_many": "{{count}} pasków · średnio {{average}}%",
-    "idle_other": "{{count}} paska · średnio {{average}}%",
     "toast": {
       "saved": "Grafika zapisana",
       "error": "Nie udało się wyeksportować grafiki",
@@ -1141,20 +1088,17 @@
       "orange": "Pomarańczowy",
       "pink": "Różowy",
       "gray": "Szary"
-    }
+    },
+    "header": "Nagłówek"
   },
   "jobs": {
     "title": "Zadania",
     "pending": "W kolejce",
-    "activeCount": "{{count}} w toku",
     "openTool": "Przejdź do narzędzia",
-    "clearFinished": "Wyczyść zakończone",
     "clearHistory": "Wyczyść historię",
     "clearHistoryTitle": "Wyczyścić historię zadań?",
-    "clearHistoryBody": "Zakończone zadania z poprzednich uruchomień znikną z listy. Pliki zostają na dysku.",
+    "clearHistoryBody": "Zakończone zadania znikną stąd i ze strony Start. Pliki zostają na dysku.",
     "outputMissing": "Plik został przeniesiony lub usunięty",
-    "collapseDetails": "Zwiń szczegóły",
-    "expandDetails": "Rozwiń szczegóły",
     "toastDone": "{{tool}}: zakończono",
     "toastError": "{{tool}}: błąd",
     "notifyDone": "Zadanie ukończone",
@@ -1162,15 +1106,7 @@
     "retry": "Ponów",
     "openFile": "Otwórz plik",
     "searchHistory": "Szukaj",
-    "filterTool": "Narzędzie",
-    "filterStatus": "Stan",
-    "anyTool": "Wszystkie narzędzia",
-    "anyStatus": "Każdy stan",
     "noHistoryMatches": "Brak pasujących zadań.",
-    "filter": "Filtruj",
-    "removeFilter": "Usuń filtr",
-    "clearFilters": "Wyczyść filtry",
-    "historyCount": "{{shown}} z {{total}}",
     "copyPath": "Kopiuj ścieżkę",
     "copyError": "Kopiuj treść błędu",
     "copyLink": "Kopiuj link",
@@ -1216,18 +1152,14 @@
       "subtitlesSkipped_many": "pominięto {{count}} ścieżek napisów",
       "subtitlesSkipped_other": "pominięto {{count}} ścieżki napisów"
     },
-    "tabNow": "Teraz",
-    "tabHistory": "Historia",
     "today": "Dziś",
     "yesterday": "Wczoraj",
-    "noSessionJobs": "Brak zadań w tej sesji",
-    "showHistory": "Pokaż historię",
-    "historyEmpty": "Historia jest pusta",
     "openWithSettings": "Otwórz z tymi ustawieniami",
     "rerun": "Uruchom ponownie",
     "rerunStarted": "Uruchomiono ponownie",
     "rerunFailed": "Nie udało się uruchomić zadania ponownie",
-    "removeFromHistory": "Usuń z historii"
+    "empty": "Brak zadań",
+    "remove": "Usuń z listy"
   },
   "palette": {
     "title": "Szukaj",
@@ -1235,9 +1167,7 @@
     "noResults": "Brak wyników.",
     "showJobs": "Pokaż zadania",
     "theme": "Przełącz motyw na: {{theme}}",
-    "language": "Zmień język na: {{language}}",
-    "navigate": "wybór",
-    "open": "otwórz"
+    "language": "Zmień język na: {{language}}"
   },
   "rembg": {
     "status": {
@@ -1249,11 +1179,9 @@
       "done": "Tło zostało pomyślnie usunięte."
     },
     "dropTitle": "Upuść obraz do usunięcia tła",
-    "dropHint": "lub kliknij, aby wybrać plik ({{formats}})",
+    "dropHint": "Obsługiwane: {{formats}}",
     "modelPromo": {
-      "title": "Model BiRefNet do usuwania tła",
-      "desc": "Usuwanie tła wymaga rembg, ONNX Runtime i modelu BiRefNet. Instalują się w tle.",
-      "installBtn": "Pobierz i aktywuj AI (~1,1 GB)",
+      "installBtn": "Pobierz (~1,1 GB)",
       "ready": "Model AI jest gotowy do użycia!"
     },
     "options": {
@@ -1273,18 +1201,15 @@
       "bgBlack": "Czarne",
       "bgWhite": "Białe",
       "bgGreen": "Zielone",
-      "chokeNone": "Bez przycinania"
+      "chokeNone": "Bez przycinania",
+      "cutout": "Wycinanie",
+      "edges": "Krawędzie"
     },
     "preview": {
-      "after": "Bez tła",
-      "timeElapsed": "Czas wykonania: {{seconds}}s"
+      "after": "Bez tła"
     },
     "actions": {
       "remove": "Usuń tło"
-    },
-    "idle": {
-      "ready": "Gotowe do usunięcia tła.",
-      "needModel": "Zainstaluj model AI powyżej, aby rozpocząć."
     }
   },
   "engines": {
@@ -1354,44 +1279,32 @@
     "width": "Szerokość (px)",
     "height": "Wysokość (px)",
     "lockAspect": "Zachowaj proporcje",
-    "scalePercent": "Skala procentowa",
-    "presets": "Popularne formaty",
+    "presets": "Gotowy rozmiar",
     "presetOriginal": "Oryginalny",
     "presetFullHd": "Full HD (1920×1080)",
     "preset4k": "4K UHD (3840×2160)",
     "presetSquare": "Kwadrat 1:1 (1080×1080)",
     "presetStory": "Relacja / Stories 9:16 (1080×1920)",
     "presetClassic": "Klasyczny 4:3 (1600×1200)",
-    "filter": "Algorytm skalowania",
+    "filter": "Wygładzanie",
     "filterLanczos": "Lanczos (najlepsza ostrość)",
     "filterBicubic": "Bikubiczny (gładki)",
     "filterBilinear": "Bilinearny (szybki)",
     "filterNearest": "Najbliższy sąsiad (Pixel Art)",
-    "cropPreset": "Proporcje kadru",
+    "cropPreset": "Proporcje",
     "cropFree": "Dowolne",
     "crop1_1": "Kwadrat 1:1",
     "crop16_9": "Panoramiczny 16:9",
     "crop9_16": "Pionowy 9:16",
     "crop4_3": "Standardowy 4:3",
     "crop3_2": "Fotografia 3:2",
-    "rotation": "Obrót",
-    "flip": "Odbicie",
     "rotateLeft": "Obróć o 90° w lewo",
     "rotateRight": "Obróć o 90° w prawo",
-    "rotate180": "Obróć o 180°",
     "flipH": "Odbij w poziomie",
     "flipV": "Odbij w pionie",
-    "toolbox": {
-      "title": "Przybornik",
-      "select": "Wskaźnik / Podgląd",
-      "crop": "Kadrowanie",
-      "resize": "Zmień rozmiar",
-      "transform": "Obrót i odbicie",
-      "reset": "Przywróć oryginalny"
-    },
     "copyClipboard": "Kopiuj do schowka",
     "copied": "Skopiowano obraz do schowka!",
-    "saveAction": "Zapisz obraz jako…",
+    "saveAction": "Zapisz obraz",
     "applyToAll": "Zastosuj do wszystkich",
     "appliedToAll": "Zastosowano ustawienia do wszystkich obrazów w kolejce",
     "processBatch": "Przetwórz i zapisz ({{count}})",
@@ -1411,7 +1324,13 @@
       "error": "Błąd podczas modyfikacji obrazu"
     },
     "dropTitle": "Upuść obrazy do edycji",
-    "dropHint": "Jeden lub więcej plików: {{formats}}"
+    "dropHint": "Jeden lub więcej plików: {{formats}}",
+    "crop": "Kadrowanie",
+    "cropStart": "Kadruj",
+    "size": "Rozmiar",
+    "filterHint": "Sposób uśredniania pikseli przy zmianie rozmiaru",
+    "turn": "Obrót i odbicie",
+    "reset": "Cofnij zmiany"
   },
   "clipboard": {
     "found": "Skopiowany link",
@@ -1423,25 +1342,20 @@
   },
   "transfer": {
     "sendTo": "Prześlij do…",
-    "sendAllTo": "Prześlij wszystkie do…",
-    "modalTitle": "Prześlij plik do innego narzędzia",
+    "modalTitle": "Prześlij do narzędzia",
     "dropTitle": "Otwórz w narzędziu",
     "dropHint": "Upuść, aby wybrać narzędzie",
-    "modalDesc": "Wybierz narzędzie, w którym chcesz kontynuować pracę z tym plikiem.",
-    "sourceFiles": "Przesyłane pliki ({{count}})",
-    "compatibleTools": "Zgodne narzędzia",
-    "noCompatibleTools": "Brak kompatybilnych narzędzi dla tego typu pliku.",
+    "noCompatibleTools": "Żadne narzędzie nie otwiera takich plików.",
     "toastLoaded": "Plik został pomyślnie załadowany do narzędzia",
     "toastLoadedFrom": "Załadowano plik z narzędzia: {{source}}",
     "convertedTitle": "Przekonwertowane obrazy",
     "compressedTitle": "Skompresowane obrazy",
-    "processedTitle": "Wyniki przetwarzania",
-    "openOutputFolder": "Pokaż folder wyjściowy"
+    "processedTitle": "Wyniki przetwarzania"
   },
   "instagram": {
-    "urlPlaceholder": "https://…",
-    "emptyTitle": "Wklej link do posta, zdjęcia, relacji lub profilu",
-    "emptyBody": "Zdjęcia, filmy z postów i całe karuzele zapisują się w pełnej jakości: Instagram, TikTok, Facebook, X, Pinterest, Reddit i inne. Relacje, profile i część postów wymagają pliku cookies.",
+    "urlPlaceholder": "Wklej link do posta, zdjęcia, relacji lub profilu",
+    "emptyTitle": "Tu pojawią się zdjęcia z linku",
+    "emptyBody": "Instagram, TikTok, Facebook, X, Pinterest, Reddit i inne. Relacje, profile i część postów wymagają pliku cookies.",
     "selectAll": "Zaznacz wszystko",
     "selectNone": "Odznacz wszystko",
     "stop": "Zatrzymaj",
@@ -1453,10 +1367,6 @@
     "downloadCount_many": "Pobierz {{count}} plików",
     "downloadCount_other": "Pobierz {{count}} pliku",
     "saved": "Zapisane pliki",
-    "idle": {
-      "empty": "Wklej link do posta, relacji lub profilu",
-      "ready": "Wybierz, co pobrać"
-    },
     "status": {
       "probing": "Odczytywanie posta…",
       "probed": "Post wczytany",
@@ -1499,10 +1409,11 @@
       "itemGone": "{{name}}: nie ma tego już pod linkiem"
     },
     "isVideoTitle": "Pod tym linkiem jest film",
-    "openInVideo": "Otwórz w pobieraniu wideo"
+    "openInVideo": "Otwórz w pobieraniu wideo",
+    "loading": "Wczytywanie…"
   },
   "video_sync": {
-    "dropTitle": "Upuść plik wideo tutaj lub kliknij, aby wybrać",
+    "dropTitle": "Upuść plik wideo tutaj",
     "dropHint": "Obsługuje {{formats}}",
     "changeVideo": "Zmień wideo",
     "errors": {
@@ -1538,7 +1449,9 @@
     "audioSource": "Dźwięk",
     "pickAudio": "Plik audio…",
     "previewLength": "Długość podglądu",
-    "preview": "Podgląd"
+    "preview": "Podgląd",
+    "audioTrack": "Ścieżka lub plik",
+    "playPreview": "Odtwórz podgląd"
   },
   "gif": {
     "speed": "Prędkość",
@@ -1558,12 +1471,13 @@
       "playsCount_other": "{{count}} razy",
       "sizeLimit": "Limit rozmiaru",
       "noLimit": "Bez limitu",
-      "customSize": "Własny…"
+      "customSize": "Własny…",
+      "ditherHint": "Miesza kolory drobnymi kropkami, dzięki czemu przejścia są gładsze",
+      "maxSize": "Najwyżej"
     },
     "gifsicle": {
-      "title": "gifsicle nie jest zainstalowany",
-      "description": "Potrzebny do kompresji stratnej i limitu rozmiaru GIF-ów (~0,3 MB).",
-      "install": "Zainstaluj",
+      "title": "Kompresja stratna i limit rozmiaru",
+      "install": "Zainstaluj (~0,3 MB)",
       "ready": "Zainstalowano gifsicle"
     },
     "errors": {
@@ -1641,7 +1555,8 @@
       "done_other": "Zapisano {{count}} pliku",
       "failed": "{{file}}: {{error}}",
       "targetMissed": "{{file}} przekracza limit rozmiaru ({{size}})."
-    }
+    },
+    "boomerangHint": "Odtwarza do przodu, a potem od końca"
   },
   "errors": {
     "crashTitle": "Coś poszło nie tak",
@@ -1699,12 +1614,10 @@
   "media_convert": {
     "output": "Wynik",
     "format": "Format",
-    "video": "Wideo",
     "audio": "Audio",
-    "audioOnly": "sam dźwięk",
     "byQuality": "Jakość",
-    "bySize": "Rozmiar pliku",
-    "copyOnly": "Tylko kontener",
+    "bySize": "Rozmiar",
+    "copyOnly": "Kopia",
     "codec": "Kodek",
     "qualityLabel": "Jakość",
     "quality": {
@@ -1713,15 +1626,13 @@
       "small": "Mały plik"
     },
     "targetSize": "Docelowy rozmiar",
-    "targetSizeEach": "Dla każdego pliku",
+    "targetSizeEach": "Rozmiar każdego pliku",
     "resolution": "Rozdzielczość",
     "keepResolution": "Bez zmian",
     "mute": "Usuń dźwięk",
     "bitrate": "Przepływność",
     "normalize": "Wyrównaj głośność",
-    "files": "Pliki",
     "dropTitle": "Upuść filmy albo pliki audio",
-    "trim": "Przytnij",
     "wholeFile": "Cały plik",
     "start": "Konwertuj",
     "done_one": "Przekonwertowano plik",
@@ -1748,7 +1659,9 @@
       "subtitlesSkipped": "Napisy obrazkowe mieszczą się tylko w MKV, pominięte w {{format}}: {{count}}",
       "audioReencoded": "Zakodowano ścieżki dźwięku, których nie przyjmuje {{format}}: {{count}}",
       "hdrLost": "{{file}}: HDR nie jest zachowywany, kolory mogą wyglądać bladziej"
-    }
+    },
+    "compression": "Kompresja",
+    "copyHint": "Zmienia się tylko kontener, obraz i dźwięk zostają bez zmian."
   },
   "ffmpegBanner": {
     "title": "FFmpeg nie jest zainstalowany",

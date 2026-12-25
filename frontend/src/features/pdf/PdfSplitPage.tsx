@@ -1,18 +1,18 @@
 import { useMemo } from "react";
-import { Button, Caption1, Field, makeStyles, Radio, RadioGroup, tokens, ToggleButton, Tooltip } from "@fluentui/react-components";
-import { Add16Regular, Delete16Regular } from "@fluentui/react-icons";
-import { DocumentSplit24Regular } from "../../app/customIcons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
+import { SettingsGroup } from "../../components/SettingsPanel";
+import { UiButton, UiSegmented } from "../../design/controls";
+import { PlusIcon, TrashIcon } from "../../design/icons";
 import { api } from "../../lib/bridge";
 import { useJobRunner } from "../../lib/useJobRunner";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { GROUP_COLORS, groupColor } from "./groupColors";
+import { formatPageRange } from "./pageRange";
 import type { PageMark } from "./PdfPageGrid";
 import { SinglePdfTool } from "./SinglePdfTool";
 import { errorMessage } from "../../lib/errors";
-import { useOutputDir } from "../../components/OutputFolderField";
+import { useOutputDir } from "../../components/outputDir";
 import { FIRST_GROUP, usePdfSplitForm, type SplitGroup, type SplitMode } from "./store";
 
 interface SplitResult {
@@ -21,14 +21,8 @@ interface SplitResult {
   outDir: string;
 }
 
-const useStyles = makeStyles({
-  muted: { color: tokens.colorNeutralForeground3 },
-  swatch: { width: "10px", height: "10px", borderRadius: "50%" },
-});
-
 export default function PdfSplitPage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
 
   const form = usePdfSplitForm();
@@ -101,70 +95,79 @@ export default function PdfSplitPage() {
     split.start(() => api.pdf.split(file, outputDir, mode, outputGroups)).catch((err) => notify.error(errorMessage(t, err)));
   };
 
-  const toolbar = mode === "groups" && (
-    <>
-      {groups.map((group, i) => (
-        <ToggleButton
-          key={i}
-          size="small"
-          appearance="subtle"
-          checked={i === active}
-          icon={<span className={styles.swatch} style={{ backgroundColor: groupColor(group.color) }} />}
-          onClick={() => setActive(i)}
-        >
-          {t("pdf.split.group", { n: i + 1 })}
-        </ToggleButton>
-      ))}
-      <Button size="small" appearance="subtle" icon={<Add16Regular />} onClick={addGroup}>
-        {t("pdf.split.newGroup")}
-      </Button>
-      <Tooltip content={t("pdf.split.removeGroup")} relationship="label">
-        <Button
-          size="small"
-          appearance="subtle"
-          icon={<Delete16Regular />}
-          disabled={groups.length === 1 && !groups[0].pages.length}
-          onClick={removeGroup}
-        />
-      </Tooltip>
-    </>
+  const settings = (
+    <SettingsGroup title={t("pdf.split.mode")}>
+      <UiSegmented<SplitMode>
+        options={[
+          { value: "all", label: t("pdf.split.modeAll") },
+          { value: "groups", label: t("pdf.split.modeGroups") },
+        ]}
+        value={mode}
+        ariaLabel={t("pdf.split.mode")}
+        onChange={setMode}
+      />
+      {mode === "groups" && (
+        <>
+          <p className="ui-set-note">{t("pdf.split.groupsHint")}</p>
+          <div className="ui-set-list">
+            {groups.map((group, i) => (
+              <button
+                key={i}
+                type="button"
+                className={i === active ? "is-active" : undefined}
+                aria-pressed={i === active}
+                onClick={() => setActive(i)}
+              >
+                <span className="ui-dot" style={{ backgroundColor: groupColor(group.color) }} />
+                <span>{t("pdf.split.group", { n: i + 1 })}</span>
+                <span className="ui-muted">
+                  {formatPageRange(new Set(group.pages)) || t("pdf.split.noPages")}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="ui-set-buttons">
+            <UiButton size="sm" onClick={addGroup}>
+              <PlusIcon size={13} />
+              {t("pdf.split.newGroup")}
+            </UiButton>
+            <UiButton
+              size="sm"
+              variant="subtle"
+              disabled={groups.length === 1 && !groups[0].pages.length}
+              onClick={removeGroup}
+            >
+              <TrashIcon size={14} />
+              {t("pdf.split.removeGroup")}
+            </UiButton>
+          </div>
+        </>
+      )}
+    </SettingsGroup>
   );
 
   return (
-    <ToolPage toolId="pdf_split">
-      <SinglePdfTool
-        toolId="pdf_split"
-        file={file}
-        onFileChange={changeFile}
-        job={split.job}
-        onCancel={split.cancel}
-        onRun={canStart && start}
-        outputDir={form.outputDir}
-        onOutputDirChange={(dir) => form.set({ outputDir: dir })}
-        action={
-          <Button appearance="primary" icon={<DocumentSplit24Regular />} disabled={!canStart} onClick={start}>
-            {t("pdf.split.action")}
-          </Button>
+    <SinglePdfTool
+      toolId="pdf_split"
+      file={file}
+      onFileChange={changeFile}
+      job={split.job}
+      onCancel={split.cancel}
+      onRun={canStart && start}
+      outputDir={form.outputDir}
+      onOutputDirChange={(dir) => form.set({ outputDir: dir })}
+      runLabel={t("pdf.split.action")}
+      settings={settings}
+      pageMarks={{ marks, onToggle: togglePage }}
+      result={
+        split.result && {
+          title: t("pdf.toast.splitSuccess", { count: split.result.count }),
+          path: split.result.outDir,
+          folder: true,
+          files: split.result.files,
+          sourceToolId: "pdf_split",
         }
-        pageMarks={{ marks, onToggle: togglePage, toolbar }}
-        result={
-          split.result && {
-            title: t("pdf.toast.splitSuccess", { count: split.result.count }),
-            path: split.result.outDir,
-            folder: true,
-            files: split.result.files,
-            sourceToolId: "pdf_split",
-          }
-        }
-      >
-        <Field label={t("pdf.split.mode")}>
-          <RadioGroup value={mode} onChange={(_, d) => setMode(d.value as SplitMode)}>
-            <Radio value="all" label={t("pdf.split.modeAll")} />
-            <Radio value="groups" label={t("pdf.split.modeGroups")} />
-          </RadioGroup>
-        </Field>
-        {mode === "groups" && <Caption1 className={styles.muted}>{t("pdf.split.groupsHint")}</Caption1>}
-      </SinglePdfTool>
-    </ToolPage>
+      }
+    />
   );
 }

@@ -1,7 +1,7 @@
 // Extension lists and display names shared by drop zones, native file dialogs, format pickers and the transfer modal.
 
 import type { TFunction } from "i18next";
-import type { SelectOption } from "../components/Select";
+import type { UiSelectOption } from "../design/controls";
 
 export const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"];
 export const VIDEO_EXTENSIONS = [".mp4", ".mkv", ".mov", ".avi", ".webm", ".flv", ".wmv", ".ts", ".m4v"];
@@ -81,6 +81,6 @@ export function imageFormatLabel(t: TFunction, format: ImageOutputFormat) {
 }
 
 /** Options for a format picker; values stay as given (the backend's ids), labels are display names. */
-export function formatOptions<T extends string>(formats: readonly T[]): SelectOption<T>[] {
+export function formatOptions<T extends string>(formats: readonly T[]): UiSelectOption<T>[] {
   return formats.map((value) => ({ value, label: formatName(value) }));
 }

@@ -1,10 +1,8 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Switch } from "@fluentui/react-components";
-import { DarkTheme24Regular, Folder24Regular, LocalLanguage24Regular, SlideTransition24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
+import { UiSegmented, UiSwitchControl } from "../design/controls";
 import { PathPicker } from "./PathPicker";
-import { Select } from "./Select";
 import { SettingGroup, SettingRow } from "./SettingRow";
 
 const meta = {
@@ -20,33 +18,23 @@ export const Group: Story = {
   render: function Render() {
     const { t } = useTranslation();
     const [theme, setTheme] = useState("system");
-    const [language, setLanguage] = useState("pl");
     const [animations, setAnimations] = useState(true);
-    const [folder, setFolder] = useState("C:\\Users\\demo\\Downloads");
+    const [dir, setDir] = useState("C:\\Users\\demo\\Downloads");
     return (
-      <SettingGroup>
-        <SettingRow icon={DarkTheme24Regular} title={t("settings.theme")} description={t("settings.themeDescription")}>
-          <Select
+      <SettingGroup title={t("settings.appearance")}>
+        <SettingRow title={t("settings.theme")}>
+          <UiSegmented
+            options={["dark", "light", "system"].map((id) => ({ value: id, label: t(`settings.themes.${id}`) }))}
             value={theme}
+            ariaLabel={t("settings.theme")}
             onChange={setTheme}
-            options={(["system", "light", "dark"] as const).map((v) => ({ value: v, label: t(`settings.themes.${v}`) }))}
           />
         </SettingRow>
-        <SettingRow icon={LocalLanguage24Regular} title={t("settings.language")} description={t("settings.languageDescription")}>
-          <Select
-            value={language}
-            onChange={setLanguage}
-            options={[
-              { value: "pl", label: "Polski" },
-              { value: "en", label: "English" },
-            ]}
-          />
+        <SettingRow title={t("settings.animations")} description={t("settings.animationsDescription")}>
+          <UiSwitchControl checked={animations} ariaLabel={t("settings.animations")} onChange={setAnimations} />
         </SettingRow>
-        <SettingRow icon={SlideTransition24Regular} title={t("settings.animations")} description={t("settings.animationsDescription")}>
-          <Switch checked={animations} onChange={(_, d) => setAnimations(d.checked)} />
-        </SettingRow>
-        <SettingRow icon={Folder24Regular} title={t("common.outputFolder")} wide>
-          <PathPicker value={folder} onChange={setFolder} openable />
+        <SettingRow title={t("common.outputFolder")} wide>
+          <PathPicker value={dir} onChange={setDir} />
         </SettingRow>
       </SettingGroup>
     );

@@ -18,7 +18,6 @@ import {
   tokens,
 } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
-import { CATEGORIES, CATEGORY_ACCENTS, SETTINGS_ACCENT } from "../app/tools";
 
 const useStyles = makeStyles({
   section: { display: "flex", flexDirection: "column", gap: "12px", marginBottom: "32px" },
@@ -114,14 +113,6 @@ function Colors() {
           {FOREGROUNDS.map((name) => (
             <Swatch key={name} name={name} color={tokens[name]} />
           ))}
-        </div>
-      </Section>
-      <Section title="Category accents (app/tools.tsx)">
-        <div className={styles.grid}>
-          {CATEGORIES.map((id) => (
-            <Swatch key={id} name={`${id} ${CATEGORY_ACCENTS[id]}`} color={CATEGORY_ACCENTS[id]} />
-          ))}
-          <Swatch name={`settings ${SETTINGS_ACCENT}`} color={SETTINGS_ACCENT} />
         </div>
       </Section>
     </>

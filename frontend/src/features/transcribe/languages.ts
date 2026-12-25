@@ -1,6 +1,6 @@
 // Spoken languages offered by the Transcription tool; Whisper knows more, these cover nearly every request.
 
-import type { SelectOption } from "../../components/Select";
+import type { UiSelectOption } from "../../design/controls";
 
 export const SPOKEN_LANGUAGES = [
   "pl", "en", "de", "uk", "ru", "cs", "sk", "es", "fr", "it", "pt", "nl", "sv", "no", "da", "fi",
@@ -8,7 +8,7 @@ export const SPOKEN_LANGUAGES = [
 ];
 
 /** Options sorted by their name in the UI language; `auto` is the empty value. */
-export function languageOptions(uiLanguage: string, autoLabel: string): SelectOption[] {
+export function languageOptions(uiLanguage: string, autoLabel: string): UiSelectOption[] {
   let names: Intl.DisplayNames | null = null;
   try {
     names = new Intl.DisplayNames([uiLanguage], { type: "language" });

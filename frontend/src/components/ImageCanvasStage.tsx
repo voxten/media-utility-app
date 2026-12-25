@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { makeStyles, Spinner, tokens } from "@fluentui/react-components";
+import { makeStyles, Spinner } from "@fluentui/react-components";
 import { checkerboard } from "../lib/checkerboard";
 import { InteractiveCropOverlay, type CropRect } from "./InteractiveCropOverlay";
 
@@ -13,15 +13,13 @@ const useStyles = makeStyles({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderRadius: tokens.borderRadiusMedium,
     ...checkerboard(),
     padding: "16px",
     boxSizing: "border-box",
   },
   frame: {
     position: "relative",
-    boxShadow: tokens.shadow16,
-    borderRadius: tokens.borderRadiusSmall,
+    borderRadius: "4px",
     lineHeight: 0,
     userSelect: "none",
   },
@@ -31,7 +29,7 @@ const useStyles = makeStyles({
     display: "block",
     userSelect: "none",
     pointerEvents: "none",
-    borderRadius: tokens.borderRadiusSmall,
+    borderRadius: "4px",
   },
 });
 

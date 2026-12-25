@@ -1,27 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Button,
-  Field,
-  makeStyles,
-  MessageBar,
-  MessageBarBody,
-  MessageBarTitle,
-  Switch,
-  Text,
-  Textarea,
-  tokens,
-} from "@fluentui/react-components";
-import { ClipboardPaste16Regular, Copy16Regular, Save16Regular, ScanText24Regular } from "@fluentui/react-icons";
+import { Spinner } from "@fluentui/react-components";
+import { ClipboardPaste16Regular, Copy16Regular, DocumentPdf24Regular, Save16Regular, ScanText24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
-import { Columns } from "../../components/Columns";
 import { DropZone } from "../../components/DropZone";
+import { EmptyState } from "../../components/EmptyState";
 import { FileStrip } from "../../components/FileStrip";
+import { FileThumbnail } from "../../components/FileThumbnail";
+import { Notice } from "../../components/Notice";
 import { useNotify } from "../../components/notify";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { Select } from "../../components/Select";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/SettingsPanel";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { errorMessage } from "../../lib/errors";
 import { allFilesFilter, dialogFilter, formatList } from "../../lib/fileTypes";
@@ -40,15 +33,8 @@ type OcrResult = OcrImagesResult | OcrPdfResult;
 const isPdfResult = (result: OcrResult): result is OcrPdfResult => "pageCount" in result;
 const stem = (path: string) => fileName(path).replace(/\.[^.]+$/, "");
 
-const useStyles = makeStyles({
-  text: { width: "100%" },
-  textarea: { minHeight: "320px", fontSize: tokens.fontSizeBase300, lineHeight: tokens.lineHeightBase300 },
-  empty: { color: tokens.colorNeutralForeground3 },
-});
-
 export default function OcrPage() {
   const { t, i18n } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
   const savedLanguage = useSettings((s) => s.settings?.ocrLanguage);
   const updateSettings = useSettings((s) => s.update);
@@ -181,122 +167,137 @@ export default function OcrPage() {
   useToolShortcuts({ run: canStart && start, open: browse });
 
   const pasteButton = (
-    <Button icon={<ClipboardPaste16Regular />} onClick={paste}>
+    <UiButton size="sm" onClick={paste}>
+      <ClipboardPaste16Regular />
       {t("ocr.paste")}
-    </Button>
+    </UiButton>
   );
 
   const languageError = languagesError && (
-    <MessageBar intent="warning" layout="multiline">
-      <MessageBarBody>
-        <MessageBarTitle>{t("ocr.errors.languages")}</MessageBarTitle>
-        {languagesError}
-      </MessageBarBody>
-    </MessageBar>
+    <Notice error title={t("ocr.errors.languages")}>
+      {languagesError}
+    </Notice>
   );
 
   if (!sources.length) {
     return (
-      <ToolPage toolId="ocr" actions={pasteButton}>
-        {languageError}
-        <DropZone
-          fill
-          icon={ScanText24Regular}
-          title={t("ocr.dropTitle")}
-          hint={t("ocr.dropHint", { formats: formatList(OCR_EXTENSIONS) })}
-          accept={OCR_EXTENSIONS}
-          onFiles={accept}
-          onBrowse={browse}
-        />
-      </ToolPage>
+      <Workbench
+        toolId="ocr"
+        actions={pasteButton}
+        notice={languageError}
+        empty={
+          <DropZone
+            fill
+            icon={ScanText24Regular}
+            title={t("ocr.dropTitle")}
+            hint={t("ocr.dropHint", { formats: formatList(OCR_EXTENSIONS) })}
+            accept={OCR_EXTENSIONS}
+            onFiles={accept}
+            onBrowse={browse}
+          />
+        }
+      />
     );
   }
 
   const result = job.result;
   const pdfResult = result && isPdfResult(result) ? result : null;
+  const savesPdf = pdf && form.searchablePdf;
 
-  const settingsPanel = (
-    <Panel>
-      <Field label={t("ocr.language")}>
-        <Select
+  const settings = (
+    <SettingsGroup title={t("ocr.recognition")}>
+      <SettingsRow label={t("ocr.language")}>
+        <UiSelect
           searchable={options.length > 8}
           options={options}
           value={language}
           disabled={!options.length}
+          ariaLabel={t("ocr.language")}
           onChange={pickLanguage}
         />
-      </Field>
+      </SettingsRow>
       {pdf && (
-        <>
-          <Switch
-            checked={form.searchablePdf}
-            label={t("ocr.searchablePdf")}
-            onChange={(_, d) => form.set({ searchablePdf: d.checked })}
-          />
-          {form.searchablePdf && (
-            <OutputFolderField value={form.outputDir} onChange={(dir) => form.set({ outputDir: dir })} />
-          )}
-        </>
+        <SettingsSwitch
+          label={t("ocr.searchablePdf")}
+          checked={form.searchablePdf}
+          onChange={(searchablePdf) => form.set({ searchablePdf })}
+        />
       )}
-    </Panel>
+    </SettingsGroup>
   );
 
   return (
-    <ToolPage toolId="ocr" actions={pasteButton}>
-      {languageError}
-      <Columns side={settingsPanel}>
-        <Panel title={pdf ? fileName(sources[0]) : t("common.filesTitle", { count: sources.length })}>
-          {!pdf && (
-            <FileStrip files={sources} selected={selected} onSelect={setSelected} onRemove={removeSource} />
+    <Workbench
+      toolId="ocr"
+      actions={pasteButton}
+      onBrowse={browse}
+      browseLabel={t("ocr.change")}
+      onFiles={accept}
+      notice={
+        <>
+          {languageError}
+          {pdfResult && form.searchablePdf && !pdfResult.outPath && pdfResult.recognized === 0 && (
+            <Notice>{t("ocr.pdfHadText")}</Notice>
           )}
-          <DropZone
-            compact
-            title={t("ocr.change")}
-            accept={OCR_EXTENSIONS}
-            onFiles={accept}
-            onBrowse={browse}
-          />
-        </Panel>
-
-        {pdfResult && form.searchablePdf && !pdfResult.outPath && pdfResult.recognized === 0 && (
-          <MessageBar intent="info">
-            <MessageBarBody>{t("ocr.pdfHadText")}</MessageBarBody>
-          </MessageBar>
+        </>
+      }
+      settings={settings}
+    >
+      <FileHead
+        name={sources.length === 1 ? fileName(sources[0]) : t("common.filesTitle", { count: sources.length })}
+        title={sources.join("\n")}
+        onRemove={() => {
+          job.reset();
+          form.set({ sources: [], text: "" });
+        }}
+      >
+        {form.text && (
+          <>
+            <UiButton size="sm" variant="subtle" onClick={copy}>
+              <Copy16Regular />
+              {t("common.copy")}
+            </UiButton>
+            <UiButton size="sm" variant="subtle" onClick={saveText}>
+              <Save16Regular />
+              {t("ocr.saveTxt")}
+            </UiButton>
+          </>
         )}
-
-        {(result || form.text) && (
-          <Panel
-            title={t("ocr.text")}
-            actions={
-              <>
-                <Button appearance="subtle" icon={<Copy16Regular />} disabled={!form.text} onClick={copy}>
-                  {t("common.copy")}
-                </Button>
-                <Button appearance="subtle" icon={<Save16Regular />} disabled={!form.text} onClick={saveText}>
-                  {t("ocr.saveTxt")}
-                </Button>
-              </>
-            }
-          >
-            {result && !result.text && !form.text ? (
-              <Text className={styles.empty}>{t("ocr.noText")}</Text>
-            ) : (
-              <Textarea
-                className={styles.text}
-                textarea={{ className: styles.textarea, spellCheck: false }}
-                resize="vertical"
-                value={form.text}
-                aria-label={t("ocr.text")}
-                onChange={(_, d) => form.set({ text: d.value })}
-              />
-            )}
-          </Panel>
-        )}
-      </Columns>
+      </FileHead>
+      {form.text || result?.text ? (
+        <textarea
+          className="ui-wb-text"
+          spellCheck={false}
+          value={form.text}
+          aria-label={t("ocr.text")}
+          onChange={(e) => form.set({ text: e.target.value })}
+        />
+      ) : (
+        <div className="ui-wb-preview">
+          {result ? (
+            <EmptyState icon={ScanText24Regular} title={t("ocr.noText")} />
+          ) : job.running ? (
+            <Spinner />
+          ) : pdf ? (
+            <EmptyState icon={DocumentPdf24Regular} title={t("ocr.placeholder")} />
+          ) : (
+            <span className="ui-wb-thumb">
+              <FileThumbnail path={sources[selected]} />
+            </span>
+          )}
+        </div>
+      )}
+      {sources.length > 1 && (
+        <FileStrip files={sources} selected={selected} onSelect={setSelected} onRemove={removeSource} />
+      )}
 
       <ActionBar
         job={job.job}
-        idleText={t("common.idle.ready")}
+        fields={
+          savesPdf ? (
+            <OutputFields dir={form.outputDir} onDirChange={(dir) => form.set({ outputDir: dir })} />
+          ) : undefined
+        }
         result={
           !!pdfResult?.outPath && {
             title: t("ocr.pdfDone"),
@@ -307,10 +308,10 @@ export default function OcrPage() {
         }
         onCancel={job.cancel}
       >
-        <Button appearance="primary" icon={<ScanText24Regular />} disabled={!canStart} onClick={start}>
+        <RunButton disabled={!canStart} onClick={start}>
           {t("ocr.start")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

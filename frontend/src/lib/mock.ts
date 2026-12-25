@@ -190,6 +190,13 @@ export function createMockBackend(emit: Emit) {
     status: "pending" | "running" | "done" | "error" | "cancelled";
     percent: number;
     size?: number;
+    total?: number;
+    thumbnail?: string;
+    uploader?: string;
+    length?: number;
+    height?: number | null;
+    ext?: string;
+    site?: string;
   }
   interface MockQueue {
     items: MockQueueItem[];
@@ -209,17 +216,39 @@ export function createMockBackend(emit: Emit) {
       percent,
       message: runningItems.length > 1 ? "download.status.downloadingMany" : "download.status.downloading",
       params: runningItems.length > 1 ? { count: runningItems.length } : {},
-      running: runningItems.map((item) => ({ index: item.index, percent: item.percent, speed: MOCK_ITEM_SPEED, total: 24_500_000 })),
+      running: runningItems.map((item) => {
+        const total = item.total ?? 24_500_000;
+        const downloaded = Math.round((item.percent / 100) * total);
+        const eta = Math.max(1, Math.round((total - downloaded) / MOCK_ITEM_SPEED));
+        return { index: item.index, percent: item.percent, speed: MOCK_ITEM_SPEED, downloaded, total, eta };
+      }),
       order: [...queue.order],
       speed: runningItems.length ? runningItems.length * MOCK_ITEM_SPEED : undefined,
     });
   };
 
   /** A queue of links downloaded `downloadParallel` at a time; links containing "fail" fail. */
-  const simulateBatch = (urls: string[], outdir: string): string => {
+  const simulateBatch = (urls: string[], outdir: string, mode = "video", maxHeight = 0, audioCodec = "mp3"): string => {
     const jobId = `mock${++counter}`;
     const queue: MockQueue = {
-      items: urls.map((url, index) => ({ index, url, title: url, status: "pending", percent: 0 })),
+      items: urls.map((url, index) => {
+        const isAudio = mode === "audio";
+        const height = isAudio ? null : (maxHeight || (index === 0 ? 2160 : 1080));
+        return {
+          index,
+          url,
+          title: `Jak działa Media Studio #${index + 1}`,
+          status: "pending",
+          percent: 0,
+          total: 24_500_000 + index * 5_000_000,
+          thumbnail: fakePhoto(index),
+          uploader: url.includes("x.com") ? "@studio" : "Demo Channel",
+          length: 420 + index * 115,
+          height,
+          ext: isAudio ? audioCodec : "mp4",
+          site: url.includes("x.com") ? "X" : "YouTube",
+        };
+      }),
       order: urls.map((_, index) => index),
       outdir,
       closed: false,
@@ -237,7 +266,20 @@ export function createMockBackend(emit: Emit) {
       message: null,
       params: {},
     });
-    queue.items.forEach((item) => emit("job:partial", { jobId, data: { index: item.index, url: item.url, status: "pending" } }));
+    const itemPayload = (item: MockQueueItem, extra: Record<string, unknown> = {}) => ({
+      index: item.index,
+      url: item.url,
+      title: item.title,
+      status: item.status,
+      thumbnail: item.thumbnail,
+      uploader: item.uploader,
+      length: item.length,
+      height: item.height,
+      ext: item.ext,
+      site: item.site,
+      ...extra,
+    });
+    queue.items.forEach((item) => emit("job:partial", { jobId, data: itemPayload(item) }));
     const timer = window.setInterval(() => {
       for (const item of queue.items) {
         if (item.status !== "running") continue;
@@ -245,13 +287,12 @@ export function createMockBackend(emit: Emit) {
         if (item.percent < 100) continue;
         const failed = item.url.includes("fail");
         item.status = failed ? "error" : "done";
-        item.title = failed ? item.url : `Film #${item.index + 1}`;
-        item.size = failed ? undefined : 24_500_000 + item.index * 5_000_000;
+        item.size = failed ? undefined : item.total;
         emit("job:partial", {
           jobId,
           data: failed
-            ? { index: item.index, url: item.url, title: item.title, status: "error", error: "Video unavailable" }
-            : { index: item.index, url: item.url, title: item.title, status: "done", size: item.size, duration: 2.5 },
+            ? itemPayload(item, { title: item.url, error: "Video unavailable" })
+            : itemPayload(item, { size: item.size, duration: 2.5 }),
         });
       }
       let busy = queue.items.filter((item) => item.status === "running").length;
@@ -261,7 +302,7 @@ export function createMockBackend(emit: Emit) {
         if (item.status !== "pending") continue;
         item.status = "running";
         busy += 1;
-        emit("job:partial", { jobId, data: { index, url: item.url, title: item.title, status: "running" } });
+        emit("job:partial", { jobId, data: itemPayload(item) });
       }
       reportBatch(jobId, queue);
       if (busy > 0 || queue.items.some((item) => item.status === "pending")) return;
@@ -269,9 +310,13 @@ export function createMockBackend(emit: Emit) {
       running.delete(jobId);
       queue.closed = true;
       const items = queue.order.map((index) => {
-        const { url, title, status, size } = queue.items[index];
-        const base = { index, url, title, status, size };
-        return status === "done" ? { ...base, duration: 2.5 } : status === "error" ? { ...base, error: "Video unavailable" } : base;
+        const item = queue.items[index];
+        const base = itemPayload(item, { size: item.size });
+        return item.status === "done"
+          ? { ...base, duration: 2.5 }
+          : item.status === "error"
+            ? { ...base, error: "Video unavailable" }
+            : base;
       });
       const done = items.filter((item) => item.status === "done");
       emit("job:done", {
@@ -280,7 +325,7 @@ export function createMockBackend(emit: Emit) {
           items,
           succeeded: done.length,
           failed: items.filter((item) => item.status === "error").length,
-          totalSize: done.reduce((acc, item) => acc + (item.size ?? 0), 0),
+          totalSize: done.reduce((acc, item) => acc + (queue.items[item.index].size ?? 0), 0),
           totalDuration: done.length * 2.5,
           outdir,
         },
@@ -502,6 +547,7 @@ export function createMockBackend(emit: Emit) {
         const muxed = { id: "18", kind: "muxed", ext: "mp4", height: 360, fps: 30, vcodec: "avc1.42001E", acodec: "mp4a.40.2", filesize: 21_000_000, note: "" };
         return simulateJob("download.probe", url, {
           url,
+          id: "demo",
           title: "Jak działa Media Studio – przegląd funkcji",
           uploader: "Demo Channel",
           duration: 754,
@@ -532,13 +578,13 @@ export function createMockBackend(emit: Emit) {
         }, 900);
       },
       start: () => simulateJob("download", "Demo video", { title: "Demo video", path: "", outdir: "C:\\Downloads" }),
-      batch: (params?: { urls?: string[]; outdir?: string }) => {
+      batch: (params?: { urls?: string[]; outdir?: string; mode?: string; maxHeight?: number; audioCodec?: string }) => {
         const urls = params?.urls?.filter((u) => u.trim()) ?? [
           "https://youtube.com/watch?v=demo1",
           "https://youtube.com/watch?v=demo2",
         ];
         mockPendingQueue = [];
-        return ok(simulateBatch(urls, params?.outdir || "C:\\Downloads"));
+        return ok(simulateBatch(urls, params?.outdir || "C:\\Downloads", params?.mode, params?.maxHeight, params?.audioCodec));
       },
       pending_queue: () =>
         ok(

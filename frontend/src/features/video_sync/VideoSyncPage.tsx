@@ -1,36 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Button,
-  Field,
-  Input,
-  makeStyles,
-  Spinner,
-  tokens,
-} from "@fluentui/react-components";
-import { Play16Regular, Save16Regular, VideoSwitch20Regular } from "@fluentui/react-icons";
+import { Spinner } from "@fluentui/react-components";
+import { VideoSwitch20Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { OutputFolderField, useOutputDir } from "../../components/OutputFolderField";
-import { Select } from "../../components/Select";
-import { SliderField } from "../../components/SliderField";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
+import { SingleFileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSelect, UiSlider } from "../../design/controls";
+import { PlayIcon } from "../../design/icons";
 import { api } from "../../lib/bridge";
+import { errorMessage } from "../../lib/errors";
 import { allFilesFilter, dialogFilter, formatList, formatName, VIDEO_EXTENSIONS } from "../../lib/fileTypes";
-import { fileName, joinPath } from "../../lib/format";
-
+import { fileName, formatDuration, joinPath } from "../../lib/format";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { useJobRunner } from "../../lib/useJobRunner";
-import { OFFSET_LIMIT_SEC, WaveformTimeline } from "./WaveformTimeline";
-import { errorMessage } from "../../lib/errors";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { useVideoSyncForm, type ExportMode } from "./store";
+import { OFFSET_LIMIT_SEC, WaveformTimeline } from "./WaveformTimeline";
 
 const WAVEFORM_POINTS = 4000;
 const PREVIEW_LENGTHS = [10, 15, 30, 60];
-
 
 interface ExportResult {
   outputPath: string;
@@ -39,28 +32,7 @@ interface ExportResult {
   offsetSec: number;
 }
 
-const useStyles = makeStyles({
-  player: {
-    display: "block",
-    width: "100%",
-    maxHeight: "360px",
-    aspectRatio: "16 / 9",
-    objectFit: "contain",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground3,
-  },
-  row: { display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" },
-  offset: { flexBasis: "100%" },
-  source: { minWidth: "260px" },
-  length: { width: "120px" },
-  output: { flex: "1 1 320px", minWidth: 0 },
-  name: { width: "240px" },
-  mode: { minWidth: "240px" },
-});
-
-
 export default function VideoSyncPage() {
-  const styles = useStyles();
   const { t } = useTranslation();
   const notify = useNotify();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -213,40 +185,108 @@ export default function VideoSyncPage() {
 
   if (!video) {
     return (
-      <ToolPage toolId="video_sync">
-        <DropZone
-          fill
-          icon={VideoSwitch20Regular}
-          title={t("video_sync.dropTitle")}
-          hint={t("video_sync.dropHint", { formats: formatList(VIDEO_EXTENSIONS) })}
-          accept={VIDEO_EXTENSIONS}
-          onFiles={(files) => files[0] && loadVideo(files[0])}
-          onBrowse={browseVideo}
-        />
-      </ToolPage>
+      <Workbench
+        toolId="video_sync"
+        empty={
+          <DropZone
+            fill
+            icon={VideoSwitch20Regular}
+            title={t("video_sync.dropTitle")}
+            hint={t("video_sync.dropHint", { formats: formatList(VIDEO_EXTENSIONS) })}
+            accept={VIDEO_EXTENSIONS}
+            onFiles={(files) => files[0] && loadVideo(files[0])}
+            onBrowse={browseVideo}
+          />
+        }
+      />
     );
   }
 
+  const settings = (
+    <>
+      <SettingsGroup title={t("video_sync.audioSource")}>
+        <SettingsRow label={t("video_sync.audioTrack")} stacked>
+          <UiSelect
+            options={[
+              ...video.audioTracks.map((_, i) => ({ value: String(i), label: trackLabel(i) })),
+              ...(externalAudio ? [{ value: "external", label: fileName(externalAudio.path) }] : []),
+              { value: "pick", label: t("video_sync.pickAudio") },
+            ]}
+            value={String(source)}
+            ariaLabel={t("video_sync.audioTrack")}
+            onChange={(v) => {
+              if (v === "pick") browseAudio();
+              else if (v === "external") form.set({ source: "external" });
+              else form.set({ source: Number(v), trackIndex: Number(v) });
+            }}
+          />
+        </SettingsRow>
+        <UiSlider
+          label={t("video_sync.offset")}
+          value={Math.round(offsetSec * 1000)}
+          min={-OFFSET_LIMIT_SEC * 1000}
+          max={OFFSET_LIMIT_SEC * 1000}
+          format={(ms) => `${ms > 0 ? "+" : ""}${ms} ms`}
+          onChange={(ms) => setOffsetSec(ms / 1000)}
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("video_sync.preview")}>
+        <SettingsRow label={t("video_sync.previewLength")}>
+          <UiSelect
+            options={PREVIEW_LENGTHS.map((len) => ({ value: String(len), label: `${len} s` }))}
+            value={String(previewDuration)}
+            ariaLabel={t("video_sync.previewLength")}
+            onChange={(v) => form.set({ previewDuration: Number(v) })}
+          />
+        </SettingsRow>
+        <div className="ui-set-buttons">
+          <UiButton size="sm" disabled={previewing} onClick={generatePreview}>
+            {previewing ? <Spinner size="extra-tiny" /> : <PlayIcon size={12} />}
+            {t("video_sync.playPreview")}
+          </UiButton>
+        </div>
+      </SettingsGroup>
+      <SettingsGroup>
+        <SettingsRow label={t("video_sync.export.mode")} stacked>
+          <UiSelect<ExportMode>
+            options={(["fast_copy", "reencode"] as const).map((m) => ({ value: m, label: modeLabel[m] }))}
+            value={exportMode}
+            ariaLabel={t("video_sync.export.mode")}
+            onChange={(next) => form.set({ exportMode: next })}
+          />
+        </SettingsRow>
+      </SettingsGroup>
+    </>
+  );
+
   return (
-    <ToolPage toolId="video_sync">
-      <Panel
-        title={video.fileName}
-        actions={
-          <Button appearance="subtle" icon={<VideoSwitch20Regular />} onClick={browseVideo}>
-            {t("video_sync.changeVideo")}
-          </Button>
-        }
-      >
+    <Workbench
+      toolId="video_sync"
+      onBrowse={browseVideo}
+      browseLabel={t("video_sync.changeVideo")}
+      onFiles={(files) => files[0] && loadVideo(files[0])}
+      settings={settings}
+    >
+      <SingleFileHead
+        path={video.path}
+        toolId="video_sync"
+        info={formatDuration(video.duration)}
+        onRemove={() => {
+          runner.reset();
+          form.set({ video: null, externalAudio: null, externalWave: null, previewClip: null });
+        }}
+      />
+      <div className="ui-wb-preview">
         <video
           ref={videoRef}
-          className={styles.player}
           src={previewClip?.url}
           poster={video.thumbnail || undefined}
           controls={!!previewClip}
           loop
           onTimeUpdate={(e) => previewClip && setPlayheadSec(previewClip.startSec + e.currentTarget.currentTime)}
         />
-
+      </div>
+      <div className="ui-wb-strip">
         <WaveformTimeline
           duration={video.duration}
           frameAspect={video.hasVideo && video.height > 0 ? video.width / video.height : 0}
@@ -261,73 +301,31 @@ export default function VideoSyncPage() {
           previewDuration={previewDuration}
           onPreviewStartChange={setPreviewStartSec}
         />
-
-        <div className={styles.row}>
-          <div className={styles.offset}>
-            <SliderField
-              label={t("video_sync.offset")}
-              value={Math.round(offsetSec * 1000)}
-              min={-OFFSET_LIMIT_SEC * 1000}
-              max={OFFSET_LIMIT_SEC * 1000}
-              format={(ms) => `${ms > 0 ? "+" : ""}${ms} ms`}
-              onChange={(ms) => setOffsetSec(ms / 1000)}
-            />
-          </div>
-
-          <Field label={t("video_sync.audioSource")} className={styles.source}>
-            <Select
-              options={[
-                ...video.audioTracks.map((_, i) => ({ value: String(i), label: trackLabel(i) })),
-                ...(externalAudio ? [{ value: "external", label: fileName(externalAudio.path) }] : []),
-                { value: "pick", label: t("video_sync.pickAudio") },
-              ]}
-              value={String(source)}
-              onChange={(v) => {
-                if (v === "pick") browseAudio();
-                else if (v === "external") form.set({ source: "external" });
-                else form.set({ source: Number(v), trackIndex: Number(v) });
-              }}
-            />
-          </Field>
-
-          <Field label={t("video_sync.previewLength")} className={styles.length}>
-            <Select
-              options={PREVIEW_LENGTHS.map((len) => ({ value: String(len), label: `${len} s` }))}
-              value={String(previewDuration)}
-              onChange={(v) => form.set({ previewDuration: Number(v) })}
-            />
-          </Field>
-
-          <Button icon={previewing ? <Spinner size="tiny" /> : <Play16Regular />} disabled={previewing} onClick={generatePreview}>
-            {t("video_sync.preview")}
-          </Button>
-        </div>
-
-        <div className={styles.row}>
-          <OutputFolderField value={outputDir} onChange={(dir) => form.set({ outputDir: dir })} className={styles.output} />
-          <Field label={t("common.fileName")} className={styles.name}>
-            <Input value={outputName} onChange={(_, d) => form.set({ outputName: d.value })} />
-          </Field>
-          <Field label={t("video_sync.export.mode")} className={styles.mode}>
-            <Select
-              options={(["fast_copy", "reencode"] as const).map((m) => ({ value: m, label: modeLabel[m] }))}
-              value={exportMode}
-              onChange={(next: ExportMode) => form.set({ exportMode: next })}
-            />
-          </Field>
-        </div>
-      </Panel>
+      </div>
 
       <ActionBar
         job={runner.job}
-        idleText={video ? t("common.idle.ready") : t("common.idle.pickFile")}
-        result={runner.result && { title: t("video_sync.export.success"), path: runner.result.outputPath, sourceToolId: "video_sync" }}
+        fields={
+          <OutputFields
+            dir={outputDir}
+            onDirChange={(dir) => form.set({ outputDir: dir })}
+            name={outputName}
+            onNameChange={(name) => form.set({ outputName: name })}
+          />
+        }
+        result={
+          runner.result && {
+            title: t("video_sync.export.success"),
+            path: runner.result.outputPath,
+            sourceToolId: "video_sync",
+          }
+        }
         onCancel={runner.cancel}
       >
-        <Button appearance="primary" icon={<Save16Regular />} disabled={!canExport} onClick={startExport}>
+        <RunButton disabled={!canExport} onClick={startExport}>
           {t("video_sync.export.action")}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

@@ -1,27 +1,16 @@
-import { useMemo } from "react";
-import {
-  Badge,
-  Button,
-  Caption1,
-  makeStyles,
-  tokens,
-  Tooltip,
-} from "@fluentui/react-components";
-import {
-  ArrowRight16Regular,
-  FolderOpen16Regular,
-} from "@fluentui/react-icons";
+// What a batch run saved, file by file; shown in the work area until it is closed.
+// The totals and "Show in folder" are in the ActionBar.
+
+import { FolderOpen16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { useOpenPath } from "../lib/useOpenPath";
+import { UiButton } from "../design/controls";
 import { fileName, formatBytes } from "../lib/format";
-import { useTransferStore } from "../stores/transfer";
+import { useOpenPath } from "../lib/useOpenPath";
 import { FileThumbnail } from "./FileThumbnail";
-import { Panel } from "./Panel";
+import { FileHead } from "./Workbench";
 
 export interface AfterGalleryItem {
   file: string;
-  dest?: string;
-  name?: string;
   originalSize?: number;
   size?: number;
   savedPercent?: number;
@@ -34,188 +23,70 @@ export interface AfterGalleryItem {
 
 interface AfterGalleryProps {
   title: string;
-  items?: AfterGalleryItem[];
-  files?: string[];
-  outputDir?: string;
-  sourceToolId?: string;
-  /** One-line result summary shown next to the title. */
-  summary?: string;
+  items: AfterGalleryItem[];
+  onClose: () => void;
 }
 
-const useStyles = makeStyles({
-  titleGroup: {
-    display: "flex",
-    alignItems: "baseline",
-    gap: "8px",
-    flexWrap: "wrap",
-  },
-  summary: {
-    color: tokens.colorNeutralForeground3,
-    fontWeight: tokens.fontWeightRegular,
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
-    gap: "12px",
-    maxHeight: "440px",
-    overflowY: "auto",
-  },
-  tile: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px",
-    padding: "8px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke3}`,
-    minWidth: 0,
-  },
-  thumbBox: {
-    width: "100%",
-    aspectRatio: "1 / 1",
-    maxHeight: "140px",
-    display: "grid",
-    placeItems: "center",
-    borderRadius: tokens.borderRadiusSmall,
-    backgroundColor: tokens.colorNeutralBackground3,
-    overflow: "hidden",
-  },
-  thumbImg: {
-    maxWidth: "100%",
-    maxHeight: "100%",
-    objectFit: "contain",
-  },
-  nameRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "4px",
-    minWidth: 0,
-  },
-  fileName: {
-    flexGrow: 1,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightSemibold,
-    whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-  },
-  metaRow: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "4px",
-    color: tokens.colorNeutralForeground3,
-    fontSize: tokens.fontSizeBase100,
-  },
-});
-
-export function AfterGallery({ title, items, files, outputDir, sourceToolId, summary }: AfterGalleryProps) {
+function ResultTile({ item }: { item: AfterGalleryItem }) {
   const { t } = useTranslation();
-  const { openPath, reveal } = useOpenPath();
-  const styles = useStyles();
-
-  const normalizedItems = useMemo<AfterGalleryItem[]>(() => {
-    if (items && items.length > 0) return items;
-    if (files && files.length > 0) return files.map((f) => ({ file: f, dest: f, name: fileName(f) }));
-    return [];
-  }, [items, files]);
-
-  const allDestFiles = useMemo(
-    () => normalizedItems.map((it) => it.dest || it.file).filter((p): p is string => Boolean(p)),
-    [normalizedItems]
-  );
-
-  if (!normalizedItems.length) return null;
+  const { reveal } = useOpenPath();
+  const name = fileName(item.file);
+  const size =
+    item.width && item.height
+      ? `${item.width}×${item.height}`
+      : item.originalSize && item.size
+        ? `${formatBytes(item.originalSize)} → ${formatBytes(item.size)}`
+        : item.size
+          ? formatBytes(item.size)
+          : null;
+  const saving = item.note ?? (item.savedPercent && item.savedPercent > 0 ? `−${item.savedPercent}%` : null);
 
   return (
-    <Panel
-      title={
-        <span className={styles.titleGroup}>
-          {title}
-          {summary && <Caption1 className={styles.summary}>{summary}</Caption1>}
-        </span>
-      }
-      actions={
-        <>
-          {outputDir && (
-            <Button
-              appearance="subtle"
-              icon={<FolderOpen16Regular />}
-              onClick={() => openPath(outputDir)}
-            >
-              {t("transfer.openOutputFolder")}
-            </Button>
-          )}
-          {allDestFiles.length > 0 && (
-            <Button
-              icon={<ArrowRight16Regular />}
-              onClick={() => useTransferStore.getState().openModal(allDestFiles, sourceToolId)}
-            >
-              {t("transfer.sendAllTo")}
-            </Button>
-          )}
-        </>
-      }
-    >
-      <div className={styles.grid}>
-        {normalizedItems.map((item, idx) => {
-          const path = item.dest || item.file;
-          const name = item.name || fileName(path);
-
-          return (
-            <div key={`${path}-${idx}`} className={styles.tile}>
-              <div className={styles.thumbBox}>
-                {item.dataUrl ? (
-                  <img src={item.dataUrl} alt={name} className={styles.thumbImg} loading="lazy" />
-                ) : (
-                  <FileThumbnail path={path} className={styles.thumbImg} />
-                )}
-              </div>
-
-              <div className={styles.nameRow}>
-                <span className={styles.fileName} title={name}>
-                  {name}
-                </span>
-                <Tooltip content={t("common.showInFolder")} relationship="label">
-                  <Button
-                    size="small"
-                    appearance="subtle"
-                    icon={<FolderOpen16Regular />}
-                    onClick={() => reveal(path)}
-                  />
-                </Tooltip>
-              </div>
-
-              <div className={styles.metaRow}>
-                {item.width && item.height ? (
-                  <span>
-                    {item.width}×{item.height}
-                  </span>
-                ) : item.originalSize && item.size ? (
-                  <span>
-                    {formatBytes(item.originalSize)} → {formatBytes(item.size)}
-                  </span>
-                ) : item.size ? (
-                  <span>{formatBytes(item.size)}</span>
-                ) : null}
-
-                {item.note ? (
-                  <Badge size="small" appearance="tint" color="informative">
-                    {item.note}
-                  </Badge>
-                ) : (
-                  item.savedPercent != null &&
-                  item.savedPercent > 0 && (
-                    <Badge size="small" appearance="tint" color="success">
-                      −{item.savedPercent}%
-                    </Badge>
-                  )
-                )}
-              </div>
-            </div>
-          );
-        })}
+    <div className="ui-result">
+      <div className="ui-result-thumb">
+        {item.dataUrl ? <img src={item.dataUrl} alt="" loading="lazy" /> : <FileThumbnail path={item.file} />}
       </div>
-    </Panel>
+      <div className="ui-result-line">
+        <span className="ui-truncate" title={item.file}>
+          {name}
+        </span>
+        <UiButton
+          size="sm"
+          variant="subtle"
+          iconOnly
+          title={t("common.showInFolder")}
+          aria-label={t("common.showInFolder")}
+          onClick={() => reveal(item.file)}
+        >
+          <FolderOpen16Regular />
+        </UiButton>
+      </div>
+      {(size || saving) && (
+        <div className="ui-result-line ui-muted">
+          <span>{size}</span>
+          {saving && <span className={item.note ? undefined : "ui-sage"}>{saving}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AfterGallery({ title, items, onClose }: AfterGalleryProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <FileHead name={title}>
+        <UiButton size="sm" variant="subtle" onClick={onClose}>
+          {t("common.backToFiles")}
+        </UiButton>
+      </FileHead>
+      <div className="ui-wb-scroll">
+        <div className="ui-results">
+          {items.map((item, i) => (
+            <ResultTile key={`${item.file}-${i}`} item={item} />
+          ))}
+        </div>
+      </div>
+    </>
   );
 }

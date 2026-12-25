@@ -3,7 +3,7 @@
 // Only the visible viewport is painted, so long videos stay within canvas size limits at any zoom.
 
 import { useEffect, useRef } from "react";
-import { makeStyles, tokens } from "@fluentui/react-components";
+import { makeStyles } from "@fluentui/react-components";
 import { useTranslation } from "react-i18next";
 import {
   drawFrames,
@@ -35,10 +35,10 @@ const useStyles = makeStyles({
   },
   labelText: {
     padding: "0 4px",
-    borderRadius: tokens.borderRadiusSmall,
-    fontSize: tokens.fontSizeBase100,
-    color: tokens.colorNeutralForeground2,
-    backgroundColor: tokens.colorNeutralBackground3,
+    borderRadius: "4px",
+    fontSize: "11px",
+    color: "var(--ui-ink-2)",
+    backgroundColor: "var(--ui-surface)",
   },
 });
 
@@ -110,8 +110,8 @@ export function WaveformTimeline({
 
     if (pictureHeight > 0) drawFrames(ctx, view, track, duration, RULER_HEIGHT);
 
-    ctx.globalAlpha = 0.25;
-    ctx.fillStyle = theme.colorBrandBackground;
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = theme.colorNeutralForeground1;
     ctx.fillRect(xAt(previewStartSec), 0, previewDuration * pxPerSec, height);
     ctx.globalAlpha = 1;
 

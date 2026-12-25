@@ -1,24 +1,25 @@
-import { Button, Field, Input, makeStyles, Tab, TabList } from "@fluentui/react-components";
-import { DocumentPdf24Regular, Image16Regular, ImageArrowForward24Regular } from "@fluentui/react-icons";
+import { Image16Regular, ImageArrowForward24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
 import { FileList } from "../../components/FileList";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { Select } from "../../components/Select";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
+import { Workbench } from "../../components/Workbench";
+import { UiSegmented, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
+import { errorMessage } from "../../lib/errors";
+import { addUnique } from "../../lib/fileList";
 import { ALL_IMAGE_EXTENSIONS, dialogFilter, formatList, formatOptions } from "../../lib/fileTypes";
 import { joinPath } from "../../lib/format";
-import { useJobRunner } from "../../lib/useJobRunner";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
-import { SinglePdfTool } from "./SinglePdfTool";
-import { errorMessage } from "../../lib/errors";
-import { useOutputDir } from "../../components/OutputFolderField";
-import { PdfOutputFields, pdfName } from "./PdfOutputFields";
-import { addUnique } from "../../lib/fileList";
+import { useJobRunner } from "../../lib/useJobRunner";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
+import { pdfName } from "./pdfName";
+import { SinglePdfTool } from "./SinglePdfTool";
 import { PDF_IMAGE_FORMATS, usePdfConvertForm } from "./store";
 
 interface ConvertImagesResult {
@@ -33,19 +34,8 @@ interface ImagesToPdfResult {
   bytes: number;
 }
 
-const useStyles = makeStyles({
-  settingsRow: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: "16px",
-    maxWidth: "520px",
-  },
-  rangeField: { maxWidth: "360px" },
-});
-
 export default function PdfConvertPage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
 
   const form = usePdfConvertForm();
@@ -108,105 +98,122 @@ export default function PdfConvertPage() {
     { value: 300, label: t("pdf.convert.dpiPrint") },
   ].map((o) => ({ ...o, label: `${o.label} · ${o.value} DPI` }));
 
-  return (
-    <ToolPage toolId="pdf_convert">
-      <TabList selectedValue={subTab} onTabSelect={(_, d) => form.set({ subTab: d.value as "pdfToImages" | "imagesToPdf" })}>
-        <Tab value="pdfToImages" icon={<DocumentPdf24Regular />}>
-          {t("pdf.convert.pdfToImages")}
-        </Tab>
-        <Tab value="imagesToPdf" icon={<ImageArrowForward24Regular />}>
-          {t("pdf.convert.imagesToPdf")}
-        </Tab>
-      </TabList>
+  const direction = (
+    <UiSegmented<"pdfToImages" | "imagesToPdf">
+      options={[
+        { value: "pdfToImages", label: t("pdf.convert.pdfToImages") },
+        { value: "imagesToPdf", label: t("pdf.convert.imagesToPdf") },
+      ]}
+      value={subTab}
+      ariaLabel={t("pdf.convert.direction")}
+      onChange={(next) => form.set({ subTab: next })}
+    />
+  );
 
-      {subTab === "pdfToImages" ? (
-        <SinglePdfTool
-          toolId="pdf_convert"
-          file={pdfFile}
-          onFileChange={changePdf}
-          job={toImages.job}
-          onCancel={toImages.cancel}
-          onRun={canToImages && startToImages}
-          outputDir={form.outputDir}
-          onOutputDirChange={setOutputDir}
-          action={
-            <Button appearance="primary" icon={<ImageArrowForward24Regular />} disabled={!canToImages} onClick={startToImages}>
-              {t("pdf.convert.actionToImages")}
-            </Button>
-          }
-          pageRange={{ value: pageRange, onChange: setPageRange }}
-          result={
-            toImages.result &&
-            toImages.result.files?.length > 0 && {
-              title: t("pdf.toast.toImagesSuccess", { count: toImages.result.count }),
-              path: toImages.result.outDir,
-              folder: true,
-              files: toImages.result.files,
-              sourceToolId: "pdf_convert",
-            }
-          }
-        >
-          <div className={styles.settingsRow}>
-            <Field label={t("pdf.convert.format")}>
-              <Select searchable options={formatOptions(PDF_IMAGE_FORMATS)} value={format} onChange={(next) => form.set({ format: next })} />
-            </Field>
-            <Field label={t("pdf.convert.dpi")}>
-              <Select
+  if (subTab === "pdfToImages") {
+    return (
+      <SinglePdfTool
+        toolId="pdf_convert"
+        headerActions={direction}
+        file={pdfFile}
+        onFileChange={changePdf}
+        job={toImages.job}
+        onCancel={toImages.cancel}
+        runLabel={t("pdf.convert.actionToImages")}
+        onRun={canToImages && startToImages}
+        outputDir={form.outputDir}
+        onOutputDirChange={setOutputDir}
+        pageRange={{ value: pageRange, onChange: setPageRange }}
+        settings={
+          <SettingsGroup title={t("pdf.convert.images")}>
+            <SettingsRow label={t("common.format")}>
+              <UiSelect
+                searchable
+                options={formatOptions(PDF_IMAGE_FORMATS)}
+                value={format}
+                ariaLabel={t("common.format")}
+                onChange={(next) => form.set({ format: next })}
+              />
+            </SettingsRow>
+            <SettingsRow label={t("pdf.convert.dpi")} stacked>
+              <UiSelect
                 options={dpiOptions.map((o) => ({ value: String(o.value), label: o.label }))}
                 value={String(dpi)}
+                ariaLabel={t("pdf.convert.dpi")}
                 onChange={(v) => form.set({ dpi: Number(v) })}
               />
-            </Field>
-          </div>
-          <Field label={t("pdf.convert.pages")} className={styles.rangeField}>
-            <Input value={pageRange} placeholder={t("pdf.convert.allPages")} onChange={(_, d) => setPageRange(d.value)} />
-          </Field>
-        </SinglePdfTool>
-      ) : (
-        <>
+            </SettingsRow>
+            <SettingsRow label={t("pdf.convert.pages")} stacked>
+              <input
+                className="ui-input"
+                value={pageRange}
+                placeholder={t("pdf.convert.allPages")}
+                aria-label={t("pdf.convert.pages")}
+                onChange={(e) => setPageRange(e.target.value)}
+              />
+            </SettingsRow>
+          </SettingsGroup>
+        }
+        result={
+          toImages.result &&
+          toImages.result.files?.length > 0 && {
+            title: t("pdf.toast.toImagesSuccess", { count: toImages.result.count }),
+            path: toImages.result.outDir,
+            folder: true,
+            files: toImages.result.files,
+            sourceToolId: "pdf_convert",
+          }
+        }
+      />
+    );
+  }
+
+  return (
+    <Workbench
+      toolId="pdf_convert"
+      actions={direction}
+      empty={
+        !imageFiles.length && (
           <DropZone
-            compact={imageFiles.length > 0}
-            fill={imageFiles.length === 0}
+            fill
             icon={ImageArrowForward24Regular}
-            title={imageFiles.length ? t("pdf.dropMoreImages") : t("pdf.dropImagesTitle")}
+            title={t("pdf.dropImagesTitle")}
             hint={t("pdf.dropImagesHint", { formats: formatList(ALL_IMAGE_EXTENSIONS) })}
             accept={ALL_IMAGE_EXTENSIONS}
             onFiles={addImages}
             onBrowse={browseImages}
           />
+        )
+      }
+      onBrowse={browseImages}
+      onFiles={addImages}
+    >
+      <FileList files={imageFiles} icon={() => <Image16Regular />} onChange={changeImages} toolId="pdf_convert" sortable />
 
-          {imageFiles.length > 0 && (
-            <Panel title={t("converter.filesSelected", { count: imageFiles.length })}>
-              <FileList files={imageFiles} icon={<Image16Regular />} onChange={changeImages} sourceToolId="pdf_convert" sortable />
-
-              <PdfOutputFields
-                dir={form.outputDir}
-                onDirChange={setOutputDir}
-                name={form.pdfName}
-                onNameChange={(next) => form.set({ pdfName: next })}
-                defaultName={t("pdf.convert.defaultPdfName")}
-              />
-            </Panel>
-          )}
-
-          <ActionBar
-            job={fromImages.job}
-            idleText={imageFiles.length ? t("common.idle.filesReady", { count: imageFiles.length }) : t("converter.idle.pickFiles")}
-            result={
-              fromImages.result && {
-                title: t("pdf.toast.fromImagesSuccess", { count: fromImages.result.pageCount }),
-                path: fromImages.result.outPath,
-                sourceToolId: "pdf_convert",
-              }
-            }
-            onCancel={fromImages.cancel}
-          >
-            <Button appearance="primary" icon={<DocumentPdf24Regular />} disabled={!canFromImages} onClick={startFromImages}>
-              {t("pdf.convert.actionFromImages")}
-            </Button>
-          </ActionBar>
-        </>
-      )}
-    </ToolPage>
+      <ActionBar
+        job={fromImages.job}
+        fields={
+          <OutputFields
+            dir={form.outputDir}
+            onDirChange={setOutputDir}
+            name={form.pdfName}
+            defaultName={t("pdf.convert.defaultPdfName")}
+            onNameChange={(next) => form.set({ pdfName: next })}
+          />
+        }
+        result={
+          fromImages.result && {
+            title: t("pdf.toast.fromImagesSuccess", { count: fromImages.result.pageCount }),
+            path: fromImages.result.outPath,
+            sourceToolId: "pdf_convert",
+          }
+        }
+        onCancel={fromImages.cancel}
+      >
+        <RunButton disabled={!canFromImages} onClick={startFromImages}>
+          {t("pdf.convert.actionFromImages")}
+        </RunButton>
+      </ActionBar>
+    </Workbench>
   );
 }

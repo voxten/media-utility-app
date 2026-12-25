@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Button,
-  Caption1,
-  Divider,
-  makeStyles,
-  Slider,
-  ToggleButton,
-  Toolbar,
-  ToolbarButton,
-  tokens,
-  Tooltip,
-} from "@fluentui/react-components";
-import { ArrowRedo20Regular, ArrowUndo20Regular, Delete20Regular, Edit20Regular, Eraser20Regular } from "@fluentui/react-icons";
+import { ArrowRedo20Regular, ArrowUndo20Regular, Delete20Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { ModelBanner } from "../../components/ModelBanner";
-import { Select } from "../../components/Select";
+import { ModelInstall } from "../../components/ModelBanner";
 import { useNotify } from "../../components/notify";
 import { useSaveOutput } from "../../components/SaveOutput";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
 import { SingleImageTool } from "../../components/SingleImageTool";
+import { UiButton, UiSegmented, UiSelect, UiSlider } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { formatList, IMAGE_EXTENSIONS } from "../../lib/fileTypes";
 import { fileName } from "../../lib/format";
@@ -68,32 +57,8 @@ const useForm = create<WatermarkState>((set) => ({
   set: (patch) => set(patch),
 }));
 
-const useStyles = makeStyles({
-  toolbar: { flexWrap: "wrap", gap: "4px", padding: "0" },
-  brush: { display: "flex", alignItems: "center", gap: "8px", minWidth: "220px", paddingInline: "8px" },
-  brushSlider: { flexGrow: 1 },
-  brushValue: { minWidth: "44px", fontVariantNumeric: "tabular-nums", color: tokens.colorNeutralForeground3 },
-  method: { minWidth: "200px" },
-  grow: { flexGrow: 1 },
-});
-
-function LamaBanner({ onInstalled }: { onInstalled: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <ModelBanner
-      depId="lama"
-      title={t("watermark.lamaPromo.title")}
-      description={t("watermark.lamaPromo.desc")}
-      installLabel={t("watermark.lamaPromo.installBtn")}
-      readyMessage={t("watermark.lamaPromo.ready")}
-      onInstalled={onInstalled}
-    />
-  );
-}
-
 export default function WatermarkPage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
   const form = useForm();
   const canvasRef = useRef<MaskCanvasHandle>(null);
@@ -156,53 +121,82 @@ export default function WatermarkPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [form]);
 
-  const methods: { id: Method; label: string; disabled?: boolean }[] = [
-    { id: "telea", label: t("watermark.methods.telea") },
-    { id: "ns", label: t("watermark.methods.ns") },
-    { id: "lama", label: lama ? t("watermark.methods.lama") : t("watermark.methods.lamaMissing"), disabled: !lama },
+  const methods: { value: Method; label: string }[] = [
+    { value: "telea", label: t("watermark.methods.telea") },
+    { value: "ns", label: t("watermark.methods.ns") },
+    { value: "lama", label: t("watermark.methods.lama") },
+  ];
+  const needsModel = form.method === "lama" && !lama;
+  const canRun = history.hasMask && !needsModel && !runner.running;
+
+  const maskActions = [
+    { label: `${t("watermark.undo")} (Ctrl+Z)`, icon: <ArrowUndo20Regular />, enabled: history.canUndo, run: () => canvasRef.current?.undo() },
+    { label: `${t("watermark.redo")} (Ctrl+Y)`, icon: <ArrowRedo20Regular />, enabled: history.canRedo, run: () => canvasRef.current?.redo() },
+    { label: t("watermark.clearMask"), icon: <Delete20Regular />, enabled: history.hasMask, run: () => canvasRef.current?.clear() },
   ];
 
-  const lamaBanner = !lama && (
-    <LamaBanner
-      onInstalled={() => {
-        setLama(true);
-        form.set({ method: "lama" });
-      }}
-    />
-  );
-
-  const toolbar = !form.result && (
-      <Toolbar className={styles.toolbar} aria-label={t("watermark.tools")}>
-        <Tooltip content={`${t("watermark.brush")} (B)`} relationship="label">
-          <ToggleButton appearance="subtle" checked={form.tool === "brush"} icon={<Edit20Regular />} onClick={() => form.set({ tool: "brush" })} />
-        </Tooltip>
-        <Tooltip content={`${t("watermark.eraser")} (E)`} relationship="label">
-          <ToggleButton appearance="subtle" checked={form.tool === "eraser"} icon={<Eraser20Regular />} onClick={() => form.set({ tool: "eraser" })} />
-        </Tooltip>
-        <div className={styles.brush}>
-          <Caption1>{t("watermark.size")}</Caption1>
-          <Slider className={styles.brushSlider} min={4} max={160} value={form.brush} onChange={(_, d) => form.set({ brush: d.value })} />
-          <Caption1 className={styles.brushValue}>{form.brush}px</Caption1>
-        </div>
-        <Divider vertical />
-        <Tooltip content={`${t("watermark.undo")} (Ctrl+Z)`} relationship="label">
-          <ToolbarButton icon={<ArrowUndo20Regular />} disabled={!history.canUndo} onClick={() => canvasRef.current?.undo()} />
-        </Tooltip>
-        <Tooltip content={`${t("watermark.redo")} (Ctrl+Y)`} relationship="label">
-          <ToolbarButton icon={<ArrowRedo20Regular />} disabled={!history.canRedo} onClick={() => canvasRef.current?.redo()} />
-        </Tooltip>
-        <Tooltip content={t("watermark.clearMask")} relationship="label">
-          <ToolbarButton icon={<Delete20Regular />} disabled={!history.hasMask} onClick={() => canvasRef.current?.clear()} />
-        </Tooltip>
-        <span className={styles.grow} />
-        <Select
-          className={styles.method}
-          options={methods.map((m) => ({ value: m.id, label: m.label, disabled: m.disabled }))}
-          value={form.method}
-          onChange={(method) => form.set({ method })}
-          aria-label={t("watermark.method")}
-        />
-      </Toolbar>
+  const settings = (
+    <>
+      {!form.result && (
+        <SettingsGroup
+          title={t("watermark.mask")}
+          actions={
+            <div className="ui-set-tools">
+              {maskActions.map(({ label, icon, enabled, run: act }) => (
+                <UiButton
+                  key={label}
+                  size="sm"
+                  variant="subtle"
+                  iconOnly
+                  title={label}
+                  aria-label={label}
+                  disabled={!enabled}
+                  onClick={act}
+                >
+                  {icon}
+                </UiButton>
+              ))}
+            </div>
+          }
+        >
+          <UiSegmented<WatermarkState["tool"]>
+            options={[
+              { value: "brush", label: t("watermark.brush") },
+              { value: "eraser", label: t("watermark.eraser") },
+            ]}
+            value={form.tool}
+            ariaLabel={t("watermark.tools")}
+            onChange={(tool) => form.set({ tool })}
+          />
+          <UiSlider
+            label={t("watermark.size")}
+            value={form.brush}
+            min={4}
+            max={160}
+            format={(v) => `${v} px`}
+            onChange={(brush) => form.set({ brush })}
+          />
+        </SettingsGroup>
+      )}
+      <SettingsGroup>
+        <SettingsRow label={t("watermark.method")} stacked>
+          <UiSelect
+            options={methods}
+            value={form.method}
+            ariaLabel={t("watermark.method")}
+            onChange={(method) => form.set({ method })}
+          />
+        </SettingsRow>
+        {needsModel && (
+          <ModelInstall
+            depId="lama"
+            installLabel={t("watermark.lamaPromo.installBtn")}
+            readyMessage={t("watermark.lamaPromo.ready")}
+            onInstalled={() => setLama(true)}
+          />
+        )}
+      </SettingsGroup>
+    </>
   );
 
   return (
@@ -212,10 +206,11 @@ export default function WatermarkPage() {
       sourcePath={form.sourcePath}
       result={form.result}
       onLoad={load}
+      onClose={() => form.set({ image: null, sourcePath: "", result: null, mask: null })}
       dropTitle={t("watermark.dropTitle")}
       dropHint={t("watermark.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
-      banner={lamaBanner}
-      toolbar={toolbar}
+      caption={form.image && !form.result && !history.hasMask ? t("watermark.idle.paint") : undefined}
+      settings={settings}
       editor={
         form.image && (
           <MaskCanvas
@@ -234,15 +229,10 @@ export default function WatermarkPage() {
       output={output}
       saveExtensions={[".png", ".jpg", ".webp"]}
       job={runner.job}
-      idleText={form.result ? t("watermark.idle.done") : history.hasMask ? t("watermark.idle.ready") : t("watermark.idle.paint")}
       onCancel={runner.cancel}
-      onRun={history.hasMask && !runner.running && run}
-      runAction={
-        <Button appearance="primary" icon={<Eraser20Regular />} disabled={!history.hasMask || runner.running} onClick={run}>
-          {t("watermark.remove")}
-        </Button>
-      }
-      resultActions={<Button onClick={() => form.set({ result: null })}>{t("watermark.backToMask")}</Button>}
+      runLabel={t("watermark.remove")}
+      onRun={canRun && run}
+      back={{ label: t("watermark.backToMask"), onClick: () => form.set({ result: null }) }}
       onContinue={() => form.result && load(form.result.resultPath, true)}
     />
   );

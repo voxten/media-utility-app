@@ -18,13 +18,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  Button,
   Caption1,
   makeStyles,
   mergeClasses,
   Spinner,
   tokens,
-  Tooltip,
 } from "@fluentui/react-components";
 import {
   ArrowRotateClockwise16Regular,
@@ -33,18 +31,17 @@ import {
   Delete16Regular,
   DocumentPdf24Regular,
   Eye16Regular,
-  Merge16Filled,
   ReOrderDotsVertical16Regular,
-  ArrowRight16Regular,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useSortableAccessibility } from "../../lib/sortableAccessibility";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
-import { LogPanel } from "../../components/LogPanel";
 import { useNotify } from "../../components/notify";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { dialogFilter, PDF_EXTENSIONS } from "../../lib/fileTypes";
 import { fileName, joinPath } from "../../lib/format";
@@ -52,14 +49,13 @@ import { useJobRunner } from "../../lib/useJobRunner";
 import { useAcceptFiles } from "../../lib/useAcceptFiles";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { ON_IMAGE } from "../../lib/onImage";
-import { useTransferStore } from "../../stores/transfer";
 import { groupColor } from "./groupColors";
 import { usePdfPagePreview } from "./PdfPagePreview";
 import type { PdfPageInfo } from "./usePdfPages";
 import { usePdfMergeForm, type MergePage, type PdfPageItem } from "./store";
 import { errorMessage } from "../../lib/errors";
-import { useOutputDir } from "../../components/OutputFolderField";
-import { PdfOutputFields, pdfName } from "./PdfOutputFields";
+import { useOutputDir } from "../../components/outputDir";
+import { pdfName } from "./pdfName";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 
 interface InspectResult {
@@ -86,7 +82,6 @@ function restoredPages(selection: MergePage[], found: PdfPageInfo[]): PdfPageIte
 }
 
 const useStyles = makeStyles({
-  toolbar: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" },
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
@@ -98,31 +93,30 @@ const useStyles = makeStyles({
     flexDirection: "column",
     gap: "8px",
     padding: "10px",
-    borderRadius: tokens.borderRadiusLarge,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: "10px",
+    backgroundColor: "var(--ui-surface-2)",
+    border: "1px solid var(--ui-border)",
     cursor: "grab",
     touchAction: "none",
-    transitionProperty: "box-shadow, border-color",
+    transitionProperty: "border-color",
     transitionDuration: tokens.durationFast,
-    ":hover": { boxShadow: tokens.shadow8 },
+    ":hover": { borderTopColor: "var(--ui-border-strong)", borderRightColor: "var(--ui-border-strong)", borderBottomColor: "var(--ui-border-strong)", borderLeftColor: "var(--ui-border-strong)" },
     ":hover .page-actions": { opacity: 1 },
     ":focus-within .page-actions": { opacity: 1 },
   },
   dragging: { opacity: 0.35 },
   overlay: { cursor: "grabbing", boxShadow: tokens.shadow28, transform: "rotate(2deg)" },
   thumbBox: {
+    position: "relative",
     aspectRatio: "1 / 1.35",
     display: "grid",
     placeItems: "center",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground3,
     overflow: "hidden",
   },
   thumb: {
     maxWidth: "100%",
     maxHeight: "100%",
-    boxShadow: tokens.shadow4,
+    borderRadius: "3px",
     backgroundColor: ON_IMAGE.paper,
     transition: "transform 0.2s ease-in-out",
   },
@@ -133,25 +127,26 @@ const useStyles = makeStyles({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    color: tokens.colorNeutralForeground2,
+    color: "var(--ui-ink)",
   },
-  pageNumber: { flexShrink: 0, whiteSpace: "nowrap", color: tokens.colorNeutralForeground3 },
+  pageNumber: { flexShrink: 0, whiteSpace: "nowrap", color: "var(--ui-ink-2)" },
   colorBar: { position: "absolute", left: "10px", right: "10px", top: "0", height: "3px", borderRadius: "0 0 3px 3px" },
   actions: {
     position: "absolute",
-    top: "14px",
-    right: "14px",
+    bottom: "8px",
+    left: 0,
+    right: 0,
     display: "flex",
-    gap: "4px",
+    justifyContent: "center",
+    gap: "3px",
     opacity: 0,
     transitionProperty: "opacity",
     transitionDuration: tokens.durationFast,
   },
-  actionButton: { backgroundColor: tokens.colorNeutralBackground1, boxShadow: tokens.shadow4 },
   index: {
     position: "absolute",
-    top: "14px",
-    left: "14px",
+    top: "10px",
+    left: "8px",
     minWidth: "22px",
     height: "22px",
     padding: "0 6px",
@@ -160,8 +155,10 @@ const useStyles = makeStyles({
     placeItems: "center",
     fontSize: tokens.fontSizeBase100,
     fontWeight: tokens.fontWeightSemibold,
-    color: ON_IMAGE.light,
-    backgroundColor: ON_IMAGE.scrim,
+    color: "var(--ui-ink)",
+    backgroundColor: "var(--ui-surface)",
+    border: "1px solid var(--ui-border-strong)",
+    boxSizing: "border-box",
   },
   muted: { color: tokens.colorNeutralForeground3 },
   streaming: { opacity: 0.6 },
@@ -191,48 +188,24 @@ function PageCardView({ item, index, color, onRemove, onPreview, onRotate, overl
           alt=""
           draggable={false}
         />
+        {!overlay && (
+          <div className={`${styles.actions} page-actions`}>
+            <UiButton size="sm" iconOnly title={t("pdf.rotateLeft")} aria-label={t("pdf.rotateLeft")} onPointerDown={(e) => e.stopPropagation()} onClick={() => onRotate?.(270)}>
+              <ArrowRotateCounterclockwise16Regular />
+            </UiButton>
+            <UiButton size="sm" iconOnly title={t("pdf.rotateRight")} aria-label={t("pdf.rotateRight")} onPointerDown={(e) => e.stopPropagation()} onClick={() => onRotate?.(90)}>
+              <ArrowRotateClockwise16Regular />
+            </UiButton>
+            <UiButton size="sm" iconOnly title={t("pdf.preview")} aria-label={t("pdf.preview")} onPointerDown={(e) => e.stopPropagation()} onClick={onPreview}>
+              <Eye16Regular />
+            </UiButton>
+            <UiButton size="sm" iconOnly title={t("pdf.removePage")} aria-label={t("pdf.removePage")} onPointerDown={(e) => e.stopPropagation()} onClick={onRemove}>
+              <Delete16Regular />
+            </UiButton>
+          </div>
+        )}
       </div>
       <span className={styles.index}>{index + 1}</span>
-      {!overlay && (
-        <div className={`${styles.actions} page-actions`}>
-          <Tooltip content={t("pdf.rotateLeft")} relationship="label">
-            <Button
-              size="small"
-              className={styles.actionButton}
-              icon={<ArrowRotateCounterclockwise16Regular />}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onRotate?.(270)}
-            />
-          </Tooltip>
-          <Tooltip content={t("pdf.rotateRight")} relationship="label">
-            <Button
-              size="small"
-              className={styles.actionButton}
-              icon={<ArrowRotateClockwise16Regular />}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onRotate?.(90)}
-            />
-          </Tooltip>
-          <Tooltip content={t("pdf.preview")} relationship="label">
-            <Button
-              size="small"
-              className={styles.actionButton}
-              icon={<Eye16Regular />}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={onPreview}
-            />
-          </Tooltip>
-          <Tooltip content={t("pdf.removePage")} relationship="label">
-            <Button
-              size="small"
-              className={styles.actionButton}
-              icon={<Delete16Regular />}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={onRemove}
-            />
-          </Tooltip>
-        </div>
-      )}
       <div className={styles.meta}>
         <ReOrderDotsVertical16Regular className={styles.muted} />
         <Caption1 className={styles.name} title={`${item.fileName} · ${t("pdf.pageShort", { page: item.page + 1 })}`}>
@@ -355,123 +328,130 @@ export default function PdfPage() {
   const canMerge = pages.length > 0 && !busy && !!outputDir;
   useToolShortcuts({ run: canMerge && startMerge, open: browseMerge });
 
+  const hasPages = pages.length > 0 || streaming.length > 0;
+
   return (
-    <ToolPage toolId="pdf">
-      <DropZone
-        compact={pages.length > 0 || streaming.length > 0}
-        fill={pages.length === 0 && streaming.length === 0}
-        icon={DocumentPdf24Regular}
-        title={pages.length ? t("pdf.dropMore") : t("pdf.dropTitle")}
-        hint={t("pdf.dropHint")}
-        accept={PDF_EXTENSIONS}
-        onFiles={addMergeFiles}
-        onBrowse={browseMerge}
-      />
-
-      {(pages.length > 0 || streaming.length > 0) && (
-        <Panel
-          title={t("pdf.pagesTitle")}
-          actions={
-            <div className={styles.toolbar}>
-              {inspect.running && <Spinner size="tiny" label={t("pdf.loading")} />}
-              <Tooltip content={t("pdf.rotateAll")} relationship="label">
-                <Button appearance="subtle" icon={<ArrowRotateClockwise16Regular />} disabled={busy || pages.length === 0} onClick={() => rotate(90)} />
-              </Tooltip>
-              <Tooltip content={t("pdf.sortByFile")} relationship="label">
-                <Button
-                  appearance="subtle"
-                  icon={<ArrowSortDown16Regular />}
-                  disabled={busy || files.length < 2}
-                  onClick={sortByFile}
-                />
-              </Tooltip>
-              <Button
-                appearance="subtle"
-                icon={<ArrowRight16Regular />}
-                disabled={busy || files.length === 0}
-                onClick={() => useTransferStore.getState().openModal(files, "pdf")}
-              >
-                {t("transfer.sendTo")}
-              </Button>
-              <Button appearance="subtle" icon={<Delete16Regular />} disabled={busy} onClick={() => setPages([])}>
-                {t("common.clearAll")}
-              </Button>
-            </div>
-          }
-        >
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragStart={(e) => setActiveKey(String(e.active.id))}
-            onDragEnd={onDragEnd}
-            onDragCancel={() => setActiveKey(null)}
-            accessibility={accessibility}
-          >
-            <SortableContext items={pageKeys} strategy={rectSortingStrategy}>
-              <div className={styles.grid}>
-                {pages.map((item, index) => (
-                  <SortablePageCard
-                    key={item.key}
-                    item={item}
-                    index={index}
-                    color={colorOf(item.file)}
-                    onRemove={() => setPages(pages.filter((p) => p.key !== item.key))}
-                    onPreview={() => preview.show(item)}
-                    onRotate={(degrees) => rotate(degrees, item.key)}
-                  />
-                ))}
-                {streaming.map((item, i) => (
-                  <div key={`s${i}`} className={styles.streaming}>
-                    <PageCardView
-                      item={{ ...item, key: `s${i}` }}
-                      index={pages.length + i}
-                      color={tokens.colorNeutralStroke1}
-                      overlay
-                    />
-                  </div>
-                ))}
-              </div>
-            </SortableContext>
-            <DragOverlay>
-              {activeItem && (
-                <PageCardView
-                  item={activeItem}
-                  index={pages.indexOf(activeItem)}
-                  color={colorOf(activeItem.file)}
-                  overlay
-                />
-              )}
-            </DragOverlay>
-          </DndContext>
-        </Panel>
-      )}
-
-      {pages.length > 0 && (
-        <Panel>
-          <PdfOutputFields
-            dir={pickedDir}
-            onDirChange={setOutputDir}
-            name={outputName}
-            onNameChange={setOutputName}
-            defaultName={t("pdf.defaultName")}
+    <Workbench
+      toolId="pdf"
+      empty={
+        !hasPages && (
+          <DropZone
+            fill
+            icon={DocumentPdf24Regular}
+            title={t("pdf.dropTitle")}
+            accept={PDF_EXTENSIONS}
+            onFiles={addMergeFiles}
+            onBrowse={browseMerge}
           />
-        </Panel>
-      )}
-
-      {merge.job && merge.job.logs.length > 0 && <LogPanel logs={merge.job.logs} />}
+        )
+      }
+      onBrowse={browseMerge}
+      onFiles={addMergeFiles}
+      logs={merge.job?.logs}
+    >
+      <FileHead
+        name={t("pdf.pagesTitle")}
+        info={inspect.running ? <Spinner size="extra-tiny" label={t("pdf.loading")} /> : pages.length}
+        send={busy ? undefined : { files, toolId: "pdf" }}
+        onRemove={busy ? undefined : () => setPages([])}
+        removeLabel={t("common.clearAll")}
+      >
+        <UiButton
+          size="sm"
+          variant="subtle"
+          iconOnly
+          title={t("pdf.sortByFile")}
+          aria-label={t("pdf.sortByFile")}
+          disabled={busy || files.length < 2}
+          onClick={sortByFile}
+        >
+          <ArrowSortDown16Regular />
+        </UiButton>
+        <UiButton
+          size="sm"
+          variant="subtle"
+          iconOnly
+          title={t("pdf.rotateAll")}
+          aria-label={t("pdf.rotateAll")}
+          disabled={busy || !pages.length}
+          onClick={() => rotate(90)}
+        >
+          <ArrowRotateClockwise16Regular />
+        </UiButton>
+      </FileHead>
+      <div className="ui-wb-scroll">
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={(e) => setActiveKey(String(e.active.id))}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => setActiveKey(null)}
+          accessibility={accessibility}
+        >
+          <SortableContext items={pageKeys} strategy={rectSortingStrategy}>
+            <div className={styles.grid}>
+              {pages.map((item, index) => (
+                <SortablePageCard
+                  key={item.key}
+                  item={item}
+                  index={index}
+                  color={colorOf(item.file)}
+                  onRemove={() => setPages(pages.filter((p) => p.key !== item.key))}
+                  onPreview={() => preview.show(item)}
+                  onRotate={(degrees) => rotate(degrees, item.key)}
+                />
+              ))}
+              {streaming.map((item, i) => (
+                <div key={`s${i}`} className={styles.streaming}>
+                  <PageCardView
+                    item={{ ...item, key: `s${i}` }}
+                    index={pages.length + i}
+                    color={tokens.colorNeutralStroke1}
+                    overlay
+                  />
+                </div>
+              ))}
+            </div>
+          </SortableContext>
+          <DragOverlay>
+            {activeItem && (
+              <PageCardView
+                item={activeItem}
+                index={pages.indexOf(activeItem)}
+                color={colorOf(activeItem.file)}
+                overlay
+              />
+            )}
+          </DragOverlay>
+        </DndContext>
+      </div>
 
       <ActionBar
         job={merge.job ?? inspect.job}
-        idleText={pages.length ? t("pdf.idle.ready", { count: pages.length }) : t("pdf.idle.empty")}
-        result={merge.result && { title: t("pdf.toast.merged", { count: merge.result.pageCount }), path: merge.result.outPath, sourceToolId: "pdf" }}
+        fields={
+          <OutputFields
+            dir={pickedDir}
+            onDirChange={setOutputDir}
+            name={outputName}
+            defaultName={t("pdf.defaultName")}
+            onNameChange={setOutputName}
+          />
+        }
+        result={
+          merge.result && {
+            title: t("pdf.toast.merged", { count: merge.result.pageCount }),
+            path: merge.result.outPath,
+            sourceToolId: "pdf",
+          }
+        }
         onCancel={merge.running ? merge.cancel : inspect.cancel}
       >
-        <Button appearance="primary" icon={<Merge16Filled />} disabled={!canMerge} onClick={startMerge}>
+        <RunButton disabled={!canMerge} onClick={startMerge}>
           {t("pdf.merge")}
-        </Button>
+        </RunButton>
       </ActionBar>
 
       {preview.dialog}
-    </ToolPage>
+    </Workbench>
   );
 }

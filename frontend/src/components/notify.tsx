@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
 import {
-  Link,
   Toast,
   ToastBody,
   ToastFooter,
@@ -8,6 +7,7 @@ import {
   useToastController,
   type ToastIntent,
 } from "@fluentui/react-components";
+import { UiButton } from "../design/controls";
 
 export const TOASTER_ID = "app-toaster";
 
@@ -32,14 +32,15 @@ export function useNotify() {
           {body && <ToastBody>{body}</ToastBody>}
           {action && (
             <ToastFooter>
-              <Link
+              <UiButton
+                size="sm"
                 onClick={() => {
                   dismissToast(toastId);
                   action.onClick();
                 }}
               >
                 {action.label}
-              </Link>
+              </UiButton>
             </ToastFooter>
           )}
         </Toast>,

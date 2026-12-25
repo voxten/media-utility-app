@@ -1,16 +1,14 @@
-import { Button, Caption1, makeStyles, tokens } from "@fluentui/react-components";
-import { ArrowDownload16Regular, Bookmark24Regular, Copy16Regular, Keyboard24Regular } from "@fluentui/react-icons";
+import { Caption1, makeStyles, tokens } from "@fluentui/react-components";
+import { ArrowDownload16Regular, Copy16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../../components/notify";
-import { Section } from "../../../components/Page";
-import { Select } from "../../../components/Select";
 import { SettingGroup, SettingRow } from "../../../components/SettingRow";
+import { UiButton, UiSelect, UiSwitchControl } from "../../../design/controls";
 import { BOOKMARKLET, startBookmarkDrag } from "../../../lib/bookmarklet";
 import { errorMessage } from "../../../lib/errors";
 import type { GlobalHotkey } from "../../../lib/types";
 import { useSettings } from "../../../stores/settings";
 import { useUi } from "../../../stores/ui";
-import { useSettingsStyles } from "./styles";
 
 const useStyles = makeStyles({
   bookmark: {
@@ -19,16 +17,16 @@ const useStyles = makeStyles({
     gap: "6px",
     padding: "5px 12px",
     borderRadius: tokens.borderRadiusCircular,
-    border: `1px solid ${tokens.colorNeutralStroke1}`,
-    backgroundColor: tokens.colorNeutralBackground1,
-    color: tokens.colorNeutralForeground1,
+    border: "1px solid var(--ui-border-strong)",
+    backgroundColor: "var(--ui-surface-2)",
+    color: "var(--ui-ink)",
+    whiteSpace: "nowrap",
     fontSize: tokens.fontSizeBase300,
     cursor: "grab",
     userSelect: "none",
-    ":hover": { backgroundColor: tokens.colorNeutralBackground1Hover },
+    ":hover": { backgroundColor: "var(--ui-surface-hover)" },
     ":active": { cursor: "grabbing" },
   },
-  stack: { display: "flex", flexDirection: "column", gap: "8px", minWidth: 0 },
   hotkey: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" },
   taken: { color: tokens.colorPaletteRedForeground1 },
 });
@@ -44,7 +42,6 @@ const hotkeyLabel = (combo: string) =>
 export function BrowserSection() {
   const { t } = useTranslation();
   const styles = useStyles();
-  const settingsStyles = useSettingsStyles();
   const notify = useNotify();
   const settings = useSettings((s) => s.settings)!;
   const update = useSettings((s) => s.update);
@@ -69,48 +66,53 @@ export function BrowserSection() {
       });
 
   return (
-    <Section title={t("settings.browser.title")}>
-      <SettingGroup>
-        <SettingRow
-          icon={Bookmark24Regular}
-          title={t("settings.browser.bookmark")}
-          description={t("settings.browser.bookmarkDesc")}
-          wide
+    <SettingGroup title={t("settings.browser.title")}>
+      <SettingRow title={t("settings.browser.bookmark")} description={t("settings.browser.bookmarkDesc")}>
+        <span className={styles.bookmark} draggable onDragStart={(event) => startBookmarkDrag(event, title)}>
+          <ArrowDownload16Regular />
+          {title}
+        </span>
+        <UiButton
+          size="sm"
+          variant="subtle"
+          iconOnly
+          title={t("settings.browser.copyHint")}
+          aria-label={t("common.copy")}
+          onClick={copy}
         >
-          <div className={styles.stack}>
-            <div className={settingsStyles.actionRow}>
-              <span
-                className={styles.bookmark}
-                draggable
-                onDragStart={(event) => startBookmarkDrag(event, title)}
-              >
-                <ArrowDownload16Regular />
-                {title}
-              </span>
-              <Button appearance="subtle" icon={<Copy16Regular />} onClick={copy}>
-                {t("common.copy")}
-              </Button>
-            </div>
-            <Caption1 className={settingsStyles.hint}>{t("settings.browser.copyHint")}</Caption1>
-          </div>
-        </SettingRow>
+          <Copy16Regular />
+        </UiButton>
+      </SettingRow>
 
-        <SettingRow icon={Keyboard24Regular} title={t("settings.browser.hotkey")} description={t("settings.browser.hotkeyDesc")}>
-          <div className={styles.hotkey}>
-            <Select
-              options={HOTKEYS.map((value) => ({
-                value,
-                label: value ? hotkeyLabel(value) : t("settings.browser.hotkeyOff"),
-              }))}
-              value={settings.globalHotkey ?? ""}
-              onChange={setHotkey}
-            />
-            {taken && (
-              <Caption1 className={styles.taken}>{t("settings.browser.hotkeyTaken", { hotkey: hotkeyLabel(taken) })}</Caption1>
-            )}
-          </div>
-        </SettingRow>
-      </SettingGroup>
-    </Section>
+      <SettingRow title={t("settings.browser.hotkey")} description={t("settings.browser.hotkeyDesc")}>
+        <div className={styles.hotkey}>
+          <UiSelect
+            options={HOTKEYS.map((value) => ({
+              value,
+              label: value ? hotkeyLabel(value) : t("settings.browser.hotkeyOff"),
+            }))}
+            value={settings.globalHotkey ?? ""}
+            ariaLabel={t("settings.browser.hotkey")}
+            onChange={setHotkey}
+          />
+          {taken && (
+            <Caption1 className={styles.taken}>
+              {t("settings.browser.hotkeyTaken", { hotkey: hotkeyLabel(taken) })}
+            </Caption1>
+          )}
+        </div>
+      </SettingRow>
+
+      <SettingRow
+        title={t("settings.advanced.clipboardWatch")}
+        description={t("settings.advanced.clipboardWatchDesc")}
+      >
+        <UiSwitchControl
+          checked={settings.clipboardWatch ?? false}
+          ariaLabel={t("settings.advanced.clipboardWatch")}
+          onChange={(clipboardWatch) => update({ clipboardWatch })}
+        />
+      </SettingRow>
+    </SettingGroup>
   );
 }

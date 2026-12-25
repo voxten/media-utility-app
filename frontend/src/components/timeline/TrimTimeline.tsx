@@ -66,6 +66,8 @@ export function TrimTimeline({
     if (!ctx) return;
     const xAt = (sec: number) => sec * pxPerSec - scroll;
 
+    ctx.fillStyle = theme.colorNeutralBackground3;
+    ctx.fillRect(0, RULER_HEIGHT, width, trackHeight);
     if (frameAspect > 0) drawFrames(ctx, view, track, duration, RULER_HEIGHT);
     drawRuler(ctx, view, theme);
 
@@ -75,9 +77,6 @@ export function TrimTimeline({
     ctx.fillStyle = theme.colorNeutralBackground1;
     ctx.fillRect(0, RULER_HEIGHT, Math.max(0, x0), trackHeight);
     ctx.fillRect(x1, RULER_HEIGHT, Math.max(0, width - x1), trackHeight);
-    ctx.globalAlpha = 0.2;
-    ctx.fillStyle = theme.colorBrandBackground;
-    ctx.fillRect(x0, 0, x1 - x0, RULER_HEIGHT);
     ctx.globalAlpha = 1;
 
     ctx.strokeStyle = theme.colorBrandStroke1;

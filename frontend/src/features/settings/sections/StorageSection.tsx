@@ -1,23 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Spinner } from "@fluentui/react-components";
-import {
-  ArrowDownload24Regular,
-  Bot24Regular,
-  Database24Regular,
-  Delete16Regular,
-  DocumentText24Regular,
-  FolderOpen16Regular,
-  HardDrive24Regular,
-} from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useNotify } from "../../../components/notify";
-import { Section } from "../../../components/Page";
 import { SettingGroup, SettingRow } from "../../../components/SettingRow";
+import { UiButton } from "../../../design/controls";
 import { api } from "../../../lib/bridge";
-import { useOpenPath } from "../../../lib/useOpenPath";
 import { errorMessage } from "../../../lib/errors";
 import { formatBytes } from "../../../lib/format";
 import type { StorageInfo } from "../../../lib/types";
+import { useOpenPath } from "../../../lib/useOpenPath";
 
 export function StorageSection() {
   const { t } = useTranslation();
@@ -75,81 +65,51 @@ export function StorageSection() {
   const handleOpenLogs = () => api.system.openLogs().catch((err) => notify.error(errorMessage(t, err)));
 
   return (
-    <Section title={t("settings.storage.title")}>
-      <SettingGroup>
+    <SettingGroup title={t("settings.storage.title")}>
+      <SettingRow
+        title={t("settings.storage.cacheTitle")}
+        description={
+          storage && t("settings.storage.usage", { size: formatBytes(storage.cacheBytes), count: storage.cacheFiles })
+        }
+      >
+        <UiButton size="sm" disabled={clearing || !storage?.cacheBytes} onClick={handleClearCache}>
+          {clearing ? t("settings.storage.clearingCache") : t("settings.storage.clear")}
+        </UiButton>
+      </SettingRow>
+      <SettingRow
+        title={t("settings.storage.archiveTitle")}
+        description={t("settings.storage.archiveDesc", { count: archiveCount })}
+      >
+        <UiButton size="sm" disabled={!archiveCount} onClick={handleClearArchive}>
+          {t("settings.storage.clear")}
+        </UiButton>
+      </SettingRow>
+      {storage && (
         <SettingRow
-          icon={Database24Regular}
-          title={t("settings.storage.cacheTitle")}
-          description={
-            storage
-              ? t("settings.storage.usage", { size: formatBytes(storage.cacheBytes), count: storage.cacheFiles })
-              : t("settings.storage.cacheDesc")
-          }
+          title={t("settings.storage.modelsTitle")}
+          description={`${t("settings.storage.usage", { size: formatBytes(storage.modelsBytes), count: storage.modelsFiles })} · ${storage.modelsDir}`}
         >
-          <Button
-            appearance="secondary"
-            size="medium"
-            icon={clearing ? <Spinner size="extra-tiny" /> : <Delete16Regular />}
-            disabled={clearing || !storage || storage.cacheBytes === 0}
-            onClick={handleClearCache}
-          >
-            {clearing ? t("settings.storage.clearingCache") : t("settings.storage.clearCache")}
-          </Button>
+          <UiButton size="sm" onClick={() => openPath(storage.modelsDir)}>
+            {t("common.openFolder")}
+          </UiButton>
         </SettingRow>
-
-        {storage && (
-          <SettingRow
-            icon={Bot24Regular}
-            title={t("settings.storage.modelsTitle")}
-            description={`${t("settings.storage.usage", { size: formatBytes(storage.modelsBytes), count: storage.modelsFiles })} · ${storage.modelsDir}`}
-          >
-            <Button
-              appearance="subtle"
-              size="medium"
-              icon={<FolderOpen16Regular />}
-              onClick={() => openPath(storage.modelsDir)}
-            >
-              {t("settings.storage.openFolder")}
-            </Button>
-          </SettingRow>
-        )}
-
-        <SettingRow
-          icon={HardDrive24Regular}
-          title={t("settings.storage.appDataTitle")}
-          description={
-            storage
-              ? `${t("settings.storage.usage", { size: formatBytes(storage.totalAppDataBytes), count: storage.totalAppDataFiles })} · ${storage.appDataDir}`
-              : t("settings.storage.appDataDesc")
-          }
-        >
-          <Button
-            appearance="subtle"
-            size="medium"
-            icon={<FolderOpen16Regular />}
-            onClick={handleOpenAppData}
-          >
-            {t("settings.storage.openFolder")}
-          </Button>
-        </SettingRow>
-
-        <SettingRow icon={DocumentText24Regular} title={t("settings.storage.logsTitle")} description={t("settings.storage.logsDesc")}>
-          <Button appearance="subtle" size="medium" icon={<FolderOpen16Regular />} onClick={handleOpenLogs}>
-            {t("settings.storage.openFolder")}
-          </Button>
-        </SettingRow>
-
-        <SettingRow
-          icon={ArrowDownload24Regular}
-          title={t("settings.storage.archiveTitle")}
-          description={t("settings.storage.archiveDesc", { count: archiveCount })}
-        >
-          <Button appearance="subtle" size="medium" icon={<Delete16Regular />} disabled={!archiveCount} onClick={handleClearArchive}>
-            {t("settings.storage.clearArchive")}
-          </Button>
-        </SettingRow>
-
-      </SettingGroup>
-    </Section>
+      )}
+      <SettingRow
+        title={t("settings.storage.appDataTitle")}
+        description={
+          storage &&
+          `${t("settings.storage.usage", { size: formatBytes(storage.totalAppDataBytes), count: storage.totalAppDataFiles })} · ${storage.appDataDir}`
+        }
+      >
+        <UiButton size="sm" onClick={handleOpenAppData}>
+          {t("common.openFolder")}
+        </UiButton>
+      </SettingRow>
+      <SettingRow title={t("settings.storage.logsTitle")} description={t("settings.storage.logsDesc")}>
+        <UiButton size="sm" onClick={handleOpenLogs}>
+          {t("common.openFolder")}
+        </UiButton>
+      </SettingRow>
+    </SettingGroup>
   );
 }

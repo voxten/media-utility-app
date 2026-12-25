@@ -1,52 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Caption1, Field, makeStyles, Switch, tokens } from "@fluentui/react-components";
-import { Crop16Regular, Eye16Regular, FilmstripImage24Regular, VideoSwitch20Regular } from "@fluentui/react-icons";
+import { Crop16Regular, Eye16Regular, FilmstripImage24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
 import { ImageCanvasStage } from "../../components/ImageCanvasStage";
 import type { CropRect } from "../../components/InteractiveCropOverlay";
 import { useNotify } from "../../components/notify";
-import { Columns } from "../../components/Columns";
-import { ToolPage } from "../../components/Page";
-import { Panel } from "../../components/Panel";
-import { Select } from "../../components/Select";
-import { SliderField } from "../../components/SliderField";
-import { TrimTimeline } from "../../components/timeline/TrimTimeline";
+import { useOutputDir } from "../../components/outputDir";
+import { OutputFields } from "../../components/OutputFields";
+import { RunButton } from "../../components/RunButton";
+import { SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/SettingsPanel";
 import { TrimFields } from "../../components/timeline/TrimFields";
+import { TrimTimeline } from "../../components/timeline/TrimTimeline";
+import { SingleFileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSelect, UiSlider } from "../../design/controls";
 import { api } from "../../lib/bridge";
+import { errorMessage } from "../../lib/errors";
 import { allFilesFilter, dialogFilter, formatList, formatName, VIDEO_EXTENSIONS } from "../../lib/fileTypes";
-import { formatBytes } from "../../lib/format";
-import { IMAGE_STAGE_HEIGHT } from "../../lib/imageStage";
+import { formatBytes, joinPath } from "../../lib/format";
 import type { GifFormat, VideoToGifPreview, VideoToGifResult } from "../../lib/types";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { useJobRunner } from "../../lib/useJobRunner";
-import { GifOutputPanel } from "./GifOutputPanel";
+import { useToolShortcuts } from "../../lib/useToolShortcuts";
+import { GifOutputSettings } from "./GifOutputSettings";
+import { useVideoToGifForm } from "./store";
 import { useCropKeys } from "./useCropKeys";
 import { useFrameLoader } from "./useFrameLoader";
 import { useGifOutput } from "./useGifOutput";
-import { errorMessage, reportError } from "../../lib/errors";
-import { useOutputDir } from "../../components/OutputFolderField";
-import { joinPath } from "../../lib/format";
-import { useToolShortcuts } from "../../lib/useToolShortcuts";
-import { useVideoToGifForm } from "./store";
+import { useStillFrame } from "./useStillFrame";
 
 const FORMATS: GifFormat[] = ["gif", "webp", "apng"];
 const WIDTHS = [0, 240, 320, 480, 640, 800];
 const DEFAULT_WIDTH = 480;
 const DEFAULT_CLIP_SEC = 5;
-const FRAME_DELAY_MS = 200;
-const STILL_HEIGHT = 720;
-
-const useStyles = makeStyles({
-  stage: { height: IMAGE_STAGE_HEIGHT, minHeight: "280px" },
-  meta: { display: "flex", gap: "12px", flexWrap: "wrap", color: tokens.colorNeutralForeground3 },
-  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px 24px", alignItems: "end" },
-});
 
 export default function VideoToGifPage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const notify = useNotify();
 
   const form = useVideoToGifForm();
@@ -54,7 +43,6 @@ export default function VideoToGifPage() {
   const outputDir = useOutputDir(form.outputDir);
   const setRange = (next: { start: number; end: number }) => form.set({ range: next });
   const [draftCrop, setDraftCrop] = useState<CropRect | null>(null);
-  const [still, setStill] = useState<string | null>(null);
   const [preview, setPreview] = useState<VideoToGifPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
 
@@ -63,6 +51,7 @@ export default function VideoToGifPage() {
     onError: (err) => notify.error(t("video_to_gif.errors.render"), { body: err }),
   });
   const loadFrames = useFrameLoader(api.video_to_gif.frames, video?.path ?? null);
+  const still = useStillFrame(api.video_to_gif.frames, video?.path ?? null, video?.height ?? 0, range.start);
 
   const load = async (path: string) => {
     try {
@@ -79,6 +68,12 @@ export default function VideoToGifPage() {
     } catch (err) {
       notify.error(t("video_to_gif.errors.load"), { body: errorMessage(t, err) });
     }
+  };
+
+  const close = () => {
+    job.reset();
+    form.set({ video: null, crop: null });
+    setDraftCrop(null);
   };
 
   const browse = async () => {
@@ -113,21 +108,6 @@ export default function VideoToGifPage() {
     setPreview(null);
     setPreviewing(false);
   }, [params]);
-
-  useEffect(() => {
-    if (!video) return;
-    let live = true;
-    const timer = window.setTimeout(() => {
-      api.video_to_gif
-        .frames(video.path, range.start, 0.01, 1, Math.min(video.height, STILL_HEIGHT))
-        .then((r) => live && r.frames[0] && setStill(r.frames[0].dataUrl))
-        .catch((err) => reportError("preview", err));
-    }, FRAME_DELAY_MS);
-    return () => {
-      live = false;
-      window.clearTimeout(timer);
-    };
-  }, [video, range.start]);
 
   const runPreview = async () => {
     if (!params) return;
@@ -164,17 +144,20 @@ export default function VideoToGifPage() {
 
   if (!video) {
     return (
-      <ToolPage toolId="video_to_gif">
-        <DropZone
-          fill
-          icon={FilmstripImage24Regular}
-          title={t("video_to_gif.dropTitle")}
-          hint={t("video_to_gif.dropHint", { formats: formatList(VIDEO_EXTENSIONS) })}
-          accept={VIDEO_EXTENSIONS}
-          onFiles={(files) => files[0] && load(files[0])}
-          onBrowse={browse}
-        />
-      </ToolPage>
+      <Workbench
+        toolId="video_to_gif"
+        empty={
+          <DropZone
+            fill
+            icon={FilmstripImage24Regular}
+            title={t("video_to_gif.dropTitle")}
+            hint={t("video_to_gif.dropHint", { formats: formatList(VIDEO_EXTENSIONS) })}
+            accept={VIDEO_EXTENSIONS}
+            onFiles={(files) => files[0] && load(files[0])}
+            onBrowse={browse}
+          />
+        }
+      />
     );
   }
 
@@ -187,109 +170,109 @@ export default function VideoToGifPage() {
   const clipSeconds = (range.end - range.start) / speed;
   const result = job.result;
 
-  const options = (
-    <>
-      <Panel title={t("video_to_gif.frames")}>
-        <div className={styles.grid}>
-          <SliderField label={t("video_to_gif.fps")} value={fps} min={5} max={30} onChange={(next) => form.set({ fps: next })} />
-          <Field label={t("video_to_gif.width")}>
-            <Select
-              options={WIDTHS.map((w) => ({ value: String(w), label: w ? `${w} px` : t("common.formatOriginal") }))}
-              value={String(width)}
-              onChange={(w) => form.set({ width: Number(w) })}
-            />
-          </Field>
-          <SliderField label={t("gif.speed")} value={speed} min={0.25} max={4} step={0.25} format={(v) => `${v}×`} onChange={(next) => form.set({ speed: next })} />
-          <Switch checked={reverse} label={t("gif.reverse")} onChange={(_, d) => form.set({ reverse: d.checked })} />
-        </div>
-      </Panel>
+  const infoLine = [
+    `${outWidth}×${outHeight}`,
+    t("video_to_gif.frameCount", { count: Math.max(1, Math.round(clipSeconds * fps)) }),
+    preview && t("video_to_gif.estimatedSize", { size: formatBytes(preview.estimatedSize) }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-      <GifOutputPanel
-        output={output}
-        onGifsicleInstalled={() => video && form.set({ video: { ...video, gifsicle: true } })}
-        outputDir={form.outputDir}
-        onOutputDirChange={(dir) => form.set({ outputDir: dir })}
-      />
+  const settings = (
+    <>
+      <SettingsGroup title={t("video_to_gif.frames")}>
+        <SettingsRow label={t("video_to_gif.width")}>
+          <UiSelect
+            options={WIDTHS.map((w) => ({ value: String(w), label: w ? `${w} px` : t("common.formatOriginal") }))}
+            value={String(width)}
+            ariaLabel={t("video_to_gif.width")}
+            onChange={(w) => form.set({ width: Number(w) })}
+          />
+        </SettingsRow>
+        <UiSlider label={t("video_to_gif.fps")} value={fps} min={5} max={30} onChange={(next) => form.set({ fps: next })} />
+        <UiSlider
+          label={t("gif.speed")}
+          value={speed}
+          min={0.25}
+          max={4}
+          step={0.25}
+          format={(s) => `${s}×`}
+          onChange={(next) => form.set({ speed: next })}
+        />
+        <SettingsSwitch label={t("gif.reverse")} checked={reverse} onChange={(next) => form.set({ reverse: next })} />
+      </SettingsGroup>
+      <GifOutputSettings output={output} onGifsicleInstalled={() => form.set({ video: { ...video, gifsicle: true } })} />
     </>
   );
 
   return (
-    <ToolPage toolId="video_to_gif">
-      <Columns side={options}>
-        <Panel
-          title={video.fileName}
-          actions={
-            <>
-              <Button appearance="subtle" icon={<Crop16Regular />} disabled={cropping} onClick={() => setDraftCrop(area)}>
-                {t("video_to_gif.crop")}
-              </Button>
-              <Button appearance="subtle" icon={<VideoSwitch20Regular />} onClick={browse}>
-                {t("video_to_gif.changeVideo")}
-              </Button>
-            </>
-          }
-        >
-          <div className={styles.stage}>
-            <ImageCanvasStage
-              imageSrc={showPreview ? preview.dataUrl : (still ?? video.thumbnail)}
-              naturalWidth={showPreview ? outWidth : video.width}
-              naturalHeight={showPreview ? outHeight : video.height}
-              cropping={cropping}
-              crop={draftCrop ?? area}
-              cropPreset="free"
-              onCropChange={setDraftCrop}
-              onApplyCrop={applyCrop}
-              onCancelCrop={() => setDraftCrop(null)}
-              onResetCrop={() => setDraftCrop(fullCrop)}
-            />
-          </div>
-          <Caption1 className={styles.meta}>
-            <span>
-              {video.width} × {video.height} px → {outWidth} × {outHeight} px
-            </span>
-            <span>{t("video_to_gif.frameCount", { count: Math.max(1, Math.round(clipSeconds * fps)) })}</span>
-            {preview && <span>{t("video_to_gif.estimatedSize", { size: formatBytes(preview.estimatedSize) })}</span>}
-          </Caption1>
-
-          <TrimTimeline
-            duration={video.duration}
-            frameAspect={video.height > 0 ? video.width / video.height : 0}
-            loadFrames={loadFrames}
-            start={range.start}
-            end={range.end}
-            onChange={(start, end) => setRange({ start, end })}
-            snap={0.01}
-          />
-          <TrimFields
-            start={range.start}
-            end={range.end}
-            duration={video.duration}
-            onChange={(start, end) => setRange({ start, end })}
-            outputSeconds={clipSeconds}
-          />
-        </Panel>
-      </Columns>
+    <Workbench
+      toolId="video_to_gif"
+      onBrowse={browse}
+      browseLabel={t("video_to_gif.changeVideo")}
+      onFiles={(files) => files[0] && load(files[0])}
+      settings={settings}
+    >
+      <SingleFileHead path={video.path} toolId="video_to_gif" info={infoLine} onRemove={close}>
+        <UiButton size="sm" variant="subtle" disabled={cropping} onClick={() => setDraftCrop(area)}>
+          <Crop16Regular />
+          {t("video_to_gif.crop")}
+        </UiButton>
+      </SingleFileHead>
+      <div className="ui-wb-preview is-flush">
+        <ImageCanvasStage
+          imageSrc={showPreview ? preview.dataUrl : (still ?? video.thumbnail)}
+          naturalWidth={showPreview ? outWidth : video.width}
+          naturalHeight={showPreview ? outHeight : video.height}
+          cropping={cropping}
+          crop={draftCrop ?? area}
+          cropPreset="free"
+          onCropChange={setDraftCrop}
+          onApplyCrop={applyCrop}
+          onCancelCrop={() => setDraftCrop(null)}
+          onResetCrop={() => setDraftCrop(fullCrop)}
+        />
+      </div>
+      <div className="ui-wb-strip">
+        <TrimTimeline
+          duration={video.duration}
+          frameAspect={video.height > 0 ? video.width / video.height : 0}
+          loadFrames={loadFrames}
+          start={range.start}
+          end={range.end}
+          onChange={(start, end) => setRange({ start, end })}
+          snap={0.01}
+        />
+        <TrimFields
+          start={range.start}
+          end={range.end}
+          duration={video.duration}
+          onChange={(start, end) => setRange({ start, end })}
+          outputSeconds={clipSeconds}
+        />
+      </div>
 
       <ActionBar
         job={job.job}
-        idleText={video ? t("common.idle.ready") : t("common.idle.pickFile")}
+        fields={<OutputFields dir={form.outputDir} onDirChange={(dir) => form.set({ outputDir: dir })} />}
         result={
           result && {
             title: t("video_to_gif.done"),
-            detail: `${result.width} × ${result.height} px · ${t("video_to_gif.frameCount", { count: result.frames })} · ${formatBytes(result.size)}`,
+            detail: `${result.width}×${result.height} · ${t("video_to_gif.frameCount", { count: result.frames })} · ${formatBytes(result.size)}`,
             path: result.outPath,
             sourceToolId: "video_to_gif",
           }
         }
         onCancel={job.cancel}
       >
-        <Button icon={<Eye16Regular />} disabled={previewing || job.running || cropping} onClick={runPreview}>
+        <UiButton disabled={previewing || job.running || cropping} onClick={runPreview}>
+          <Eye16Regular />
           {previewing ? t("common.loading") : t("gif.preview")}
-        </Button>
-        <Button appearance="primary" icon={<FilmstripImage24Regular />} disabled={!canCreate} onClick={create}>
+        </UiButton>
+        <RunButton disabled={!canCreate} onClick={create}>
           {t("video_to_gif.create", { format: formatName(output.output.format) })}
-        </Button>
+        </RunButton>
       </ActionBar>
-    </ToolPage>
+    </Workbench>
   );
 }

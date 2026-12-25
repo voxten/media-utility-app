@@ -1,18 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button } from "@fluentui/react-components";
 import { ArrowMinimize16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { makeJob } from "../stories/fixtures";
 import type { JobState } from "../stores/jobs";
 import { ActionBar, type ActionBarResult } from "./ActionBar";
+import { OutputFields } from "./OutputFields";
+import { RunButton } from "./RunButton";
 
 function Bar({ job, result }: { job?: JobState; result?: ActionBarResult }) {
   const { t } = useTranslation();
   return (
-    <ActionBar job={job} idleText={t("tts.idle.empty")} result={result} onCancel={() => undefined}>
-      <Button appearance="primary" icon={<ArrowMinimize16Regular />} disabled={job?.status === "running"}>
+    <ActionBar job={job} fields={<OutputFields dir="C:\\Users\\demo\\Pictures" onDirChange={() => undefined} />} result={result} onCancel={() => undefined}>
+      <RunButton icon={<ArrowMinimize16Regular />} disabled={job?.status === "running"} onClick={() => undefined}>
         {t("compressor.compressAction")}
-      </Button>
+      </RunButton>
     </ActionBar>
   );
 }
