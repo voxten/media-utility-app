@@ -36,6 +36,7 @@ deps_installer = lazy_import("backend.services.deps_installer")
 download = lazy_import("backend.services.download")
 download_queue = lazy_import("backend.services.download_queue")
 duplicates = lazy_import("backend.services.duplicates")
+file_thumbnail = lazy_import("backend.services.file_thumbnail")
 gif_editor = lazy_import("backend.services.gif_editor")
 gif_render = lazy_import("backend.services.gif_render")
 image_editor = lazy_import("backend.services.image_editor")
@@ -653,7 +654,7 @@ class ImageEditorApi(_Namespace):
         return image_editor.load_preview(path)
 
     def thumbnail(self, path: str) -> Dict[str, Any]:
-        return image_editor.thumbnail(path)
+        return file_thumbnail.thumbnail(path)
 
     def sizes(self, paths: List[str]) -> List[Optional[Dict[str, int]]]:
         return image_editor.image_sizes(paths)

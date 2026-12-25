@@ -88,6 +88,19 @@ def render_page(path: str, page: int, zoom: float = PREVIEW_ZOOM) -> str:
         return _render(doc[page], zoom)
 
 
+def thumbnail(path: str) -> Dict[str, Any]:
+    """The first page, in the shape of ``image_editor.thumbnail``."""
+    with _open(path) as doc:
+        page = doc[0]
+        return {
+            "width": round(page.rect.width),
+            "height": round(page.rect.height),
+            "format": "PDF",
+            "size": Path(path).stat().st_size,
+            "dataUrl": _render(page, THUMB_ZOOM),
+        }
+
+
 def merge(ctx: JobContext, pages: List[Dict[str, Any]], out_path: str) -> Dict[str, Any]:
     """Write ``pages`` (``[{file, page}, ...]`` in the desired order) into a new PDF."""
     if not pages:

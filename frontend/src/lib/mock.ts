@@ -45,6 +45,17 @@ const MOCK_ENGINES: EngineInfo[] = [
 const HOUR = 3600;
 const mockHistory = (now: number): HistoryEntry[] => [
   {
+    id: "hist7", kind: "pdf.merge", title: "Umowa.pdf", status: "done", startedAt: now - 12 * 60 - 4, finishedAt: now - 12 * 60,
+    error: null, outputs: ["C:\\Users\\demo\\Documents\\Umowa z za\u0142\u0105cznikami.pdf"], available: true, singleFile: true,
+    stats: { pageCount: 14, bytes: 2_600_000 },
+  },
+  {
+    id: "hist6", kind: "image_editor", title: 'common.filesTitle|{"count":3}', status: "done",
+    startedAt: now - 48 * 60 - 6, finishedAt: now - 48 * 60, error: null,
+    outputs: [1, 2, 3].map((n) => `C:\\Users\\demo\\Pictures\\Tatry\\IMG_204${n}.jpg`), available: true, singleFile: false,
+    stats: { processed: 3, fileCount: 3 },
+  },
+  {
     id: "hist1", kind: "converter", title: "WEBP", status: "done", startedAt: now - 2 * HOUR - 40, finishedAt: now - 2 * HOUR,
     error: null, outputs: ["C:\\Users\\demo\\Pictures\\converted\\holiday.webp"], available: true, singleFile: true,
     replay: {

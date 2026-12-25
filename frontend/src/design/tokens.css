@@ -1051,32 +1051,98 @@ html[data-motion="off"] .ui-progress.is-indeterminate > span {
   flex-shrink: 0;
 }
 
+.home-recents {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
 .home-recent {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 10px 0 16px;
-  font-size: 13.5px;
-}
-
-.home-recent + .home-recent {
-  border-top: 1px solid var(--ui-border);
-}
-
-.home-recent-title {
-  flex: 1 1 0;
+  position: relative;
   min-width: 0;
 }
 
-.home-recent .ui-muted {
+.home-recent-open {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ui-ink);
+  font: inherit;
   font-size: 13px;
-  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-recent-open:focus-visible {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+
+.home-recent-thumb {
+  aspect-ratio: 16 / 10;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  margin-bottom: 7px;
+  border-radius: 10px;
+  background: var(--ui-surface-2);
+  color: var(--ui-ink-2);
+  overflow: hidden;
+}
+
+.home-recent-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-recent-open:hover .home-recent-thumb {
+  background: var(--ui-surface-hover);
+}
+
+.home-recent-name {
+  max-width: 100%;
+  font-weight: 500;
+}
+
+.home-recent-info {
+  max-width: 100%;
+  font-size: 12.5px;
+  color: var(--ui-ink-2);
+}
+
+.home-recent-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  opacity: 0;
+}
+
+.home-recent:hover .home-recent-actions,
+.home-recent:focus-within .home-recent-actions {
+  opacity: 1;
 }
 
 @container (max-width: 760px) {
   .home-tools {
     columns: 2;
+  }
+  .home-recents {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .home-recent:nth-child(n + 4) {
+    display: none;
   }
 }
 
