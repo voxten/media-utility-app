@@ -1,8 +1,8 @@
-# Usage: python scripts/e2e_ui.py [images pdf duplicates watermark progress tts download]
+# Usage: python scripts/e2e_ui.py [images montage pdf duplicates watermark progress tts download]
 # Requires a production build (cd frontend && npm run build). Opens a real window.
 """Drives every tool page of the production build in a real pywebview window against the real backend.
 Native dialogs are replaced in-page with fixed test paths; everything else goes through the UI."""
-import json, os, sys, tempfile, time, traceback
+import json, os, subprocess, sys, tempfile, time, traceback
 from pathlib import Path
 
 sys.path.insert(0, ".")
@@ -95,6 +95,27 @@ def scenario(w):
             wait("__t.has('Zapisano 4 obrazy')", 30)
             report["images"] = {p.name: Image.open(p).size for p in sorted(out.glob("c*"))}
 
+        if want("montage"):
+            # The browser engine cannot play the second film, so it is shown in converted pieces.
+            films = [str(tmp / "wide.mp4"), str(tmp / "tall.avi")]
+            for path, size, codec in zip(films, ("640x360", "360x640"), ("libx264", "mpeg4")):
+                subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"testsrc=s={size}:d=6:r=25", "-f", "lavfi", "-i", "sine=duration=6",
+                                "-c:v", codec, "-pix_fmt", "yuv420p", path], check=True)
+            goto("montage")
+            js(f"__t.stub('dialogs','open_files', {json.dumps(films)})"); js("__t.click('Przeglądaj')")
+            wait("document.querySelectorAll('.is-clip').length === 2", 20)
+            played = []
+            for i in range(2):
+                js(f"document.querySelectorAll('.is-clip')[{i}].click(); true")
+                wait("(document.querySelector('.ui-film video')?.readyState ?? 0) >= 2", 20)
+                js("document.querySelector('.ui-film video').muted = true; document.querySelector('.ui-film-play').click(); true"); time.sleep(1.5)
+                played.append(js("(() => { const v = document.querySelector('.ui-film video'); return [v.videoWidth, v.videoHeight, Math.round(v.currentTime * 10) / 10]; })()"))
+                js("document.querySelector('.ui-film-play').click(); true")
+            js("__t.run()")
+            wait("__t.has('Zapisano film')", 60)
+            saved = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height:format=duration", "-of", "csv=p=0", str(out / "wide_montage.mp4")],
+                                   stdout=subprocess.PIPE, text=True).stdout.split()
+            report["montage"] = {"played": played, "saved": saved}
 
         if want("pdf"):
             goto("pdf")

@@ -41,6 +41,7 @@ import type {
   VideoSyncParams,
   VideoToGifParams,
   MediaConvertParams,
+  MontageParams,
   OcrLanguage,
   VideoToGifPreview,
   WaveformData,
@@ -347,6 +348,9 @@ export const api = {
       call<{ frames: VideoFrame[] }>("video_to_gif", "frames", path, startSec, duration, count, height),
     preview: (params: VideoToGifParams) => call<VideoToGifPreview>("video_to_gif", "preview", params),
     start: (params: VideoToGifParams & { outPath: string }) => call<JobId>("video_to_gif", "start", params),
+  },
+  montage: {
+    start: (params: MontageParams) => call<JobId>("montage", "start", params),
   },
   playback: {
     /** `url` is null when the window cannot play the file and it has to be played in pieces. */

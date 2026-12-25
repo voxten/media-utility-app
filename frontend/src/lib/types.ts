@@ -449,6 +449,26 @@ export interface MediaConvertParams {
   end: number;
 }
 
+export interface MontageParams {
+  clips: Array<{ path: string; start: number; end: number }>;
+  outPath: string;
+  aspect: string;
+  fill: boolean;
+  fade: boolean;
+  mute: boolean;
+  normalize: boolean;
+  format: string;
+}
+
+export interface MontageResult {
+  outPath: string;
+  clips: number;
+  duration: number;
+  width: number;
+  height: number;
+  bytes: number;
+}
+
 export interface MediaConvertResult {
   total: number;
   converted: number;

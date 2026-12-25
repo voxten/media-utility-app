@@ -18,6 +18,8 @@ import {
   FilmstripImage24Regular,
   FolderSearch24Filled,
   FolderSearch24Regular,
+  VideoClipMultiple24Filled,
+  VideoClipMultiple24Regular,
   VideoSwitch24Filled,
   VideoSwitch24Regular,
   Gif24Filled,
@@ -59,6 +61,7 @@ export interface ToolDefinition {
 export const CATEGORIES: CategoryId[] = ["download", "video", "gif", "image", "text", "pdf", "system", "generators"];
 
 export const TOOLS: ToolDefinition[] = [
+  { id: "montage", category: "video", icon: bundleIcon(VideoClipMultiple24Filled, VideoClipMultiple24Regular), accepts: { video: true }, needsFfmpeg: true },
   { id: "media_convert", category: "video", icon: bundleIcon(VideoSwitch24Filled, VideoSwitch24Regular), accepts: { video: true, audio: true }, needsFfmpeg: true },
   { id: "download", category: "download", icon: bundleIcon(ArrowDownload24Filled, ArrowDownload24Regular), needsFfmpeg: true },
   { id: "instagram", category: "download", icon: bundleIcon(ImageMultiple24Filled, ImageMultiple24Regular) },

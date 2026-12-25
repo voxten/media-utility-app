@@ -162,6 +162,7 @@ for (const file of pyFiles) {
 // 5. Dynamic tool and category keys verification
 const tools = [
   "download",
+  "montage",
   "video_sync",
   "image_tools",
   "rembg",

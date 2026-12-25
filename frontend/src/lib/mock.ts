@@ -994,6 +994,19 @@ export function createMockBackend(emit: Emit) {
         }, 1800);
       },
     },
+    montage: {
+      start: (params: { clips: Array<{ start: number; end: number }>; outPath: string }) => {
+        const duration = params.clips.reduce((sum, clip) => sum + clip.end - clip.start, 0);
+        return simulateJob("montage", params.outPath.split("\\").pop() || "film.mp4", {
+          outPath: params.outPath,
+          clips: params.clips.length,
+          duration,
+          width: 1920,
+          height: 1080,
+          bytes: Math.round(duration * 900_000),
+        }, 2500);
+      },
+    },
     playback: {
       source: () => ok({ url: MOCK_FILM }),
       clip: (_path: string, startSec: number) => ok({ url: MOCK_FILM, startSec, duration: 30 }),

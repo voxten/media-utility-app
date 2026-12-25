@@ -39,6 +39,7 @@ const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   ocr: lazy(() => import("../features/ocr/OcrPage")),
   download: lazy(() => import("../features/download/DownloadPage")),
   instagram: lazy(() => import("../features/instagram/InstagramPage")),
+  montage: lazy(() => import("../features/montage/MontagePage")),
   video_sync: lazy(() => import("../features/video_sync/VideoSyncPage")),
   video_to_gif: lazy(() => import("../features/gif/VideoToGifPage")),
   media_convert: lazy(() => import("../features/media_convert/MediaConvertPage")),

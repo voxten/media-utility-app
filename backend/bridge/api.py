@@ -41,6 +41,7 @@ gif_editor = lazy_import("backend.services.gif_editor")
 gif_render = lazy_import("backend.services.gif_render")
 image_editor = lazy_import("backend.services.image_editor")
 instagram = lazy_import("backend.services.instagram")
+montage = lazy_import("backend.services.montage")
 ocr = lazy_import("backend.services.ocr")
 pdf = lazy_import("backend.services.pdf")
 playback = lazy_import("backend.services.playback")
@@ -769,6 +770,17 @@ class MediaConvertApi(_Namespace):
         )
 
 
+class MontageApi(_Namespace):
+    def start(self, params: Dict[str, Any]) -> str:
+        hardware = bool(self._ctx.settings.get("videoHardwareEncoding", True))
+        return self._ctx.jobs.submit(
+            "montage",
+            lambda ctx: montage.run(ctx, params, hardware),
+            title=Path(params["outPath"]).name,
+            replay=replay.call("montage.start", params),
+        )
+
+
 class PlaybackApi(_Namespace):
     def source(self, path: str) -> Dict[str, Optional[str]]:
         return playback.source(path)
@@ -874,6 +886,7 @@ class Api:
         self.video_to_gif = VideoToGifApi(self._ctx)
         self.media_convert = MediaConvertApi(self._ctx)
         self.gif_editor = GifEditorApi(self._ctx)
+        self.montage = MontageApi(self._ctx)
         self.playback = PlaybackApi(self._ctx)
         self.transcribe = TranscribeApi(self._ctx)
         self.ocr = OcrApi(self._ctx)

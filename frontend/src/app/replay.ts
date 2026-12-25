@@ -22,6 +22,8 @@ import { useRemBgForm } from "../features/rembg/store";
 import { useTranscribeForm } from "../features/transcribe/store";
 import { FORMATS as AUDIO_OUTPUTS, useTtsForm } from "../features/tts/store";
 import { useUpscaleForm } from "../features/upscale/store";
+import { ASPECTS } from "../features/montage/clips";
+import { MONTAGE_FORMATS, useMontageForm } from "../features/montage/store";
 import { useVideoSyncForm } from "../features/video_sync/store";
 import { api } from "../lib/bridge";
 import { IMAGE_OUTPUT_FORMATS } from "../lib/fileTypes";
@@ -237,6 +239,33 @@ const TARGETS: Record<string, Target> = {
         outputDir: text(o.outputDir, dirName(text(o.outPath))),
       });
       setGifOutput("gif_editor", gifOutput(o.output));
+    },
+  },
+  "montage.start": {
+    tool: "montage",
+    open: async ([options]) => {
+      const o = params(options);
+      const clips = (Array.isArray(o.clips) ? o.clips : []).map(params);
+      const paths = [...new Set(clips.map((clip) => text(clip.path)))];
+      const films = new Map(await Promise.all(paths.map(async (path) => [path, await api.media_convert.probe(path)] as const)));
+      const form = useMontageForm.getState();
+      const outPath = text(o.outPath);
+      form.set({
+        clips: [],
+        selectedId: null,
+        aspect: pick(o.aspect, ASPECTS, "16_9"),
+        fill: o.fill === true,
+        fade: o.fade === true,
+        mute: o.mute === true,
+        normalize: o.normalize === true,
+        format: pick(o.format, MONTAGE_FORMATS, "mp4"),
+        outputDir: dirName(outPath),
+        outputName: stem(outPath),
+      });
+      for (const clip of clips) {
+        const media = films.get(text(clip.path));
+        if (media) form.add(media, { start: num(clip.start, 0), end: num(clip.end, media.duration) });
+      }
     },
   },
   "video_sync.start": {

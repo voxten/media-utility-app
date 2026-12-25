@@ -140,6 +140,13 @@ function summarise(t: TFunction, kind: string, r: Result): (string | undefined)[
         text(r.format)?.toUpperCase(),
       ];
     }
+    case "montage":
+      return [
+        countParts(t, "jobs.summary.clips", positive(r.clips)),
+        positive(r.duration) != null ? formatDuration(positive(r.duration)) : undefined,
+        dimensions(r),
+        bytes(r.bytes),
+      ];
     case "transcribe.burn":
       return [bytes(r.bytes)];
     case "video_sync": {

@@ -10,7 +10,7 @@ image is not. HDR is not kept.
 import logging
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
 
 from backend.core import encoders
 from backend.core.errors import AppError, MissingFile, describe
@@ -296,7 +296,12 @@ def _video_codec_args(encoder: str, opts: Options, video_kbps: int) -> List[str]
     return args + ["-pix_fmt", encoders.pixel_format(encoder)]
 
 
-def _container_args(fmt: str) -> List[str]:
+def quality_args(encoder: str, quality: str) -> List[str]:
+    """Encoder arguments of a quality level, for the tools that put their own command together."""
+    return _video_codec_args(encoder, Options(format="mp4", quality=quality), 0)
+
+
+def container_args(fmt: str) -> List[str]:
     if fmt in ("mp4", "mov", "m4a"):
         return ["-movflags", "+faststart"]
     return []
@@ -325,7 +330,7 @@ def build_args(
         args += ["-map", "0:a:0", "-map_metadata", "0", "-vn"]
         tracks = info.get("audioTracks") or [{}]
         args += _audio_args(opts, bool(info.get("hasAudio")), int(tracks[0].get("sampleRate") or 0))
-        return args + _container_args(opts.format) + [str(out_path)]
+        return args + container_args(opts.format) + [str(out_path)]
 
     video_index = int(info.get("videoIndex", -1))
     args += ["-map", f"0:{video_index}" if video_index >= 0 else "0:v:0"]
@@ -354,7 +359,7 @@ def build_args(
     if codec == "hevc" and opts.format in ("mp4", "mov"):
         args += ["-tag:v", "hvc1"]
     args += _video_audio_args(opts, tracks) if tracks else ["-an"]
-    return args + _container_args(opts.format) + [str(out_path)]
+    return args + container_args(opts.format) + [str(out_path)]
 
 
 def _encode_on_card(
@@ -407,31 +412,43 @@ def _encode_on_cpu(
             leftover.unlink(missing_ok=True)
 
 
+def encode_on(
+    ctx: JobContext, name: str, card: Optional[str], cpu: str,
+    on_card: Callable[[str], bool], on_cpu: Callable[[str], object],
+) -> str:
+    """Runs ``on_card`` with the ``card`` encoder when there is one; ``on_cpu`` with ``cpu`` without one,
+    after a failure or when ``on_card`` returns False. The encoder that was used."""
+    if card:
+        ctx.log("media_convert.log.encoder", file=name, encoder=card)
+        try:
+            fits = on_card(card)
+        except RuntimeError as exc:
+            ctx.check_cancelled()
+            logger.warning("%s failed on %s, encoding on the processor: %s", card, name, exc)
+            ctx.log("media_convert.log.cardFailed", "warning", file=name, encoder=card, error=describe(exc))
+            encoders.invalidate()
+        else:
+            if fits:
+                return card
+            ctx.log("media_convert.log.sizeFallback", "warning", file=name)
+    ctx.log("media_convert.log.encoder", file=name, encoder=cpu)
+    on_cpu(cpu)
+    return cpu
+
+
 def _encode_video(
     ctx: JobContext, source: Path, out_path: Path, opts: Options, info: Dict[str, Any],
     clip: tuple, seconds: float, progress_start: float, progress_span: float, hardware: bool,
 ) -> str:
     """Encodes the picture on the card when one works, else (or after a failure) on the processor."""
     codec = opts.video_codec
-    cpu = CPU_ENCODERS[codec]
     card = encoders.hardware_encoder(codec) if hardware and codec in encoders.CODECS else None
     job = (source, out_path, opts, info, clip, seconds, progress_start, progress_span)
-    if card:
-        ctx.log("media_convert.log.encoder", file=source.name, encoder=card)
-        try:
-            fits = _encode_on_card(ctx, card, *job)
-        except RuntimeError as exc:
-            ctx.check_cancelled()
-            logger.warning("%s failed on %s, encoding on the processor: %s", card, source.name, exc)
-            ctx.log("media_convert.log.cardFailed", "warning", file=source.name, encoder=card, error=describe(exc))
-            encoders.invalidate()
-        else:
-            if fits:
-                return card
-            ctx.log("media_convert.log.sizeFallback", "warning", file=source.name)
-    ctx.log("media_convert.log.encoder", file=source.name, encoder=cpu)
-    _encode_on_cpu(ctx, cpu, *job)
-    return cpu
+    return encode_on(
+        ctx, source.name, card, CPU_ENCODERS[codec],
+        lambda encoder: _encode_on_card(ctx, encoder, *job),
+        lambda encoder: _encode_on_cpu(ctx, encoder, *job),
+    )
 
 
 def convert_file(

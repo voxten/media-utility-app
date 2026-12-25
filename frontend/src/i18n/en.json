@@ -114,6 +114,10 @@
     "media_convert": {
       "name": "Video & audio converter",
       "description": "Change the format, shrink to a size, trim, scale down, extract the sound or even out the loudness."
+    },
+    "montage": {
+      "name": "Video montage",
+      "description": "Trim several clips and join them into one film, vertical ones too."
     }
   },
   "home": {
@@ -1013,7 +1017,9 @@
       "cpu": "CPU",
       "notEncoded": "Not re-encoded",
       "subtitlesSkipped_one": "{{count}} subtitle track skipped",
-      "subtitlesSkipped_other": "{{count}} subtitle tracks skipped"
+      "subtitlesSkipped_other": "{{count}} subtitle tracks skipped",
+      "clips_one": "{{count}} clip",
+      "clips_other": "{{count}} clips"
     },
     "today": "Today",
     "yesterday": "Yesterday",
@@ -1470,7 +1476,8 @@
     "rerunUnsupported": "The settings of this task were not saved.",
     "animatedImage": "{{file}} is an animation. Open it in the GIF editor.",
     "noSpeech": "No speech found in {{file}}.",
-    "noSubtitles": "There are no subtitles to save."
+    "noSubtitles": "There are no subtitles to save.",
+    "tooManyClips": "A film can hold up to {{count}} clips."
   },
   "media_convert": {
     "output": "Result",
@@ -1527,5 +1534,33 @@
     "description": "This tool needs FFmpeg to read and save video and audio (~35 MB).",
     "install": "Install",
     "ready": "FFmpeg installed"
+  },
+  "montage": {
+    "dropTitle": "Drop clips to join",
+    "clips": "Clips",
+    "addClip": "Add clip",
+    "removeClip": "Remove clip",
+    "clipCount_one": "{{count}} clip",
+    "clipCount_other": "{{count}} clips",
+    "picture": "Picture",
+    "aspect": "Aspect ratio",
+    "aspects": {
+      "16_9": "16:9",
+      "9_16": "9:16",
+      "1_1": "1:1"
+    },
+    "otherShape": "Clips of another shape",
+    "fit": "Whole",
+    "fill": "Crop",
+    "fade": "Crossfade",
+    "start": "Export film",
+    "done": "Film saved",
+    "error": "Could not join the clips",
+    "loadError": "Could not add the clip",
+    "tooMany": "A film can hold up to {{count}} clips.",
+    "status": {
+      "joining": "Joining clips…",
+      "done": "Done"
+    }
   }
 }

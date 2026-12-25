@@ -116,6 +116,10 @@
     "media_convert": {
       "name": "Konwerter wideo i audio",
       "description": "Zmień format, zmniejsz do rozmiaru, przytnij, zmniejsz rozdzielczość, wyciągnij dźwięk albo wyrównaj głośność."
+    },
+    "montage": {
+      "name": "Montaż wideo",
+      "description": "Przytnij kilka ujęć i połącz je w jeden film, także pionowy."
     }
   },
   "home": {
@@ -1099,7 +1103,11 @@
       "subtitlesSkipped_one": "pominięto {{count}} ścieżkę napisów",
       "subtitlesSkipped_few": "pominięto {{count}} ścieżki napisów",
       "subtitlesSkipped_many": "pominięto {{count}} ścieżek napisów",
-      "subtitlesSkipped_other": "pominięto {{count}} ścieżki napisów"
+      "subtitlesSkipped_other": "pominięto {{count}} ścieżki napisów",
+      "clips_one": "{{count}} ujęcie",
+      "clips_few": "{{count}} ujęcia",
+      "clips_many": "{{count}} ujęć",
+      "clips_other": "{{count}} ujęcia"
     },
     "today": "Dziś",
     "yesterday": "Wczoraj",
@@ -1578,7 +1586,8 @@
     "rerunUnsupported": "Ustawienia tego zadania nie zostały zapisane.",
     "animatedImage": "{{file}} to animacja. Otwórz ją w narzędziu Edytor GIF.",
     "noSpeech": "Nie znaleziono mowy w {{file}}.",
-    "noSubtitles": "Nie ma żadnych napisów do zapisania."
+    "noSubtitles": "Nie ma żadnych napisów do zapisania.",
+    "tooManyClips": "Film mieści najwyżej {{count}} ujęć."
   },
   "media_convert": {
     "output": "Wynik",
@@ -1637,5 +1646,35 @@
     "description": "To narzędzie potrzebuje FFmpeg do odczytu i zapisu wideo oraz dźwięku (~35 MB).",
     "install": "Zainstaluj",
     "ready": "Zainstalowano FFmpeg"
+  },
+  "montage": {
+    "dropTitle": "Upuść ujęcia do połączenia",
+    "clips": "Ujęcia",
+    "addClip": "Dodaj ujęcie",
+    "removeClip": "Usuń ujęcie",
+    "clipCount_one": "{{count}} ujęcie",
+    "clipCount_few": "{{count}} ujęcia",
+    "clipCount_many": "{{count}} ujęć",
+    "clipCount_other": "{{count}} ujęcia",
+    "picture": "Obraz",
+    "aspect": "Proporcje",
+    "aspects": {
+      "16_9": "16:9",
+      "9_16": "9:16",
+      "1_1": "1:1"
+    },
+    "otherShape": "Ujęcia o innych proporcjach",
+    "fit": "Całe",
+    "fill": "Przytnij",
+    "fade": "Przenikanie",
+    "start": "Eksportuj film",
+    "done": "Zapisano film",
+    "error": "Nie udało się połączyć ujęć",
+    "loadError": "Nie udało się dodać ujęcia",
+    "tooMany": "Film mieści najwyżej {{count}} ujęć.",
+    "status": {
+      "joining": "Łączenie ujęć…",
+      "done": "Gotowe"
+    }
   }
 }

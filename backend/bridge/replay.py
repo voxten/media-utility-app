@@ -40,6 +40,11 @@ def _merge_pages(args: Args) -> List[str]:
     return list(dict.fromkeys(page["file"] for page in pages if isinstance(page, dict) and isinstance(page.get("file"), str)))
 
 
+def _montage_clips(args: Args) -> List[str]:
+    clips = args[0].get("clips") if args and isinstance(args[0], dict) else None
+    return list(dict.fromkeys(str(clip.get("path") or "") for clip in clips or [] if isinstance(clip, dict)))
+
+
 def _no_files(args: Args) -> List[str]:
     return []
 
@@ -56,6 +61,7 @@ INPUTS: Dict[str, Callable[[Args], List[str]]] = {
     "tts.synthesize": _no_files,
     "video_to_gif.start": _params("path"),
     "gif_editor.start": _params("files", "path"),
+    "montage.start": _montage_clips,
     "video_sync.start": _params("videoPath", "audioPath"),
     "transcribe.start": _params("path"),
     "upscale.start": _params("path"),
