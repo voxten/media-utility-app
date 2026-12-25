@@ -5,13 +5,16 @@ import react from "@vitejs/plugin-react";
 // Text from the internet (titles, file names) is shown in the window, which can call Python. The
 // policy refuses inline and remote scripts, so such text could never run. 'unsafe-eval' stays
 // because pywebview builds its bridge with new Function and its DOM helpers with eval; Griffel
-// injects styles at runtime. Build only: the dev server needs an inline React Refresh script.
+// injects styles at runtime. Pictures, sound and films come from the app's own file server
+// (backend/core/media_server.py), which gets a random port. Build only: the dev server needs an
+// inline React Refresh script.
+const MEDIA_SERVER = "http://127.0.0.1:*";
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' data: blob:",
+  `img-src 'self' data: blob: https: ${MEDIA_SERVER}`,
+  `media-src 'self' data: blob: ${MEDIA_SERVER}`,
   "font-src 'self' data:",
   "connect-src 'self' data: blob:",
   "object-src 'none'",
