@@ -213,6 +213,12 @@ def _stream_duration(stream: Dict[str, Any]) -> float:
         return 0.0
 
 
+def _is_turned(stream: Dict[str, Any]) -> bool:
+    """Whether the picture is shown turned by 90 degrees, as in films shot with a phone held upright."""
+    rotations = [data.get("rotation") for data in stream.get("side_data_list") or []]
+    return any(isinstance(r, (int, float)) and round(abs(r)) % 180 == 90 for r in rotations)
+
+
 def probe_media(file_path: str, thumbnail: bool = True) -> Dict[str, Any]:
     """Inspects a video or audio file with ffprobe and extracts stream metadata and a thumbnail.
 
@@ -260,11 +266,14 @@ def probe_media(file_path: str, thumbnail: bool = True) -> Dict[str, Any]:
             if s_dur > duration:
                 duration = s_dur
 
+            width, height = int(s.get("width") or 0), int(s.get("height") or 0)
+            if _is_turned(s):
+                width, height = height, width
             video_stream = {
                 "index": int(s.get("index", 0)),
                 "codec": s.get("codec_name", "unknown"),
-                "width": int(s.get("width") or 0),
-                "height": int(s.get("height") or 0),
+                "width": width,
+                "height": height,
                 "fps": fps,
                 "bitrate": int(s.get("bit_rate") or 0),
                 "duration": _stream_duration(s),
