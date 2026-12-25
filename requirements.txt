@@ -9,7 +9,7 @@ opencv-python
 numpy
 imagehash
 pymediainfo
-edge-tts
+edge-tts>=7.4.2  # older versions are refused by the Edge voice service (403)
 pyttsx3
 audioop-lts; python_version >= "3.13"
 pywin32; sys_platform == "win32"

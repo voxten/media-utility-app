@@ -14,7 +14,7 @@ charset-normalizer==3.4.7
 clr_loader==0.3.1
 comtypes==1.4.16
 curl_cffi==0.16.3
-edge-tts==7.2.8
+edge-tts==7.4.2
 frozenlist==1.8.0
 gallery_dl==1.32.19
 idna==3.18
