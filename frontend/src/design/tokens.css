@@ -3103,6 +3103,7 @@ button.ui-save-field:hover {
   gap: 8px;
   padding: 2px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
   border-radius: 8px;
 }

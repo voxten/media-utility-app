@@ -2,6 +2,12 @@
 
 Polskie tłumaczenie [CHANGELOG.md](CHANGELOG.md), pokazywane w aplikacji przy polskim języku. Każde wydanie trzeba dopisać w obu plikach.
 
+## [0.20.1] - 2026-12-25
+
+### Naprawiono
+
+- **Edycja obrazów**: obok miniatur nie ma już zbędnego paska przewijania.
+
 ## [0.20.0] - 2026-12-25
 
 ### Dodano

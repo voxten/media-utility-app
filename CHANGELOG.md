@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The app shows this file (and its Polish translation, [CHANGELOG.pl.md](CHANGELOG.pl.md)) under "What's new", so every release goes into both files.
 
+## [0.20.1] - 2026-12-25
+
+### Fixed
+
+- **Image editor**: no more stray scrollbar next to the thumbnails.
+
 ## [0.20.0] - 2026-12-25
 
 ### Added
