@@ -35,8 +35,26 @@ REPORT_INTERVAL_S = 0.25
 SCHEDULER_POLL_S = 0.2
 MEGABYTE = 1024 * 1024
 ITEM_STATS = ("downloaded", "total", "speed", "eta")
+ITEM_META_KEYS = ("uploader", "length", "height", "ext", "site", "thumbnail")
 # Finished queues whose failed links "Retry failed" can still start again with the queue's own options.
 MAX_FINISHED_BATCHES = 20
+
+
+def _flat_meta(info: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Optional media metadata available from yt-dlp flat extraction."""
+    if not isinstance(info, dict):
+        return {}
+    meta: Dict[str, Any] = {}
+    uploader = info.get("uploader") or info.get("channel")
+    if isinstance(uploader, str) and uploader:
+        meta["uploader"] = uploader
+    duration = info.get("duration")
+    if isinstance(duration, (int, float)) and not isinstance(duration, bool) and duration > 0:
+        meta["length"] = duration
+    site = info.get("extractor_key")
+    if isinstance(site, str) and site:
+        meta["site"] = site
+    return meta
 
 
 def expand_batch_urls(
@@ -69,6 +87,7 @@ def expand_batch_urls(
             if info and (info.get("_type") == "playlist" or info.get("entries")):
                 entries = list(info.get("entries") or [])
                 playlist_title = info.get("title") or ""
+                playlist_meta = _flat_meta(info)
                 for idx, e in enumerate(entries):
                     e_url = e.get("url") or e.get("webpage_url") or ""
                     if not e_url and e.get("id"):
@@ -83,12 +102,17 @@ def expand_batch_urls(
                         title = e.get("title")
                         if not title:
                             title = f"{playlist_title} [{idx + 1}]" if playlist_title else e_url
-                        items.append({"url": e_url, "title": title})
+                        entry_meta = _flat_meta(e)
+                        if "uploader" not in entry_meta and "uploader" in playlist_meta:
+                            entry_meta["uploader"] = playlist_meta["uploader"]
+                        if "site" not in entry_meta and "site" in playlist_meta:
+                            entry_meta["site"] = playlist_meta["site"]
+                        items.append({"url": e_url, "title": title, **entry_meta})
             else:
                 if url not in seen_urls:
                     seen_urls.add(url)
                     title = (info.get("title") if info else None) or url
-                    items.append({"url": url, "title": title})
+                    items.append({"url": url, "title": title, **_flat_meta(info)})
         except Exception:
             if url not in seen_urls:
                 seen_urls.add(url)
@@ -229,7 +253,10 @@ class _ItemContext(JobContext):
         self.queue.ctx.log(message, level, **params)
 
     def partial(self, data: Any) -> None:
-        self.queue.ctx.partial(data)
+        if isinstance(data, dict):
+            self.queue.update_item_meta(self.index, data)
+        else:
+            self.queue.ctx.partial(data)
 
 
 DownloadOne = Callable[[_ItemContext, Dict[str, Any]], Dict[str, Any]]
@@ -269,7 +296,38 @@ class ActiveBatchQueue:
 
     def _base(self, index: int) -> Dict[str, Any]:
         item = self.items[index]
-        return {"index": index, "url": item["url"], "title": item["title"]}
+        base: Dict[str, Any] = {"index": index, "url": item["url"], "title": item["title"]}
+        for key in ITEM_META_KEYS:
+            if item.get(key) is not None:
+                base[key] = item[key]
+        return base
+
+    def update_item_meta(self, index: int, patch: Dict[str, Any]) -> None:
+        """Merge media metadata (and late async thumbnails) into an item without reverting its status."""
+        with self.lock:
+            if not (0 <= index < len(self.items)):
+                return
+            item = self.items[index]
+            title = patch.get("title")
+            if isinstance(title, str) and title:
+                item["title"] = title
+            for key in ITEM_META_KEYS:
+                if patch.get(key) is not None:
+                    item[key] = patch[key]
+            if index in self.results:
+                res = self.results[index]
+                if isinstance(title, str) and title:
+                    res["title"] = title
+                for key in ITEM_META_KEYS:
+                    if patch.get(key) is not None:
+                        res[key] = patch[key]
+                status = res["status"]
+            elif index in self.running:
+                status = "running"
+            else:
+                status = "pending"
+            payload = {**self._base(index), "status": status}
+        self.ctx.partial(payload)
 
     def remaining_urls(self) -> List[str]:
         with self.lock:
@@ -322,7 +380,10 @@ class ActiveBatchQueue:
                 return None
             for item in expanded:
                 idx = len(self.items)
-                entry = {"index": idx, "url": item["url"], "title": item["title"]}
+                entry: Dict[str, Any] = {"index": idx, "url": item["url"], "title": item["title"]}
+                for key in ITEM_META_KEYS:
+                    if item.get(key) is not None:
+                        entry[key] = item[key]
                 self.items.append(entry)
                 self.order.append(idx)
                 self.pending.append(idx)
@@ -618,17 +679,19 @@ def download_batch(
         t0 = time.monotonic()
         try:
             info = _run_ydl(item_ctx, url, opts, target_ext=target_ext, photos=mode != "audio", skip_archived=skip_archived)
+            with batch_queue.lock:
+                latest = batch_queue._base(base["index"])
             if info.get("skipped"):
                 ctx.log("download.log.itemSkipped", url=url)
-                return {**base, "title": info.get("title") or base["title"], "status": "skipped"}
+                return {**latest, "title": info.get("title") or latest["title"], "status": "skipped"}
             if share:
                 info["subtitles"] = add_subtitles(
                     item_ctx, url, info["path"], subtitles or {}, cookies or {}, 100 * (1 - share), 100 * share
                 )
             return {
-                **base,
+                **latest,
                 **info,
-                "title": info.get("title") or base["title"],
+                "title": info.get("title") or latest["title"],
                 "status": "done",
                 "duration": round(time.monotonic() - t0, 1),
             }
@@ -637,7 +700,9 @@ def download_batch(
         except Exception as exc:  # noqa: BLE001 - keep going with the rest of the queue
             err_msg = clean_error_message(str(exc))
             ctx.log("download.log.itemFailed", "error", url=url, error=err_msg)
-            return {**base, "status": "error", "duration": round(time.monotonic() - t0, 1), "error": err_msg}
+            with batch_queue.lock:
+                latest = batch_queue._base(base["index"])
+            return {**latest, "status": "error", "duration": round(time.monotonic() - t0, 1), "error": err_msg}
 
     with _active_batches_lock:
         _active_batches[ctx.job_id] = batch_queue

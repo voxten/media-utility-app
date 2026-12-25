@@ -597,3 +597,46 @@ def test_parallel_and_rate_limit_settings():
     for bad in ({"downloadParallel": 4}, {"downloadParallel": True}, {"downloadRateLimit": 3}, {"downloadRateLimit": 2.0}):
         with pytest.raises(ValueError):
             validate_patch(bad)
+
+
+def test_batch_item_meta_and_late_thumbnail_keep_final_status(monkeypatch, ctx):
+    thumb = "data:image/jpeg;base64,abc"
+    monkeypatch.setattr(download, "_fetch_thumbnail", lambda url, size=None: thumb)
+    queue = download_queue.ActiveBatchQueue(ctx, {})
+    queue.items = [{"index": 0, "url": URLS[0], "title": URLS[0]}]
+    queue.order = [0]
+    item_ctx = download_queue._ItemContext(queue, 0)
+    queue.running[0] = item_ctx
+
+    hook = download._ProgressHook(item_ctx, item=0)
+    hook.set_info({
+        "title": "Sample video",
+        "uploader": "Demo Channel",
+        "duration": 185,
+        "height": 1080,
+        "ext": "mp4",
+        "extractor_key": "Youtube",
+        "thumbnail": None,
+    })
+
+    first = ctx.of("job:partial")[-1]["data"]
+    assert first["status"] == "running"
+    assert first["title"] == "Sample video"
+    assert first["uploader"] == "Demo Channel"
+    assert first["length"] == 185
+    assert first["height"] == 1080
+    assert first["ext"] == "mp4"
+    assert first["site"] == "Youtube"
+
+    # Simulate item finishing before its async thumbnail arrives.
+    with queue.lock:
+        queue.running.pop(0, None)
+        queue.results[0] = {**queue._base(0), "status": "done", "size": 1024}
+
+    item_ctx.partial({"thumbnail": thumb})
+
+    late = ctx.of("job:partial")[-1]["data"]
+    assert late["status"] == "done"
+    assert late["thumbnail"] == thumb
+    assert queue.ordered_results()[0]["status"] == "done"
+    assert queue.ordered_results()[0]["thumbnail"] == thumb

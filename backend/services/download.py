@@ -411,6 +411,7 @@ def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[
         }
         return {
             "url": url,
+            "id": str(info.get("id") or ""),
             "title": playlist_title or url,
             "uploader": info.get("uploader") or info.get("channel") or "",
             "duration": None,
@@ -423,6 +424,7 @@ def probe(ctx: JobContext, url: str, cookies: Dict[str, Optional[str]]) -> Dict[
 
     return {
         "url": url,
+        "id": str(info.get("id") or ""),
         "title": info.get("title") or "",
         "uploader": info.get("uploader") or info.get("channel") or "",
         "duration": info.get("duration"),
@@ -494,10 +496,19 @@ class _ProgressHook:
 
     def set_info(self, info: Dict[str, Any]) -> None:
         self.streams = list(info.get("requested_formats") or [])
-        if self.item is not None:
-            return
-        self.ctx.describe(**media_summary(info))
+        summary = media_summary(info)
         thumb_url = info.get("thumbnail")
+        if self.item is not None:
+            patch = {k: v for k, v in summary.items() if v is not None}
+            title = info.get("title")
+            if title:
+                patch["title"] = title
+            if patch:
+                self.ctx.partial(patch)
+            if thumb_url:
+                threading.Thread(target=self._send_item_thumb, args=(thumb_url,), daemon=True).start()
+            return
+        self.ctx.describe(**summary)
         if thumb_url:
             threading.Thread(target=self._send_thumb, args=(thumb_url,), daemon=True).start()
 
@@ -505,6 +516,11 @@ class _ProgressHook:
         thumb = _fetch_thumbnail(url, CARD_THUMB_SIZE)
         if thumb and not self.ctx.cancelled:
             self.ctx.describe(thumb=thumb)
+
+    def _send_item_thumb(self, url: str) -> None:
+        thumb = _fetch_thumbnail(url, CARD_THUMB_SIZE)
+        if thumb and not self.ctx.cancelled:
+            self.ctx.partial({"thumbnail": thumb})
 
     def _stream_index(self, d: Dict[str, Any]) -> Optional[int]:
         format_id = (d.get("info_dict") or {}).get("format_id")
@@ -901,6 +917,8 @@ def _run_ydl(
                 "height": summary["height"],
                 "ext": summary["ext"],
                 "length": summary["length"],
+                "uploader": summary["uploader"],
+                "site": summary["site"],
             }
     except JobCancelled as exc:
         _close_fragment_streams(exc)
