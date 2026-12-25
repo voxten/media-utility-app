@@ -3,6 +3,7 @@ import { Crop16Regular, Eye16Regular, FilmstripImage24Regular } from "@fluentui/
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
+import { CropBar } from "../../components/CropBar";
 import { ImageCanvasStage } from "../../components/ImageCanvasStage";
 import type { CropRect } from "../../components/InteractiveCropOverlay";
 import { useNotify } from "../../components/notify";
@@ -219,7 +220,10 @@ export default function VideoToGifPage() {
           {t("video_to_gif.crop")}
         </UiButton>
       </SingleFileHead>
-      <div className="ui-wb-preview is-flush">
+      {cropping && (
+        <CropBar onReset={() => setDraftCrop(fullCrop)} onCancel={() => setDraftCrop(null)} onApply={applyCrop} />
+      )}
+      <div className="ui-wb-preview">
         <ImageCanvasStage
           imageSrc={showPreview ? preview.dataUrl : (still ?? video.thumbnail)}
           naturalWidth={showPreview ? outWidth : video.width}
@@ -229,8 +233,6 @@ export default function VideoToGifPage() {
           cropPreset="free"
           onCropChange={setDraftCrop}
           onApplyCrop={applyCrop}
-          onCancelCrop={() => setDraftCrop(null)}
-          onResetCrop={() => setDraftCrop(fullCrop)}
         />
       </div>
       <div className="ui-wb-strip">

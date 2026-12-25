@@ -176,6 +176,12 @@ function mockPicture(seed: number, ops?: unknown): string {
   return `data:image/svg+xml;base64,${btoa(svg)}`;
 }
 
+/** A picture with transparent surroundings. */
+function mockCutout(): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><path d="M130 600 V330 L400 110 L670 330 V600Z" fill="#c8553d"/><path d="M340 600 V420 H460 V600Z" fill="#5a2a20"/></svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
 function mockImageFile(path: string, params: Record<string, unknown>, ops: unknown) {
   const { width, height } = mockSize(ops);
   const inBytes = 2_400_000;
@@ -437,7 +443,7 @@ export function createMockBackend(emit: Emit) {
         ]),
       install_dependency: (id: string) =>
         simulateJob(
-          id === "lama" ? "watermark.install" : id.startsWith("whisper_") ? "transcribe.install" : "download.install",
+          id === "lama" ? "watermark.install" : id === "rembg" ? "rembg.install" : id.startsWith("whisper_") ? "transcribe.install" : "download.install",
           id,
           { id, ok: true },
           2500,
@@ -763,7 +769,7 @@ export function createMockBackend(emit: Emit) {
           resultPath: "C:\\cache\\rembg_result.png",
           width: 800,
           height: 600,
-          dataUrl: fakePhoto(2),
+          dataUrl: mockCutout(),
           elapsed: 1.2,
         }, 1500),
       save: (_r: string, out: string) => ok(out),
@@ -775,7 +781,7 @@ export function createMockBackend(emit: Emit) {
           height: 1080,
           format: "PNG",
           size: 2_400_000,
-          dataUrl: /\.pdf$/i.test(path) ? fakePageThumb(0, 0) : fakePhoto(path.length),
+          dataUrl: /\.pdf$/i.test(path) ? fakePageThumb(0, 0) : mockPicture(path.length),
         }),
       sizes: (paths: string[]) => ok(paths.map(() => ({ width: 1920, height: 1080 }))),
       load_preview: (path: string) =>

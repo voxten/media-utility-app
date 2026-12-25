@@ -14,6 +14,7 @@ import { ActionBar, type ActionBarResult } from "../../components/ActionBar";
 import { AfterGallery } from "../../components/AfterGallery";
 import { DropZone } from "../../components/DropZone";
 import { FileStrip } from "../../components/FileStrip";
+import { CropBar } from "../../components/CropBar";
 import { ImageCanvasStage } from "../../components/ImageCanvasStage";
 import type { CropRect } from "../../components/InteractiveCropOverlay";
 import { useNotify } from "../../components/notify";
@@ -311,7 +312,10 @@ export default function GifEditorPage() {
               {t("gif_editor.crop")}
             </UiButton>
           </SingleFileHead>
-          <div className="ui-wb-preview is-flush">
+          {cropping && (
+            <CropBar onReset={() => fullCrop && setDraftCrop(fullCrop)} onCancel={() => setDraftCrop(null)} onApply={applyCrop} />
+          )}
+          <div className="ui-wb-preview">
             {info && area ? (
               <ImageCanvasStage
                 imageSrc={showPreview ? preview.dataUrl : info.dataUrl}
@@ -322,8 +326,6 @@ export default function GifEditorPage() {
                 cropPreset="free"
                 onCropChange={setDraftCrop}
                 onApplyCrop={applyCrop}
-                onCancelCrop={() => setDraftCrop(null)}
-                onResetCrop={() => fullCrop && setDraftCrop(fullCrop)}
               />
             ) : (
               <Spinner label={t("common.loading")} />

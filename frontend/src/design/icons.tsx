@@ -341,3 +341,60 @@ export function SubtitlesIcon(props: DesignIconProps) {
     </Svg>
   );
 }
+
+export function CropIcon(props: DesignIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6.5 2.5v13a2 2 0 0 0 2 2h13" />
+      <path d="M17.5 21.5v-13a2 2 0 0 0-2-2h-13" />
+    </Svg>
+  );
+}
+
+export function RotateLeftIcon(props: DesignIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5" />
+      <path d="M4 4v4.5h4.5" />
+    </Svg>
+  );
+}
+
+export function RotateRightIcon(props: DesignIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5" />
+      <path d="M20 4v4.5h-4.5" />
+    </Svg>
+  );
+}
+
+export function FlipHorizontalIcon(props: DesignIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M8.5 6v12H2.5z" />
+      <path d="M15.5 6v12h6z" />
+      <path d="M12 3v2M12 9v2M12 15v2M12 20v1" />
+    </Svg>
+  );
+}
+
+export function FlipVerticalIcon(props: DesignIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6 8.5h12v-6z" />
+      <path d="M6 15.5h12v6z" />
+      <path d="M3 12h2M9 12h2M15 12h2M20 12h1" />
+    </Svg>
+  );
+}
+
+export function UnlinkIcon(props: DesignIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M10 13a4.5 4.5 0 0 0 6.4 0l2.6-2.6a4.5 4.5 0 0 0-6.4-6.4L11 5.5" />
+      <path d="M14 11a4.5 4.5 0 0 0-6.4 0L5 13.6A4.5 4.5 0 1 0 11.4 20L13 18.5" />
+      <path d="M4 4l16 16" />
+    </Svg>
+  );
+}

@@ -8,7 +8,6 @@ import { SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/Set
 import { SingleImageTool } from "../../components/SingleImageTool";
 import { UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
-import { checkerboard } from "../../lib/checkerboard";
 import { formatList, IMAGE_EXTENSIONS } from "../../lib/fileTypes";
 import { fileName } from "../../lib/format";
 import type { RemBgOptions, RemBgResult } from "../../lib/types";
@@ -27,7 +26,6 @@ const BG_MODES: { id: BgMode; labelKey: string }[] = [
 ];
 
 const useStyles = makeStyles({
-  checker: checkerboard(4),
   black: { backgroundColor: PREVIEW_COLORS.black },
   white: { backgroundColor: PREVIEW_COLORS.white },
   green: { backgroundColor: PREVIEW_COLORS.green },
@@ -145,20 +143,6 @@ export default function RemBgPage() {
           onChange={(despeckle) => form.set({ despeckle })}
         />
       </SettingsGroup>
-      <SettingsGroup>
-        <SettingsRow label={t("rembg.options.previewBg")}>
-          {BG_MODES.map(({ id, labelKey }) => (
-            <Tooltip key={id} content={t(labelKey)} relationship="label">
-              <button
-                type="button"
-                aria-pressed={form.bgMode === id}
-                className={mergeClasses("ui-swatch", styles[id])}
-                onClick={() => form.set({ bgMode: id })}
-              />
-            </Tooltip>
-          ))}
-        </SettingsRow>
-      </SettingsGroup>
     </>
   );
 
@@ -175,6 +159,20 @@ export default function RemBgPage() {
       settings={settings}
       stageClassName={form.bgMode === "checker" ? undefined : styles[form.bgMode]}
       afterLabel={t("rembg.preview.after")}
+      resultTools={
+        <div className="ui-swatches" role="group" aria-label={t("rembg.options.previewBg")}>
+          {BG_MODES.map(({ id, labelKey }) => (
+            <Tooltip key={id} content={t(labelKey)} relationship="label">
+              <button
+                type="button"
+                aria-pressed={form.bgMode === id}
+                className={mergeClasses("ui-swatch", id === "checker" ? "ui-picture-back" : styles[id])}
+                onClick={() => form.set({ bgMode: id })}
+              />
+            </Tooltip>
+          ))}
+        </div>
+      }
       output={output}
       saveExtensions={[".png", ".webp"]}
       job={runner.job}

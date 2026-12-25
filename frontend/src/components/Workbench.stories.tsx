@@ -41,7 +41,7 @@ function FileTool({ job, initialFiles = FILES }: { job?: JobState; initialFiles?
       onBrowse={() => undefined}
       onFiles={setFiles}
       settings={
-        <SettingsGroup title={t("imageTools.fileSize")}>
+        <SettingsGroup title={t("imageTools.file")}>
           <SettingsRow label={t("common.format")}>
             <UiSelect
               options={formatOptions(["WEBP", "PNG", "JPEG"])}

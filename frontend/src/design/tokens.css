@@ -2923,8 +2923,86 @@ button.ui-save-field:hover {
   background: var(--ui-surface-inset);
 }
 
-.ui-wb-preview.is-flush {
-  padding: 0;
+/* Tools for the picture below them. */
+.ui-wb-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 44px;
+  padding: 7px 12px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--ui-border);
+  flex-shrink: 0;
+}
+
+.ui-wb-tools .is-active:not(.ui-chip, .ui-segmented-btn) {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+}
+
+.ui-wb-tools-line {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--ui-border-strong);
+}
+
+.ui-wb-tools-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* A picture as large as its place allows. */
+.ui-fit {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ui-picture {
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ui-fit img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+}
+
+.ui-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Shows through the transparent parts of a picture. */
+.ui-picture,
+.ui-picture-back {
+  background: repeating-conic-gradient(color-mix(in srgb, var(--ui-ink) 16%, var(--ui-surface-inset)) 0 25%, color-mix(in srgb, var(--ui-ink) 7%, var(--ui-surface-inset)) 0 50%) 0 0 / 18px 18px;
+}
+
+.ui-wb-preview.is-backdrop :is(.ui-picture, .ui-picture-back) {
+  background: none;
+}
+
+.ui-compare-side {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 1fr 1fr;
+  justify-items: center;
+  gap: 8px 14px;
+  width: 100%;
+  height: 100%;
 }
 
 .ui-wb-preview > img,
@@ -3264,7 +3342,6 @@ button.ui-save-field:hover {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding-bottom: 4px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -3347,6 +3424,10 @@ button.ui-save-field:hover {
   border-radius: 7px;
   border: 1px solid var(--ui-border-strong);
   cursor: pointer;
+}
+
+.ui-swatch.ui-picture-back {
+  background-size: 12px 12px;
 }
 
 .ui-swatch[aria-pressed="true"] {
@@ -3769,16 +3850,6 @@ input.ui-swatch::-webkit-color-swatch { border: none; }
   line-height: 1.4;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.ui-image-bar {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 10px;
-  border: 1px solid var(--ui-border-strong);
-  background: var(--ui-surface);
 }
 
 .ui-compare-modes {

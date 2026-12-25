@@ -1,68 +1,49 @@
-import { makeStyles, mergeClasses, Spinner } from "@fluentui/react-components";
+import { useState } from "react";
+import { Spinner } from "@fluentui/react-components";
 import { Copy16Regular, ErrorCircle24Regular, Image24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { AfterGallery } from "../../components/AfterGallery";
+import { CompareSlider } from "../../components/CompareSlider";
 import { DropZone } from "../../components/DropZone";
 import { EmptyState } from "../../components/EmptyState";
 import { FileStrip } from "../../components/FileStrip";
 import { ImageCanvasStage } from "../../components/ImageCanvasStage";
-import { ImageComparison } from "../../components/ImageComparison";
 import { OutputFields } from "../../components/OutputFields";
+import { PictureFrame } from "../../components/PictureFrame";
 import { RunButton } from "../../components/RunButton";
 import { SingleFileHead, Workbench } from "../../components/Workbench";
 import { UiButton } from "../../design/controls";
 import { FolderIcon } from "../../design/icons";
-import { checkerboard } from "../../lib/checkerboard";
 import { ALL_IMAGE_EXTENSIONS, formatList, formatName } from "../../lib/fileTypes";
 import { formatBytes } from "../../lib/format";
 import { CompressionSettings } from "./CompressionSettings";
-import { ImageSettings } from "./ImageSettings";
+import { EditTools } from "./EditTools";
+import { SizeSettings } from "./SizeSettings";
 import { useImageEditor } from "./useImageEditor";
-
-const useStyles = makeStyles({
-  stage: { ...checkerboard() },
-});
 
 export default function ImageToolsPage() {
   const { t } = useTranslation();
-  const styles = useStyles();
   const editor = useImageEditor();
+  const [comparing, setComparing] = useState(false);
   const { files, current, preview, ops, picture, result, draft, seen, format, batchResult, results } = editor;
 
   const infoLine =
-    preview &&
-    [
-      `${preview.width}×${preview.height}${
-        picture && (picture.width !== preview.width || picture.height !== preview.height) ? ` → ${picture.width}×${picture.height}` : ""
-      }`,
-      formatName(preview.format),
-    ].join(" · ");
+    preview && [`${preview.width}×${preview.height}`, formatName(preview.format), formatBytes(preview.size)].join(" · ");
 
   const settings = preview && ops && (
     <>
-      <CompressionSettings
-        value={editor.compression}
-        format={format}
-        originalBytes={preview.size}
-        result={result}
-        onChange={editor.changeCompression}
-      />
-      <ImageSettings
-        ops={ops}
-        size={preview}
-        cropPreset={draft?.preset ?? ops.cropPreset}
-        cropping={!!draft}
-        onOpsChange={editor.updateOps}
-        onCropStart={editor.startCrop}
-        onCropPresetChange={editor.changeCropPreset}
-      />
+      <SizeSettings ops={ops} size={preview} onChange={editor.updateOps} />
+      <CompressionSettings value={editor.compression} format={format} result={result} onChange={editor.changeCompression} />
     </>
   );
 
+  const after = (!editor.updating && result?.dataUrl) || picture?.dataUrl;
+  const ratio = picture ? picture.width / picture.height : undefined;
+
   const stage = editor.error ? (
     <EmptyState icon={ErrorCircle24Regular} title={editor.error} />
-  ) : !preview || !ops || !picture || !seen ? (
+  ) : !preview || !ops || !picture || !after || !seen ? (
     <Spinner label={t("common.loading")} />
   ) : draft ? (
     <ImageCanvasStage
@@ -70,21 +51,23 @@ export default function ImageToolsPage() {
       naturalWidth={seen.width}
       naturalHeight={seen.height}
       turn={ops}
+      enlarge
       cropping
       crop={draft.rect}
       cropPreset={draft.preset}
       onCropChange={editor.changeCrop}
       onApplyCrop={editor.applyCrop}
-      onCancelCrop={editor.cancelCrop}
-      onResetCrop={editor.resetCrop}
+    />
+  ) : comparing ? (
+    <CompareSlider
+      before={picture.dataUrl}
+      after={after}
+      beforeLabel={t("common.before")}
+      afterLabel={t("common.after")}
+      aspectRatio={ratio}
     />
   ) : (
-    <ImageComparison
-      before={picture.dataUrl}
-      after={(!editor.updating && result?.dataUrl) || picture.dataUrl}
-      beforeLabel={editor.edited.has(preview.path) ? t("imageTools.edited") : t("imageTools.original")}
-      afterLabel={result ? `${formatName(format)} · ${formatBytes(result.outBytes)}` : formatName(format)}
-    />
+    <PictureFrame src={after} ratio={ratio} />
   );
 
   return (
@@ -128,14 +111,9 @@ export default function ImageToolsPage() {
         />
       ) : (
         <>
-          <SingleFileHead path={current ?? ""} toolId="image_tools" info={infoLine} onRemove={() => editor.removeAt(editor.selected)}>
-            {current && editor.edited.has(current) && (
-              <UiButton size="sm" variant="subtle" onClick={editor.resetAll}>
-                {t("imageTools.reset")}
-              </UiButton>
-            )}
-          </SingleFileHead>
-          <div className={draft ? "ui-wb-preview is-flush" : mergeClasses("ui-wb-preview", styles.stage)}>{stage}</div>
+          <SingleFileHead path={current ?? ""} toolId="image_tools" info={infoLine} onRemove={() => editor.removeAt(editor.selected)} />
+          <EditTools editor={editor} comparing={comparing} onCompare={setComparing} />
+          <div className="ui-wb-preview">{stage}</div>
           {files.length > 1 && (
             <FileStrip
               files={files}
@@ -144,9 +122,12 @@ export default function ImageToolsPage() {
               onRemove={editor.removeAt}
               edited={editor.edited}
               actions={
-                <UiButton size="sm" variant="subtle" onClick={editor.applyToAll}>
-                  {t("imageTools.applyToAll")}
-                </UiButton>
+                current &&
+                editor.edited.has(current) && (
+                  <UiButton size="sm" variant="subtle" onClick={editor.applyToAll}>
+                    {t("imageTools.applyToAll")}
+                  </UiButton>
+                )
               }
             />
           )}

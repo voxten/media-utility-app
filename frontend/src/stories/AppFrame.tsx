@@ -29,7 +29,7 @@ function ImagePage() {
       toolId="image_tools"
       onBrowse={ignore}
       settings={
-        <SettingsGroup title={t("imageTools.fileSize")}>
+        <SettingsGroup title={t("imageTools.file")}>
           <SettingsRow label={t("common.format")}>
             <UiSelect
               options={[{ value: "WEBP", label: "WebP" }]}

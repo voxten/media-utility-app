@@ -1,4 +1,4 @@
-// Split view of ImageComparison (draggable divider). Pages use ImageComparison, not this directly.
+// Two versions of a picture with a draggable divider between them.
 
 import React, { useEffect, useRef, useState } from "react";
 import { makeStyles, mergeClasses } from "@fluentui/react-components";
@@ -94,7 +94,6 @@ interface CompareSliderProps {
   after: string;
   beforeLabel: string;
   afterLabel: string;
-  maxHeight?: string;
   aspectRatio?: number;
 }
 
@@ -103,7 +102,6 @@ export function CompareSlider({
   after,
   beforeLabel,
   afterLabel,
-  maxHeight,
   aspectRatio,
 }: CompareSliderProps) {
   const styles = useStyles();
@@ -205,14 +203,10 @@ export function CompareSlider({
         };
 
   return (
-    <div
-      ref={containerRef}
-      className={styles.root}
-      style={maxHeight ? { maxHeight } : undefined}
-    >
+    <div ref={containerRef} className={styles.root}>
       <div
         ref={frameRef}
-        className={styles.frame}
+        className={mergeClasses("ui-picture-back", styles.frame)}
         style={frameStyle}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -234,13 +228,9 @@ export function CompareSlider({
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <img
-          className={styles.layerImg}
-          src={after}
-          alt={afterLabel}
-          draggable={false}
-          onLoad={handleImageLoad}
-        />
+        <div className={styles.overlay} style={{ clipPath: `inset(0 0 0 ${pos}%)` }}>
+          <img className={styles.layerImg} src={after} alt={afterLabel} draggable={false} onLoad={handleImageLoad} />
+        </div>
 
         <div
           className={styles.overlay}

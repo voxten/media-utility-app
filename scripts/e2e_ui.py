@@ -91,6 +91,10 @@ def scenario(w):
             goto("image_tools")
             js(f"__t.stub('dialogs','open_files', {json.dumps([str(p) for p in sorted(src.glob('*.png'))])})"); js("__t.click('Przeglądaj')")
             wait("document.querySelectorAll('.ui-strip-item').length === 4", 10); time.sleep(1)
+            # The first picture is cropped to 3:2 and turned, the others stay as they are.
+            for label in ("Kadruj", "3:2", "Zatwierdź"):
+                js(f"__t.click('{label}')"); time.sleep(0.4)
+            js("document.querySelector('[aria-label=\"Obróć o 90° w prawo\"]').click(); true"); time.sleep(1.5)
             js("__t.run()")
             wait("__t.has('Zapisano 4 obrazy')", 30)
             report["images"] = {p.name: Image.open(p).size for p in sorted(out.glob("c*"))}

@@ -168,11 +168,6 @@ export function useImageEditor() {
   const onKey = useEventCallback((e: KeyboardEvent) => {
     if (!preview || hasCommandModifier(e) || isTypingTarget(e.target)) return;
     if (e.key.toLowerCase() === "c") startCrop();
-    else if (draft && (e.key === "Enter" || e.key === "Escape")) {
-      e.preventDefault();
-      if (e.key === "Enter") applyCrop();
-      else setDraft(null);
-    }
   });
   useEffect(() => {
     document.addEventListener("keydown", onKey);
@@ -237,7 +232,6 @@ export function useImageEditor() {
     startCrop,
     changeCrop: (rect: CropRect) => setDraft((prev) => prev && { ...prev, rect }),
     changeCropPreset,
-    resetCrop: () => seen && setDraft({ rect: { x: 0, y: 0, w: seen.width, h: seen.height }, preset: "free" }),
     cancelCrop: () => setDraft(null),
     applyCrop,
 

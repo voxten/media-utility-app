@@ -1,13 +1,12 @@
 // Frame shared by tools that edit one image: preview, before/after comparison, settings,
 // save fields and the action bar.
 
-import type { ReactElement, ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { makeStyles, mergeClasses } from "@fluentui/react-components";
 import { Image24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { UiButton } from "../design/controls";
 import { api } from "../lib/bridge";
-import { checkerboard } from "../lib/checkerboard";
 import { dialogFilter, IMAGE_EXTENSIONS } from "../lib/fileTypes";
 import { fileName } from "../lib/format";
 import { useIncomingTransfer } from "../lib/useIncomingTransfer";
@@ -15,14 +14,14 @@ import { useToolShortcuts } from "../lib/useToolShortcuts";
 import type { JobState } from "../stores/jobs";
 import { ActionBar } from "./ActionBar";
 import { DropZone } from "./DropZone";
-import { ImageComparison } from "./ImageComparison";
+import { CompareModes, ImageComparison, type CompareViewMode } from "./ImageComparison";
 import { OutputFields } from "./OutputFields";
+import { PictureFrame } from "./PictureFrame";
 import { RunButton } from "./RunButton";
 import type { SaveOutput } from "./SaveOutput";
 import { SingleFileHead, Workbench } from "./Workbench";
 
 const useStyles = makeStyles({
-  checker: checkerboard(),
   hidden: { display: "none" },
   contents: { display: "contents" },
 });
@@ -48,9 +47,11 @@ interface SingleImageToolProps {
   settings: ReactNode;
   /** Replaces the plain preview while editing; stays mounted (hidden) while the result is compared. */
   editor?: ReactNode;
-  /** Preview background instead of the checkerboard. */
+  /** Backdrop for judging transparent parts instead of the checkerboard. */
   stageClassName?: string;
   afterLabel?: string;
+  /** Next to the views above the result. */
+  resultTools?: ReactNode;
   output: SaveOutput;
   saveExtensions: string[];
   job?: JobState;
@@ -79,6 +80,7 @@ export function SingleImageTool({
   editor,
   stageClassName,
   afterLabel,
+  resultTools,
   output,
   saveExtensions,
   job,
@@ -91,6 +93,8 @@ export function SingleImageTool({
 }: SingleImageToolProps) {
   const styles = useStyles();
   const { t } = useTranslation();
+  const [mode, setMode] = useState<CompareViewMode>("split");
+  const ratio = image && image.height > 0 ? image.width / image.height : undefined;
 
   useIncomingTransfer(toolId, (files) => {
     if (files[0]) onLoad(files[0]);
@@ -146,19 +150,18 @@ export function SingleImageTool({
               </UiButton>
             )}
           </SingleFileHead>
-          <div className={mergeClasses("ui-wb-preview", stageClassName ?? styles.checker)}>
-            {result && (
-              <ImageComparison
-                before={image.dataUrl}
-                after={result.dataUrl}
-                afterLabel={afterLabel}
-                aspectRatio={image.width && image.height ? image.width / image.height : undefined}
-              />
-            )}
+          {result && (
+            <div className="ui-wb-tools">
+              <CompareModes mode={mode} onChange={setMode} />
+              {resultTools && <div className="ui-wb-tools-end">{resultTools}</div>}
+            </div>
+          )}
+          <div className={mergeClasses("ui-wb-preview", stageClassName && "is-backdrop", stageClassName)}>
+            {result && <ImageComparison mode={mode} before={image.dataUrl} after={result.dataUrl} afterLabel={afterLabel} ratio={ratio} />}
             {editor ? (
               <div className={result ? styles.hidden : styles.contents}>{editor}</div>
             ) : (
-              !result && <img src={image.dataUrl} alt={fileName(sourcePath)} draggable={false} />
+              !result && <PictureFrame src={image.dataUrl} alt={fileName(sourcePath)} ratio={ratio} />
             )}
           </div>
 
