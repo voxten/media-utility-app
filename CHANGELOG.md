@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The app shows this file (and its Polish translation, [CHANGELOG.pl.md](CHANGELOG.pl.md)) under "What's new", so every release goes into both files.
 
+## [0.20.0] - 2026-12-25
+
+### Added
+
+- New **Video montage** tool: trim several clips on a timeline, put them in order and save them as one film in 16:9, 9:16 or 1:1. Clips of another shape are kept whole or cropped, and a crossfade and even loudness can be turned on.
+- **Transcription** shows the film with its subtitles and a timeline with the sound: subtitles can be corrected, moved, stretched and removed, then saved as SRT, VTT or TXT.
+- **Transcription** burns subtitles into the film, with a choice of size, position and a background behind the text.
+- **Home** shows the files finished most recently as thumbnails.
+
+### Changed
+
+- **Image editor** replaces Image compressor, Image tools and Image converter: crop, rotation, dimensions, format and file size are in one place. Crop, rotation and flips sit above the picture, dimensions and file beside it, and "Compare" shows the picture before and after. Settings can be applied to all files or a whole folder.
+- **AI background remover**, **AI image upscaler** and **Watermark remover** have the before and after views in a row above the picture, and the background remover keeps its preview background there too. The picture fills its whole place and the checkerboard shows only behind transparent parts.
+- Cropping in the **GIF editor** and **Video to GIF** has its buttons above the picture instead of on it.
+
+### Fixed
+
+- "Copy to clipboard" for images keeps transparency; it used to copy a JPEG.
+- The installed app shows previews of pictures and films loaded from the disk again; the page's own protection was blocking them.
+- Resizing after a crop or a rotation no longer stretches the picture, and ready sizes such as 1080×1080 crop it instead of stretching it.
+- Enter and Esc apply and cancel a crop in the **GIF editor** and **Video to GIF** too.
+- Films shot upright on a phone no longer have width and height swapped.
+
 ## [0.19.0] - 2026-12-22
 
 ### Changed

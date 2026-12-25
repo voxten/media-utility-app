@@ -7,16 +7,15 @@ Windows desktop toolbox for media, documents and text. It is a native window (py
 | Video downloader | YouTube, TikTok, X and other sites via yt-dlp: format table, audio only, subtitles, cover art and metadata, playlists with per-entry picks, a batch queue with a quality or audio format for every link, a download archive that skips links saved before, a queue that resumes after a restart, can be reordered and downloads 1–3 links at once with a speed limit, part of a video by time range or chapter, SponsorBlock for YouTube and cookies from a cookie file or straight from a browser |
 | Video & audio converter | MP4, MKV, MOV, WebM and MP3, M4A, OGG, Opus, WAV, FLAC: H.264, H.265 and AV1 encoded on the graphics card (NVENC, Quick Sync, AMF) or the processor, a container-only change without re-encoding, every sound track and subtitles kept, quality presets or a target file size (two-pass), trim on a timeline, scale down, remove or extract the sound, loudness normalization, several files at once |
 | Photo downloader | Photos and post videos in full quality, picked from a preview grid: Instagram posts, carousels, reels, stories, highlights and whole profiles, TikTok photo posts, Facebook stories and any site gallery-dl knows (X, Pinterest, Reddit, Imgur…); a video link is handed to Video downloader and a photo link back |
+| Video montage | Clips trimmed on a timeline and joined into one film (MP4, MKV, WebM) in 16:9, 9:16 or 1:1, with bars or cropping, crossfades and loudness normalization |
 | Audio-video sync | Waveform and frame timeline for fixing out-of-sync audio, short preview clips, export by stream copy or re-encode |
 | Video to GIF | A clip of a video as GIF, WebP or APNG: frame range, frame rate, width, speed, crop, reverse, size estimate |
 | GIF editor | Trim, crop, resize, rotate, speed, reverse and boomerang for GIF, WebP and APNG; colour count, dithering, lossy compression and a size limit (optional gifsicle) |
-| Transcription | Speech to SRT, VTT or TXT on this computer with Whisper (Base, Small, Turbo), optional translation into English |
+| Transcription | Speech to SRT, VTT or TXT on this computer with Whisper (Base, Small, Turbo), optional translation into English, subtitles edited on a timeline under the film and burned into it |
 | AI background remover | AI cutouts with BiRefNet (full and lite), IS-Net and U2Net; edge debleed and split slider |
 | AI image upscaler | AI 2× / 4× super-resolution via Real-ESRGAN (general and anime) with tiled inference for large images |
 | Watermark remover | Paint a mask, inpaint with OpenCV (Telea / Navier-Stokes) or the optional LaMa model |
-| Image compressor | Smaller PNG, JPEG and WebP files with adjustable quality and size caps |
-| Image tools | Crop, rotate, flip and resize, one file or a batch |
-| Image converter | File or folder conversion (PNG, WebP, JPEG, GIF, TIFF, BMP, PDF) with per-file status |
+| Image editor | Crop, rotate, flip, resize and convert (PNG, WebP, JPEG, GIF, TIFF, BMP, PDF) with quality, lossless and size-limit options, a before/after preview, one file, a batch or a whole folder |
 | Text to speech | Edge neural voices (online) or Windows voices (offline), with an in-app player |
 | Text from image | Windows OCR for screenshots, photos and scanned PDFs, with a searchable PDF copy |
 | PDF merger | Drag-to-reorder pages from several PDFs and merge them into one document |
@@ -28,7 +27,7 @@ Windows desktop toolbox for media, documents and text. It is a native window (py
 | Progress generator | Progress-bar graphics exported as PNG |
 
 Other features:
-- **Tasks panel:** "Now" and "History" tabs, history from earlier runs with search and filters, "Open file", "Show in folder", "Retry" and "Send to" on every task, "Run again" and "Open with these settings" for tasks in the history; tasks run in a queue with an adjustable number at once;
+- **Tasks panel:** running tasks first, then finished ones by day, with search, "Open file", "Show in folder", "Retry" and "Send to" on every task, "Run again" and "Open with these settings" for tasks in the history; tasks run in a queue with an adjustable number at once;
 - **Tray icon:** closing the window hides it to the notification area while jobs keep running; "Download link from clipboard" opens a copied link in the matching download tool;
 - **Drop anywhere:** files dropped outside a drop area open "Open in a tool";
 - **Windows integration:** the installer can add "Open in Media Studio" to the Explorer menu, "Open with" and "Send to", and a `mediastudio://` link for a browser bookmark that opens the current page in the app; an optional global shortcut opens a copied link; the taskbar button shows task progress;

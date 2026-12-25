@@ -2,6 +2,29 @@
 
 Polskie tłumaczenie [CHANGELOG.md](CHANGELOG.md), pokazywane w aplikacji przy polskim języku. Każde wydanie trzeba dopisać w obu plikach.
 
+## [0.20.0] - 2026-12-25
+
+### Dodano
+
+- Nowe narzędzie **Montaż wideo**: przytnij kilka ujęć na osi czasu, ułóż je w kolejności i zapisz jako jeden film 16:9, 9:16 albo 1:1. Ujęcia o innych proporcjach zostają całe albo są przycinane, można włączyć przenikanie i wyrównać głośność.
+- **Transkrypcja** pokazuje film z napisami i oś czasu z dźwiękiem: napisy można poprawiać, przesuwać, rozciągać i usuwać, a potem zapisać jako SRT, VTT lub TXT.
+- **Transkrypcja** wgrywa napisy na stałe w film. Do wyboru jest wielkość, położenie i tło pod tekstem.
+- **Start** pokazuje ostatnio zrobione pliki jako miniatury.
+
+### Zmieniono
+
+- **Edycja obrazów** zastępuje Kompresor obrazów, Narzędzia obrazu i Konwerter obrazów: kadrowanie, obrót, wymiary, format i rozmiar pliku są w jednym miejscu. Kadrowanie, obrót i odbicia leżą nad zdjęciem, wymiary i plik obok, a „Porównaj” pokazuje obraz przed i po. Ustawienia można zastosować do wszystkich plików albo całego folderu.
+- **Usuwanie tła AI**, **Skalowanie obrazów AI** i **Usuwanie znaku wodnego** mają widoki przed i po w pasku nad obrazem, a przy usuwaniu tła jest tam też tło podglądu. Obraz wypełnia całe miejsce, a szachownicę widać tylko pod przezroczystymi częściami.
+- Kadrowanie w **Edytorze GIF** i **Wideo do GIF** ma przyciski nad obrazem zamiast na nim.
+
+### Naprawiono
+
+- „Kopiuj do schowka” przy obrazach zachowuje przezroczystość; wcześniej kopiowało obraz jako JPEG.
+- W zainstalowanej wersji znów widać podgląd obrazów i filmów wczytywanych z dysku; blokowało je zabezpieczenie strony.
+- Zmiana wymiarów po kadrowaniu lub obrocie nie rozciąga już obrazu, a gotowe rozmiary, np. 1080×1080, przycinają go zamiast rozciągać.
+- Enter i Esc zatwierdzają i anulują kadr także w **Edytorze GIF** i **Wideo do GIF**.
+- Filmy nagrane telefonem w pionie nie mają już zamienionej szerokości z wysokością.
+
 ## [0.19.0] - 2026-12-22
 
 ### Zmieniono
