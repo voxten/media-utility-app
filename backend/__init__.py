@@ -1,2 +1,2 @@
 APP_NAME = "Media Studio"
-APP_VERSION = "0.17.1"
+APP_VERSION = "0.19.0"

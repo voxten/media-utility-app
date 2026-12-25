@@ -2,6 +2,32 @@
 
 Polskie tłumaczenie [CHANGELOG.md](CHANGELOG.md), pokazywane w aplikacji przy polskim języku. Każde wydanie trzeba dopisać w obu plikach.
 
+## [0.19.0] - 2026-12-22
+
+### Zmieniono
+
+- Panel zadań to jedna lista zamiast dwóch zakładek: najpierw to, co trwa, potem zakończone według dni. Na początku jest nazwa pliku, kliknięcie otwiera plik, a wyszukiwarka znajduje też narzędzie i stan. Anulowane zadanie można uruchomić ponownie.
+- „Prześlij do…” i wyszukiwarka Ctrl+K to krótkie listy narzędzi, bez kolorowych kafelków i opisów. W obu działają strzałki i Enter, a wyszukiwarka zaczyna od narzędzi, które mają szukane słowo w nazwie.
+- Strony w narzędziach PDF, duplikaty, komunikaty, dziennik i okienka potwierdzeń mają ten sam wygląd co reszta programu. Przyciski na stronie PDF nie zasłaniają już jej numeru.
+- Porównywanie obrazów, kadrowanie, osie czasu, odtwarzacz nagrań i powiadomienia też mają nowy wygląd. Podgląd strony PDF pokazuje całą stronę i ma przycisk zamykania.
+- **Generator postępu**: wartość paska ustawia się suwakiem, gdy wybrane są procenty, albo wpisuje, gdy wybrane są liczby.
+
+## [0.18.0] - 2026-12-21
+
+### Zmieniono
+
+- Wszystkie narzędzia pracujące na plikach mają ten sam układ: pliki i podgląd po lewej, ustawienia po prawej, folder zapisu i przycisk startu na pasku na dole. W szerokim oknie sama strona się nie przewija.
+- **Start** ma jedno pole na link albo pliki, wszystkie narzędzia według kategorii i ostatnio zrobione pliki.
+- **Pobieranie wideo** ma nową stronę: jedno pole na link, krótszą listę jakości i opcje pod nią. Pozycje kolejki pokazują miniaturę, autora, długość i serwis.
+- Ustawienia są w jednej kolumnie.
+- Zadania na pasku bocznym pokazują postęp i ile jeszcze zostało.
+- Pobrane pliki nazywają się domyślnie `{title} [{id}]`, więc dwa filmy o tym samym tytule już sobie nie przeszkadzają.
+
+### Naprawiono
+
+- Powiadomienia nie zasłaniają już przycisków u góry strony.
+- **Tekst na mowę** znów działa z głosami Edge; serwis Microsoftu zaczął odrzucać starszą wersję.
+
 ## [0.17.1] - 2026-11-28
 
 ### Zmieniono

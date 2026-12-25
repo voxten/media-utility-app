@@ -121,7 +121,7 @@ backend/core/           jobs, settings, paths, logs, history, add-ons, engine up
 backend/services/       one module per tool – plain Python, unit-tested
 backend/selftest.py     bundle smoke test (main.py --selftest)
 frontend/src/app/       shell, navigation, command palette, tasks panel
-frontend/src/components shared components (Panel, PathPicker, ActionBar, JobCard …)
+frontend/src/components shared components (Panel, PathPicker, ActionBar, JobRow …)
 frontend/src/features/  one folder per tool and Settings
 frontend/src/i18n/      en.json / pl.json
 frontend/src/lib/       bridge to Python, browser mock, helpers

@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The app shows this file (and its Polish translation, [CHANGELOG.pl.md](CHANGELOG.pl.md)) under "What's new", so every release goes into both files.
 
+## [0.19.0] - 2026-12-22
+
+### Changed
+
+- The task panel is one list instead of two tabs: running tasks first, then finished ones by day. The file name comes first, a click opens the file, and search also finds the tool and the state. A cancelled task can be started again.
+- "Send to…" and the Ctrl+K search are short lists of tools, without coloured tiles and descriptions. Arrow keys and Enter work in both, and the search starts with tools that have the word in their name.
+- Pages in the PDF tools, duplicates, notices, the log and confirmation dialogs look like the rest of the app. The buttons on a PDF page no longer cover its number.
+- Image comparison, cropping, timelines, the audio player and notifications have the new look too. The PDF page preview shows the whole page and has a close button.
+- **Progress generator**: a bar's value is set with a slider when percentages are chosen, or typed when counts are chosen.
+
+## [0.18.0] - 2026-12-21
+
+### Changed
+
+- Every tool that works on files has the same layout: files and preview on the left, settings on the right, the output folder and the start button in the bar at the bottom. On a wide window the page itself no longer scrolls.
+- **Home** has one field for a link or files, all tools by category and the files finished most recently.
+- **Video downloader** has a new page: one link field, a shorter quality list and options below it. Queue items show a thumbnail, author, length and site.
+- Settings are in one column.
+- Tasks in the sidebar show progress and the time left.
+- Downloaded files are named `{title} [{id}]` by default, so two videos with the same title no longer collide.
+
+### Fixed
+
+- Notifications no longer cover buttons at the top of a page.
+- **Text to speech** works with Edge voices again; Microsoft's service had started refusing the older version.
+
 ## [0.17.1] - 2026-11-28
 
 ### Changed
