@@ -64,19 +64,46 @@ def test_cues_split_on_pause_and_length():
 
 
 def test_srt_vtt_txt():
-    segments = [Cue(0.0, 1.2, "Dzień dobry."), Cue(2.0, 3.0, "Drugi fragment.")]
-    words = _words((0.0, 0.5, " Dzień"), (0.5, 1.2, " dobry."), (2.0, 2.5, " Drugi"), (2.5, 3.0, " fragment."))
-    assert transcribe.render("srt", segments, words) == (
+    cues = [Cue(0.0, 1.2, "Dzień dobry."), Cue(2.0, 3.0, "Drugi fragment.")]
+    assert transcribe.render("srt", cues) == (
         "1\n00:00:00,000 --> 00:00:01,200\nDzień dobry.\n\n"
         "2\n00:00:02,000 --> 00:00:03,000\nDrugi fragment.\n"
     )
-    vtt = transcribe.render("vtt", segments, words)
+    vtt = transcribe.render("vtt", cues)
     assert vtt.startswith("WEBVTT\n\n00:00:00.000 --> 00:00:01.200\nDzień dobry.\n")
-    assert transcribe.render("txt", segments, words) == "Dzień dobry.\nDrugi fragment.\n"
+    assert transcribe.render("txt", cues) == "Dzień dobry.\nDrugi fragment.\n"
+
+
+def test_txt_joins_cues_into_sentences():
+    cues = [Cue(0, 2, "To jest długie"), Cue(2, 4, "zdanie."), Cue(4, 5, "bez kropki"), Cue(8, 9, "po przerwie")]
+    assert transcribe.to_txt(cues) == "To jest długie zdanie.\nbez kropki\npo przerwie\n"
+
+
+def test_typed_line_breaks_stay():
+    long_line = "x" * 60
+    assert transcribe._wrap(f"Krótko\n{long_line}") == ["Krótko", long_line]
+
+
+def test_save_writes_edited_lines(tmp_path):
+    out = tmp_path / "film.srt"
+    out.write_text("old")
+    lines = [
+        {"start": 3, "end": 4, "text": "Druga"},
+        {"start": 1, "end": 2, "text": " Pierwsza "},
+        {"start": 5, "end": 6, "text": "  "},
+    ]
+    kept = transcribe.save({"lines": lines, "outPath": str(out), "format": "srt"})
+    assert kept == str(tmp_path / "film (1).srt") and out.read_text() == "old"
+    assert transcribe.save({"lines": lines, "outPath": str(out), "format": "srt", "overwrite": True}) == str(out)
+    assert out.read_text(encoding="utf-8-sig") == (
+        "1\n00:00:01,000 --> 00:00:02,000\nPierwsza\n\n2\n00:00:03,000 --> 00:00:04,000\nDruga\n"
+    )
+    with pytest.raises(AppError):
+        transcribe.save({"lines": lines[2:], "outPath": str(out), "format": "srt"})
 
 
 def test_srt_is_written_with_bom(tmp_path):
-    out = transcribe.write_output("srt", str(tmp_path / "a.srt"), [Cue(0, 1, "Żółw.")], _words((0, 1, "Żółw.")))
+    out = transcribe.write_output("srt", str(tmp_path / "a.srt"), [Cue(0, 1, "Żółw.")])
     assert out.read_bytes().startswith(b"\xef\xbb\xbf")
     assert "Żółw." in out.read_text(encoding="utf-8-sig")
 
@@ -173,7 +200,7 @@ def test_run_writes_subtitles(monkeypatch, tmp_path, ctx):
     assert model.kwargs["word_timestamps"] and model.kwargs["vad_filter"]
     assert model.kwargs["language"] is None
     assert result["language"] == "pl"
-    assert [s["text"] for s in result["segments"]] == ["Dzień dobry.", "Do widzenia."]
+    assert [s["text"] for s in result["lines"]] == ["Dzień dobry.", "Do widzenia."]
     assert "00:00:01,500 --> 00:00:03,000\nDo widzenia." in out.read_text(encoding="utf-8-sig")
     percents = [e["percent"] for e in ctx.of("job:progress") if e.get("percent") is not None]
     assert percents == sorted(percents)

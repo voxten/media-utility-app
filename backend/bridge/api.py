@@ -43,8 +43,10 @@ image_editor = lazy_import("backend.services.image_editor")
 instagram = lazy_import("backend.services.instagram")
 ocr = lazy_import("backend.services.ocr")
 pdf = lazy_import("backend.services.pdf")
+playback = lazy_import("backend.services.playback")
 progress_image = lazy_import("backend.services.progress_image")
 rembg_service = lazy_import("backend.services.rembg_service")
+subtitles = lazy_import("backend.services.subtitles")
 system_info = lazy_import("backend.services.system_info")
 transcribe = lazy_import("backend.services.transcribe")
 tts = lazy_import("backend.services.tts")
@@ -767,6 +769,14 @@ class MediaConvertApi(_Namespace):
         )
 
 
+class PlaybackApi(_Namespace):
+    def source(self, path: str) -> Dict[str, Optional[str]]:
+        return playback.source(path)
+
+    def clip(self, path: str, start_sec: float) -> Dict[str, Any]:
+        return playback.clip(path, float(start_sec))
+
+
 class TranscribeApi(_Namespace):
     def models(self) -> List[Dict[str, Any]]:
         return transcribe.models()
@@ -780,6 +790,15 @@ class TranscribeApi(_Namespace):
             lambda ctx: transcribe.run(ctx, params),
             title=Path(params["path"]).name,
             replay=replay.call("transcribe.start", params),
+        )
+
+    def save(self, params: Dict[str, Any]) -> str:
+        return transcribe.save(params)
+
+    def burn(self, params: Dict[str, Any]) -> str:
+        hardware = bool(self._ctx.settings.get("videoHardwareEncoding", True))
+        return self._ctx.jobs.submit(
+            "transcribe.burn", lambda ctx: subtitles.burn(ctx, params, hardware), title=Path(params["path"]).name
         )
 
 
@@ -855,6 +874,7 @@ class Api:
         self.video_to_gif = VideoToGifApi(self._ctx)
         self.media_convert = MediaConvertApi(self._ctx)
         self.gif_editor = GifEditorApi(self._ctx)
+        self.playback = PlaybackApi(self._ctx)
         self.transcribe = TranscribeApi(self._ctx)
         self.ocr = OcrApi(self._ctx)
 

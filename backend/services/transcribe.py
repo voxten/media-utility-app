@@ -133,7 +133,12 @@ def _decode_audio(ctx: JobContext, path: str, duration: float, progress_start: f
 
 
 def _wrap(text: str, width: int = MAX_LINE_CHARS) -> List[str]:
-    """Breaks ``text`` into lines of at most ``width`` characters, keeping the lines balanced."""
+    """Breaks ``text`` into lines of at most ``width`` characters, keeping the lines balanced.
+
+    Line breaks typed by the user stay where they are.
+    """
+    if "\n" in text:
+        return [line.strip() for line in text.splitlines() if line.strip()]
     if len(text) <= width:
         return [text]
     words = text.split()
@@ -211,15 +216,32 @@ def to_vtt(cues: Iterable[Cue]) -> str:
     return "\n".join(blocks)
 
 
-def to_txt(segments: Iterable[Cue]) -> str:
-    return "\n".join(s.text.strip() for s in segments if s.text.strip()) + "\n"
+def to_txt(cues: Iterable[Cue]) -> str:
+    """The text with a sentence per line; a pause also ends a line, for speech without punctuation."""
+    lines: List[str] = []
+    previous: Optional[Cue] = None
+    for cue in cues:
+        text = " ".join(cue.text.split())
+        goes_on = previous and not previous.text.rstrip().endswith(SENTENCE_END) and cue.start - previous.end < MAX_WORD_GAP
+        if goes_on:
+            lines[-1] = f"{lines[-1]} {text}"
+        else:
+            lines.append(text)
+        previous = cue
+    return "\n".join(lines) + "\n"
 
 
-def render(fmt: str, segments: Sequence[Cue], words: Sequence[Word]) -> str:
-    if fmt == "txt":
-        return to_txt(segments)
-    cues = build_cues(words)
-    return to_srt(cues) if fmt == "srt" else to_vtt(cues)
+def render(fmt: str, cues: Sequence[Cue]) -> str:
+    return {"srt": to_srt, "vtt": to_vtt, "txt": to_txt}[fmt](cues)
+
+
+def cues_from(lines: Iterable[Dict[str, Any]]) -> List[Cue]:
+    """Lines edited in the window, in order of time; emptied ones are left out."""
+    cues = [Cue(float(line["start"]), float(line["end"]), str(line["text"]).strip()) for line in lines]
+    cues = sorted((cue for cue in cues if cue.text), key=lambda cue: cue.start)
+    if not cues:
+        raise AppError("errors.noSubtitles")
+    return cues
 
 
 # ---------------------------------------------------------------- job
@@ -234,7 +256,7 @@ def transcribe_file(
     progress_start: float = 0.0,
     progress_span: float = 100.0,
 ) -> Dict[str, Any]:
-    """Transcribes ``path``; returns the segments, words and detected language."""
+    """Transcribes ``path``; returns the subtitle cues and the detected language."""
     if not whisper_models.is_ready(model_id):
         raise AppError("errors.modelMissing")
 
@@ -267,11 +289,9 @@ def transcribe_file(
         condition_on_previous_text=False,
     )
 
-    segments: List[Cue] = []
     words: List[Word] = []
     for segment in segments_iter:
         ctx.check_cancelled()
-        segments.append(Cue(segment.start, segment.end, segment.text.strip()))
         if segment.words:
             words.extend(Word(w.start, w.end, w.word) for w in segment.words)
         else:
@@ -284,20 +304,26 @@ def transcribe_file(
         )
 
     return {
-        "segments": segments,
-        "words": words,
+        "cues": build_cues(words),
         "language": details.language,
         "duration": duration,
     }
 
 
-def write_output(fmt: str, out_path: str, segments: Sequence[Cue], words: Sequence[Word]) -> Path:
+def write_output(fmt: str, out_path: str, cues: Sequence[Cue]) -> Path:
     target = Path(out_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     # utf-8-sig: players and editors on Windows read BOM-less SRT files with Polish letters as ANSI.
     encoding = "utf-8-sig" if fmt == "srt" else "utf-8"
-    target.write_text(render(fmt, segments, words), encoding=encoding)
+    target.write_text(render(fmt, cues), encoding=encoding)
     return target
+
+
+def save(params: Dict[str, Any]) -> str:
+    """Writes the edited ``lines``; ``overwrite`` replaces the file this transcript was saved to before."""
+    cues = cues_from(params["lines"])
+    out = Path(params["outPath"])
+    return str(write_output(params["format"], str(out if params.get("overwrite") else unique_path(out)), cues))
 
 
 def run(ctx: JobContext, params: Dict[str, Any]) -> Dict[str, Any]:
@@ -313,7 +339,9 @@ def run(ctx: JobContext, params: Dict[str, Any]) -> Dict[str, Any]:
         language=params.get("language") or None,
         translate=bool(params.get("translate")),
     )
-    target = write_output(fmt, str(unique_path(Path(params["outPath"]))), result["segments"], result["words"])
+    if not result["cues"]:
+        raise AppError("errors.noSpeech", file=Path(params["path"]).name)
+    target = write_output(fmt, str(unique_path(Path(params["outPath"]))), result["cues"])
     ctx.progress(100, "transcribe.status.done")
     return {
         "outPath": str(target),
@@ -321,6 +349,6 @@ def run(ctx: JobContext, params: Dict[str, Any]) -> Dict[str, Any]:
         "language": result["language"],
         "duration": round(result["duration"], 2),
         "elapsed": round(time.monotonic() - t0, 1),
-        "segments": [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text} for s in result["segments"]],
+        "lines": [{"start": round(c.start, 2), "end": round(c.end, 2), "text": c.text} for c in result["cues"]],
     }
 

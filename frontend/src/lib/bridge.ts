@@ -28,7 +28,10 @@ import type {
   Settings,
   ShellLabels,
   StorageInfo,
+  SubtitleLook,
   TranscribeParams,
+  TranscriptFormat,
+  TranscriptLine,
   SyncPreviewResult,
   UpscaleOptions,
   UpscalePreview,
@@ -345,10 +348,22 @@ export const api = {
     preview: (params: VideoToGifParams) => call<VideoToGifPreview>("video_to_gif", "preview", params),
     start: (params: VideoToGifParams & { outPath: string }) => call<JobId>("video_to_gif", "start", params),
   },
+  playback: {
+    /** `url` is null when the window cannot play the file and it has to be played in pieces. */
+    source: (path: string) => call<{ url: string | null }>("playback", "source", path),
+    clip: (path: string, startSec: number) =>
+      call<{ url: string; startSec: number; duration: number }>("playback", "clip", path, startSec),
+  },
   transcribe: {
     models: () => call<WhisperModelInfo[]>("transcribe", "models"),
     probe: (path: string) => call<VideoInfo>("transcribe", "probe", path),
     start: (params: TranscribeParams) => call<JobId>("transcribe", "start", params),
+    /** Writes the lines to a file and returns its path; without `overwrite` an existing file is kept. */
+    save: (params: { lines: TranscriptLine[]; format: TranscriptFormat; outPath: string; overwrite: boolean }) =>
+      call<string>("transcribe", "save", params),
+    /** A copy of the film with the lines drawn into the picture. */
+    burn: (params: { path: string; outputDir: string; lines: TranscriptLine[]; look: SubtitleLook }) =>
+      call<JobId>("transcribe", "burn", params),
   },
   ocr: {
     languages: () => call<OcrLanguage[]>("ocr", "languages"),

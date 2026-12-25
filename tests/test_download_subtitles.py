@@ -4,7 +4,7 @@ import pytest
 
 from backend.core import whisper_models
 from backend.services import download, transcribe
-from backend.services.transcribe import Cue, Word
+from backend.services.transcribe import Cue
 
 URL = "https://www.youtube.com/watch?v=abc"
 
@@ -58,8 +58,7 @@ def test_whisper_fallback_writes_srt(monkeypatch, ctx, media):
     def fake_transcribe(ctx, path, model, language=None, progress_start=0.0, progress_span=100.0):
         calls.update(model=model, language=language, start=progress_start, span=progress_span)
         return {
-            "segments": [Cue(0.0, 1.5, "Cześć.")],
-            "words": [Word(0.0, 1.5, " Cześć.")],
+            "cues": [Cue(0.0, 1.5, "Cześć.")],
             "language": "pl",
             "duration": 1.5,
         }

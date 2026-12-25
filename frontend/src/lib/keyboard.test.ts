@@ -43,6 +43,12 @@ describe("toolShortcut", () => {
     expect(toolShortcut(press({ key: "Escape" }, textarea))).toBeNull();
   });
 
+  it("plays with Space unless a text field or a button has it", () => {
+    expect(toolShortcut(press({ key: " " }))).toBe("play");
+    expect(toolShortcut(press({ key: " " }, document.createElement("textarea")))).toBeNull();
+    expect(toolShortcut(press({ key: " " }, document.createElement("button")))).toBeNull();
+  });
+
   it("ignores plain Enter, other modifiers, repeats and handled events", () => {
     expect(toolShortcut(press({ key: "Enter" }))).toBeNull();
     expect(toolShortcut(press({ key: "Enter", ctrlKey: true, shiftKey: true }))).toBeNull();

@@ -48,6 +48,7 @@ export interface Settings {
   gifOutput?: GifOutputOptions;
   /** Last options used by the Transcription tool. */
   transcribe?: TranscribeOptions;
+  subtitleLook?: SubtitleLook;
   /** Subtitles saved next to downloads. */
   downloadSubtitles?: SubtitleMode;
   /** Language last picked in Text from image. */
@@ -511,7 +512,7 @@ export interface TranscribeParams extends TranscribeOptions {
   outPath: string;
 }
 
-export interface TranscriptSegment {
+export interface TranscriptLine {
   start: number;
   end: number;
   text: string;
@@ -523,7 +524,15 @@ export interface TranscribeResult {
   language: string;
   duration: number;
   elapsed: number;
-  segments: TranscriptSegment[];
+  lines: TranscriptLine[];
+}
+
+/** How subtitles look when they are drawn into the picture. */
+export interface SubtitleLook {
+  /** Share of the picture's shorter side. */
+  size: number;
+  position: "bottom" | "top";
+  background: boolean;
 }
 
 /** A language Windows can recognize, e.g. { tag: "pl", name: "Polski" }. */

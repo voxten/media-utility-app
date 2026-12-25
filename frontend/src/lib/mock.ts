@@ -1,6 +1,7 @@
 // In-browser stand-in for the Python backend, used when the UI runs outside pywebview
 // (e.g. `npm run dev` opened in a normal browser). Data is fake; jobs are simulated.
 
+import { MOCK_FILM } from "./mockFilm";
 import type { EngineInfo, HistoryEntry, JobReplay, Settings } from "./types";
 
 type Emit = (event: string, payload: unknown) => void;
@@ -993,6 +994,10 @@ export function createMockBackend(emit: Emit) {
         }, 1800);
       },
     },
+    playback: {
+      source: () => ok({ url: MOCK_FILM }),
+      clip: (_path: string, startSec: number) => ok({ url: MOCK_FILM, startSec, duration: 30 }),
+    },
     transcribe: {
       models: () =>
         ok([
@@ -1027,12 +1032,26 @@ export function createMockBackend(emit: Emit) {
           language: "pl",
           duration: 95.4,
           elapsed: 31.2,
-          segments: [
-            { start: 0, end: 2.4, text: "Dzień dobry, witam wszystkich." },
-            { start: 2.9, end: 7.8, text: "Dzisiaj pokażę, jak zrobić napisy do filmu w kilka minut." },
-            { start: 8.4, end: 12.1, text: "Zaczynamy od wybrania pliku." },
+          lines: [
+            { start: 0, end: 2.6, text: "Dzień dobry, witam wszystkich." },
+            { start: 3.1, end: 7.4, text: "Dzisiaj pokażę, jak zrobić napisy do filmu w kilka minut, bez żadnego kombinowania." },
+            { start: 8, end: 10.8, text: "Zaczynamy od wybrania pliku." },
+            { start: 11.2, end: 15.6, text: "Program sam rozpozna język i zapisze każde zdanie z czasem." },
+            { start: 16.4, end: 19.2, text: "Jeśli coś usłyszy źle, poprawiamy to tutaj." },
+            { start: 19.8, end: 23.7, text: "Film skacze do zdania, które akurat czytamy." },
+            { start: 24.5, end: 28, text: "Na koniec zapisujemy napisy albo wgrywamy je w obraz." },
+            { start: 31, end: 36.5, text: "Druga część to już tylko poprawki." },
+            { start: 40, end: 44, text: "Dziękuję za uwagę!" },
           ],
         }, 2500),
+      save: (params: { outPath: string }) => ok(params.outPath),
+      burn: (params: { path: string; outputDir: string }) => {
+        const name = params.path.split(/[\\/]/).pop() || "talk.mp4";
+        return simulateJob("transcribe.burn", name, {
+          outPath: `${params.outputDir}\\${name.replace(/\.[^.]+$/, "")}_subtitled.mp4`,
+          bytes: 24_500_000,
+        }, 2500);
+      },
     },
     ocr: {
       languages: () => ok([{ tag: "pl", name: "Polski" }, { tag: "en-US", name: "English (United States)" }]),

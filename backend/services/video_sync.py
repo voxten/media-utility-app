@@ -22,6 +22,8 @@ from backend.core.paths import cache_dir, unique_path
 
 logger = logging.getLogger(__name__)
 
+MAX_WAVEFORM_POINTS = 40_000
+
 SUPPORTED_VIDEO_FORMATS = {
     ".mp4", ".mkv", ".mov", ".avi", ".webm", ".flv", ".wmv", ".ts", ".m4v", ".3gp", ".mpeg", ".mpg"
 }
@@ -60,7 +62,7 @@ def extract_waveform(
         raise MissingFile(file_path)
 
     ffmpeg = resolve_binary("ffmpeg")
-    target_points = max(50, min(5000, points))
+    target_points = max(50, min(MAX_WAVEFORM_POINTS, points))
 
     cmd = [ffmpeg, "-v", "quiet", "-y"]
     if start_sec > 0:

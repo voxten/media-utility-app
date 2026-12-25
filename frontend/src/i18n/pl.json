@@ -687,7 +687,6 @@
     "done": "Zapisano transkrypcję",
     "doneDetail": "{{language}} · trwało {{elapsed}}",
     "copied": "Skopiowano tekst",
-    "noSpeech": "Nie znaleziono mowy.",
     "modelPromo": {
       "installBtn": "Pobierz ({{size}})",
       "ready": "Model jest gotowy"
@@ -695,19 +694,42 @@
     "errors": {
       "load": "Nie udało się otworzyć pliku",
       "noAudio": "Plik nie zawiera ścieżki dźwiękowej.",
-      "run": "Transkrypcja nie powiodła się"
+      "run": "Transkrypcja nie powiodła się",
+      "burn": "Nie udało się wgrać napisów",
+      "save": "Nie udało się zapisać napisów"
     },
     "status": {
       "decoding": "Odczytywanie dźwięku…",
       "loadingModel": "Wczytywanie modelu…",
       "transcribing": "Transkrypcja ({{percent}}%)…",
-      "done": "Gotowe"
+      "done": "Gotowe",
+      "burning": "Wgrywanie napisów w film…"
     },
     "speech": "Mowa",
     "output": "Wynik",
     "translateHint": "Turbo nie tłumaczy, wybierz inny model",
     "copyText": "Kopiuj tekst",
-    "placeholder": "Tu pojawi się transkrypcja"
+    "look": {
+      "title": "Wygląd w filmie",
+      "size": "Wielkość",
+      "position": "Położenie",
+      "bottom": "Dół",
+      "top": "Góra",
+      "background": "Tło pod tekstem"
+    },
+    "text": "Tekst",
+    "lineText": "Napis o {{time}}",
+    "removeLine": "Usuń napis",
+    "save": "Zapisz napisy",
+    "burn": "Wgraj w film",
+    "saved": "Zapisano napisy",
+    "burned": "Zapisano film z napisami",
+    "again": "Rozpoznaj ponownie",
+    "discard": {
+      "title": "Porzucić poprawki?",
+      "body": "Niezapisane zmiany w napisach przepadną.",
+      "confirm": "Porzuć"
+    }
   },
   "ocr": {
     "dropTitle": "Upuść tutaj obrazy lub PDF",
@@ -1554,7 +1576,9 @@
     "ocrUnavailable": "Rozpoznawanie tekstu wbudowane w Windows nie jest dostępne na tym komputerze.",
     "rerunMissing": "Plik {{file}} już nie istnieje.",
     "rerunUnsupported": "Ustawienia tego zadania nie zostały zapisane.",
-    "animatedImage": "{{file}} to animacja. Otwórz ją w narzędziu Edytor GIF."
+    "animatedImage": "{{file}} to animacja. Otwórz ją w narzędziu Edytor GIF.",
+    "noSpeech": "Nie znaleziono mowy w {{file}}.",
+    "noSubtitles": "Nie ma żadnych napisów do zapisania."
   },
   "media_convert": {
     "output": "Wynik",

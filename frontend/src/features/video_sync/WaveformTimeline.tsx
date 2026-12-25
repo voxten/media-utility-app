@@ -9,6 +9,7 @@ import {
   drawFrames,
   drawPlayhead,
   drawRuler,
+  peakAt,
   PICTURE_HEIGHT,
   prepareCanvas,
   RULER_HEIGHT,
@@ -58,17 +59,6 @@ interface WaveformTimelineProps {
   previewStartSec: number;
   previewDuration: number;
   onPreviewStartChange: (startSec: number) => void;
-}
-
-/** Peak of `points` over [t0, t1) seconds of a waveform spanning `duration`. */
-function peakAt(wave: WaveformData, duration: number, t0: number, t1: number) {
-  const n = wave.points.length;
-  if (t1 <= 0 || t0 >= duration || n === 0) return 0;
-  const i0 = Math.max(0, Math.floor((t0 / duration) * n));
-  const i1 = Math.min(n, Math.max(i0 + 1, Math.ceil((t1 / duration) * n)));
-  let peak = 0;
-  for (let i = i0; i < i1; i++) peak = Math.max(peak, wave.points[i]);
-  return peak;
 }
 
 export function WaveformTimeline({

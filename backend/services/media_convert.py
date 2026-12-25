@@ -110,6 +110,10 @@ class Options:
     end: float = 0.0
     codec: str = ""
     copy: bool = False
+    # Set by the tools that encode a film through this module, not by the converter's page.
+    copy_audio: bool = False
+    video_filter: str = ""
+    status: str = "media_convert.status.converting"
 
     @property
     def is_video(self) -> bool:
@@ -251,7 +255,7 @@ def _video_audio_args(opts: Options, tracks: List[Dict[str, Any]]) -> List[str]:
     if opts.normalize and not opts.copy:
         args += ["-ar", "48000"]
     for i, track in enumerate(tracks):
-        if opts.copy and copyable_audio(opts.format, track):
+        if (opts.copy or opts.copy_audio) and copyable_audio(opts.format, track):
             args += [f"-c:a:{i}", "copy"]
             continue
         filters = [LOUDNORM] if opts.normalize and not opts.copy else []
@@ -339,9 +343,9 @@ def build_args(
         codec = str(info.get("videoCodec") or "")
     else:
         codec = opts.video_codec
-        scale = _scale_filter(opts.height, int(info.get("height") or 0))
-        if scale:
-            args += ["-vf", scale]
+        filters = [f for f in (_scale_filter(opts.height, int(info.get("height") or 0)), opts.video_filter) if f]
+        if filters:
+            args += ["-vf", ",".join(filters)]
         args += _video_codec_args(encoder or CPU_ENCODERS[codec], opts, video_kbps)
         if pass_number:
             args += ["-pass", str(pass_number), "-passlogfile", pass_log]
@@ -358,7 +362,7 @@ def _encode_on_card(
     clip: tuple, seconds: float, progress_start: float, progress_span: float,
 ) -> bool:
     """One encode on the card; for a target size, at most one more at a lower bitrate. False when too big."""
-    status = "media_convert.status.converting"
+    status = opts.status
     if not opts.target_mb:
         run_ffmpeg(ctx, build_args(str(source), out_path, opts, info, clip, encoder), seconds, out_path=out_path,
                    progress_start=progress_start, progress_span=progress_span, status_key=status)
@@ -385,7 +389,7 @@ def _encode_on_cpu(
     clip: tuple, seconds: float, progress_start: float, progress_span: float,
 ) -> None:
     """One pass by quality, or two passes for a target size."""
-    status = "media_convert.status.converting"
+    status = opts.status
     if not opts.target_mb:
         run_ffmpeg(ctx, build_args(str(source), out_path, opts, info, clip, encoder), seconds, out_path=out_path,
                    progress_start=progress_start, progress_span=progress_span, status_key=status)
@@ -460,7 +464,7 @@ def convert_file(
         if reencoded:
             ctx.log("media_convert.log.audioReencoded", count=reencoded, format=opts.format.upper())
     run_ffmpeg(ctx, build_args(str(source), out_path, opts, info, clip), seconds, out_path=out_path,
-               progress_start=progress_start, progress_span=progress_span, status_key="media_convert.status.converting")
+               progress_start=progress_start, progress_span=progress_span, status_key=opts.status)
     return {"encoder": "copy" if opts.copy else "", "subtitlesSkipped": skipped}
 
 

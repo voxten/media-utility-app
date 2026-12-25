@@ -1012,7 +1012,7 @@ def add_subtitles(
         ctx.log("download.log.whisperFailed", "warning", error=str(exc))
         return []
     target = path.with_suffix(f".{result['language']}.srt")
-    transcribe.write_output("srt", str(target), result["segments"], result["words"])
+    transcribe.write_output("srt", str(target), result["cues"])
     ctx.log("download.log.subtitlesSaved", files=target.name)
     return [str(target)]
 

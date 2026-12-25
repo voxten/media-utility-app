@@ -140,6 +140,8 @@ function summarise(t: TFunction, kind: string, r: Result): (string | undefined)[
         text(r.format)?.toUpperCase(),
       ];
     }
+    case "transcribe.burn":
+      return [bytes(r.bytes)];
     case "video_sync": {
       const offset = num(r.offsetSec);
       return [

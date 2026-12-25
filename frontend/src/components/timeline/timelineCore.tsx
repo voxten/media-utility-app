@@ -8,7 +8,7 @@ import { ZoomIn16Regular, ZoomOut16Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { useAppTheme } from "../../app/theme";
 import { UiButton } from "../../design/controls";
-import type { VideoFrame } from "../../lib/types";
+import type { VideoFrame, WaveformData } from "../../lib/types";
 import { reportError } from "../../lib/errors";
 
 export const RULER_HEIGHT = 22;
@@ -35,15 +35,19 @@ export function useTimelineTheme(): Theme {
   return useAppTheme().theme;
 }
 
-/** Canvas width, zoom and horizontal scroll; Ctrl+wheel zooms around the cursor, Shift+wheel scrolls. */
-export function useTimelineViewport(canvasRef: RefObject<HTMLCanvasElement | null>, duration: number) {
+/**
+ * Canvas width, zoom and horizontal scroll; Ctrl+wheel zooms around the cursor, Shift+wheel scrolls.
+ * `initialSpan` is how many seconds are visible at first, for tracks that are unreadable as a whole.
+ */
+export function useTimelineViewport(canvasRef: RefObject<HTMLCanvasElement | null>, duration: number, initialSpan = duration) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [chosenZoom, setZoom] = useState<number | null>(null);
   const [scroll, setScroll] = useState(0);
 
   const fitPxPerSec = width > 0 ? width / Math.max(1, duration) : 1;
   const maxZoom = Math.max(1, MAX_PX_PER_SEC / fitPxPerSec);
+  const zoom = chosenZoom ?? Math.min(maxZoom, Math.max(1, duration / initialSpan));
   const pxPerSec = fitPxPerSec * zoom;
   const totalWidth = Math.max(width, Math.ceil(duration * pxPerSec));
   const scrollable = totalWidth > width;
@@ -73,6 +77,17 @@ export function useTimelineViewport(canvasRef: RefObject<HTMLCanvasElement | nul
     [fitPxPerSec, maxZoom, pxPerSec, scroll],
   );
 
+  /** Scrolls to `sec` when it is out of sight, leaving some of what comes before it visible. */
+  const reveal = useCallback(
+    (sec: number) => {
+      const el = scrollRef.current;
+      if (!el || width === 0) return;
+      const x = sec * pxPerSec - el.scrollLeft;
+      if (x < 0 || x > width) el.scrollLeft = sec * pxPerSec - width * 0.1;
+    },
+    [pxPerSec, width],
+  );
+
   // React registers wheel listeners as passive, so Ctrl+wheel zoom needs a native one to call preventDefault.
   useEffect(() => {
     const el = canvasRef.current;
@@ -91,8 +106,8 @@ export function useTimelineViewport(canvasRef: RefObject<HTMLCanvasElement | nul
   }, [canvasRef, setZoomAt, zoom]);
 
   return useMemo(
-    () => ({ scrollRef, width, zoom, maxZoom, scroll, setScroll, pxPerSec, totalWidth, scrollable, setZoomAt }),
-    [width, zoom, maxZoom, scroll, pxPerSec, totalWidth, scrollable, setZoomAt],
+    () => ({ scrollRef, width, zoom, maxZoom, scroll, setScroll, pxPerSec, totalWidth, scrollable, setZoomAt, reveal }),
+    [width, zoom, maxZoom, scroll, pxPerSec, totalWidth, scrollable, setZoomAt, reveal],
   );
 }
 
@@ -213,6 +228,17 @@ export function drawRuler(ctx: CanvasRenderingContext2D, view: TimelineViewport,
     const s = sec - m * 60;
     ctx.fillText(`${m}:${s.toFixed(decimals).padStart(decimals ? 3 + decimals : 2, "0")}`, x + 3, 12);
   }
+}
+
+/** Peak of `points` over [t0, t1) seconds of a waveform spanning `duration`. */
+export function peakAt(wave: WaveformData, duration: number, t0: number, t1: number) {
+  const n = wave.points.length;
+  if (t1 <= 0 || t0 >= duration || n === 0) return 0;
+  const i0 = Math.max(0, Math.floor((t0 / duration) * n));
+  const i1 = Math.min(n, Math.max(i0 + 1, Math.ceil((t1 / duration) * n)));
+  let peak = 0;
+  for (let i = i0; i < i1; i++) peak = Math.max(peak, wave.points[i]);
+  return peak;
 }
 
 export function drawPlayhead(ctx: CanvasRenderingContext2D, view: TimelineViewport, theme: Theme, sec: number, height: number) {

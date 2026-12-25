@@ -635,7 +635,6 @@
     "done": "Transcript saved",
     "doneDetail": "{{language}} · took {{elapsed}}",
     "copied": "Text copied",
-    "noSpeech": "No speech found.",
     "modelPromo": {
       "installBtn": "Download ({{size}})",
       "ready": "The model is ready"
@@ -643,19 +642,42 @@
     "errors": {
       "load": "Could not open the file",
       "noAudio": "The file has no audio track.",
-      "run": "Transcription failed"
+      "run": "Transcription failed",
+      "burn": "Could not burn the subtitles",
+      "save": "Could not save the subtitles"
     },
     "status": {
       "decoding": "Reading audio…",
       "loadingModel": "Loading the model…",
       "transcribing": "Transcribing ({{percent}}%)…",
-      "done": "Done"
+      "done": "Done",
+      "burning": "Burning subtitles into the film…"
     },
     "speech": "Speech",
     "output": "Result",
     "translateHint": "Turbo cannot translate; pick another model",
     "copyText": "Copy text",
-    "placeholder": "The transcript will appear here"
+    "look": {
+      "title": "Look in the film",
+      "size": "Size",
+      "position": "Position",
+      "bottom": "Bottom",
+      "top": "Top",
+      "background": "Background behind text"
+    },
+    "text": "Text",
+    "lineText": "Subtitle at {{time}}",
+    "removeLine": "Remove subtitle",
+    "save": "Save subtitles",
+    "burn": "Burn into film",
+    "saved": "Subtitles saved",
+    "burned": "Film with subtitles saved",
+    "again": "Recognize again",
+    "discard": {
+      "title": "Discard your corrections?",
+      "body": "Unsaved changes to the subtitles will be lost.",
+      "confirm": "Discard"
+    }
   },
   "ocr": {
     "dropTitle": "Drop images or a PDF here",
@@ -1446,7 +1468,9 @@
     "ocrUnavailable": "Text recognition built into Windows is not available on this computer.",
     "rerunMissing": "{{file}} no longer exists.",
     "rerunUnsupported": "The settings of this task were not saved.",
-    "animatedImage": "{{file}} is an animation. Open it in the GIF editor."
+    "animatedImage": "{{file}} is an animation. Open it in the GIF editor.",
+    "noSpeech": "No speech found in {{file}}.",
+    "noSubtitles": "There are no subtitles to save."
   },
   "media_convert": {
     "output": "Result",

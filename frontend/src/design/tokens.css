@@ -3379,28 +3379,191 @@ button.ui-save-field:hover {
   border-radius: 4px;
 }
 
-.ui-transcript {
+/* A film with its picture as large as the space allows; `cqmin` inside it is a share of the picture's shorter side. */
+.ui-film-stage {
+  position: relative;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.ui-film {
+  position: relative;
+  container-type: size;
+  width: min(100cqw, 100cqh * var(--film-ratio));
+  aspect-ratio: var(--film-ratio);
+  border-radius: 4px;
+  background: #000000;
+  overflow: hidden;
+}
+
+.ui-film.is-filled video {
+  object-fit: cover;
+}
+
+.ui-film video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  cursor: pointer;
+}
+
+.ui-film-play {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.66);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.ui-film-play:hover {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+/* Matches the style in backend/services/subtitles.py. */
+.ui-caption {
+  position: absolute;
+  inset: auto 5cqmin 5cqmin;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+  color: #ffffff;
+  font-family: "Segoe UI Semibold", "Segoe UI", sans-serif;
+  font-weight: 600;
+  line-height: 1.33;
+  pointer-events: none;
+}
+
+.ui-caption.is-top {
+  inset: 5cqmin 5cqmin auto;
+}
+
+.ui-caption span {
+  box-sizing: content-box;
+  display: inline-block;
+  -webkit-text-stroke: 0.12em #000000;
+  paint-order: stroke fill;
+}
+
+.ui-caption.has-plate span {
+  margin: -0.3em;
+  padding: 0.3em;
+  background: rgba(0, 0, 0, 0.72);
+  -webkit-text-stroke: 0;
+}
+
+.ui-playhead {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 2px;
+  background: var(--ui-ink);
+  pointer-events: none;
+}
+
+.ui-set-tabs {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  margin: -10px -16px 0;
+  padding: 10px 16px 8px;
+  background: var(--ui-surface);
+}
+
+/* Subtitle lines: the time takes the film there, the text is edited in place. */
+.ui-lines {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 1.5;
+  margin: 4px -8px 8px;
 }
 
-.ui-transcript > div {
+.ui-line {
+  position: relative;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 0 6px;
+  padding: 7px 26px 7px 8px;
+  border-radius: 8px;
+  scroll-margin: 64px 0 12px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
 }
 
-.ui-transcript time {
-  font-size: 12.5px;
-  line-height: 1.7;
+.ui-line:hover,
+.ui-line:focus-within {
+  background: var(--ui-rail-hover);
+}
+
+.ui-line.is-active {
+  background: var(--ui-surface-2);
+}
+
+.ui-line-time,
+.ui-line-remove {
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--ui-ink-3);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-line-time {
+  align-self: start;
+  text-align: left;
+  font-size: 12px;
+  line-height: 19px;
   font-variant-numeric: tabular-nums;
 }
 
-.ui-transcript p {
-  margin: 0;
+.ui-line-time:hover,
+.ui-line-remove:hover {
+  color: var(--ui-ink);
+}
+
+.ui-line textarea {
+  field-sizing: content;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.ui-line-remove {
+  position: absolute;
+  right: 5px;
+  top: 7px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+
+.ui-line:hover .ui-line-remove,
+.ui-line-remove:focus-visible {
+  opacity: 1;
 }
 
 /* Short list of things to pick from in the settings. */
