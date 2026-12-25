@@ -1,6 +1,6 @@
 """The object exposed to JavaScript as ``window.pywebview.api``.
 
-Every public attribute of :class:`Api` is a namespace (``api.converter.start(...)``).
+Every public attribute of :class:`Api` is a namespace (``api.image_editor.start(...)``).
 Methods only validate/delegate: long work goes through the JobManager and returns a
 job id immediately; results arrive as ``job:*`` events. Internal state lives in
 underscore attributes so pywebview does not expose it.
@@ -32,8 +32,6 @@ from backend.core.taskbar import TaskbarProgress
 from backend.core.lazy import lazy_import
 
 # Loaded on first use, so the window opens before cv2, yt-dlp and PyMuPDF are imported.
-compressor = lazy_import("backend.services.compressor")
-converter = lazy_import("backend.services.converter")
 deps_installer = lazy_import("backend.services.deps_installer")
 download = lazy_import("backend.services.download")
 download_queue = lazy_import("backend.services.download_queue")
@@ -62,7 +60,7 @@ class _Context:
     def __init__(self, bus: EventBus, settings: Settings) -> None:
         self.bus = bus
         self.settings = settings
-        self.history = JobHistory(temp_dir=paths.cache_dir())
+        self.history = JobHistory(temp_dir=paths.cache_dir(), upgrade=replay.upgrade)
         self.jobs = JobManager(bus.emit, max_workers=settings.get("maxConcurrency", 4), history=self.history)
         self.shell = AppShell(APP_NAME, settings, self.jobs.active_count, bus.emit)
         self.hotkey = GlobalHotkey(self.shell.download_clipboard_link)
@@ -315,22 +313,6 @@ class JobsApi(_Namespace):
 
     def clear_history(self) -> None:
         self._ctx.history.clear()
-
-
-class ConverterApi(_Namespace):
-    def count_files(self, input_dir: str, in_format: str) -> int:
-        if not input_dir or not Path(input_dir).is_dir():
-            return 0
-        return len(converter.find_source_files(input_dir, in_format))
-
-    def start(self, options: Dict[str, Any]) -> str:
-        opts = converter.ConvertOptions.from_dict(options)
-        return self._ctx.jobs.submit(
-            "converter",
-            lambda ctx: converter.convert(ctx, opts),
-            title=opts.out_fmt.upper(),
-            replay=replay.call("converter.start", options),
-        )
 
 
 class PdfApi(_Namespace):
@@ -666,24 +648,6 @@ class RemBgApi(_Namespace):
         return rembg_service.save_result(result_path, out_path)
 
 
-class CompressorApi(_Namespace):
-    def load_preview(self, path: str) -> Dict[str, Any]:
-        return compressor.load_preview(path)
-
-    def preview(self, path: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        return compressor.preview_compress(path, params)
-
-    def start(self, params: Dict[str, Any]) -> str:
-        files = params.get("files") or ([params["path"]] if params.get("path") else [])
-        title = Path(files[0]).name if len(files) == 1 else f'common.filesTitle|{{"count": {len(files)}}}'
-        return self._ctx.jobs.submit(
-            "compressor",
-            lambda ctx: compressor.compress(ctx, params),
-            title=title,
-            replay=replay.call("compressor.start", params),
-        )
-
-
 class ImageEditorApi(_Namespace):
     def load_preview(self, path: str) -> Dict[str, Any]:
         return image_editor.load_preview(path)
@@ -697,32 +661,20 @@ class ImageEditorApi(_Namespace):
     def preview_transform(self, path: str, operations: Dict[str, Any]) -> Dict[str, Any]:
         return image_editor.preview_transform(path, operations)
 
-    def save_transformed(
-        self,
-        src_path: str,
-        target_path: str,
-        operations: Dict[str, Any],
-        out_fmt: Optional[str] = None,
-        quality: int = 90,
-    ) -> Dict[str, Any]:
-        return image_editor.save_transformed(src_path, target_path, operations, out_fmt=out_fmt, quality=quality)
+    def preview_result(self, path: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        return image_editor.preview_result(path, params)
 
-    def start_batch(
-        self,
-        files: List[str],
-        output_dir: str,
-        operations: Dict[str, Any],
-        out_fmt: Optional[str] = None,
-        quality: int = 90,
-    ) -> str:
-        title = f'common.filesTitle|{{"count": {len(files)}}}'
+    def folder_images(self, folder: str) -> List[str]:
+        return image_editor.folder_images(folder)
+
+    def start(self, params: Dict[str, Any]) -> str:
+        files = params.get("files") or []
+        title = Path(files[0]).name if len(files) == 1 else f'common.filesTitle|{{"count": {len(files)}}}'
         return self._ctx.jobs.submit(
             "image_editor",
-            lambda ctx: image_editor.batch_process(
-                ctx, files, output_dir, operations, out_fmt=out_fmt, quality=quality
-            ),
+            lambda ctx: image_editor.process(ctx, params),
             title=title,
-            replay=replay.call("image_editor.start_batch", files, output_dir, operations, out_fmt, quality),
+            replay=replay.call("image_editor.start", params),
         )
 
 
@@ -888,7 +840,6 @@ class Api:
         self.dialogs = DialogsApi(self._ctx)
         self.system = SystemApi(self._ctx)
         self.jobs = JobsApi(self._ctx)
-        self.converter = ConverterApi(self._ctx)
         self.pdf = PdfApi(self._ctx)
         self.duplicates = DuplicatesApi(self._ctx)
         self.tts = TtsApi(self._ctx)
@@ -898,7 +849,6 @@ class Api:
         self.progress = ProgressApi(self._ctx)
         self.upscale = UpscaleApi(self._ctx)
         self.rembg = RemBgApi(self._ctx)
-        self.compressor = CompressorApi(self._ctx)
         self.image_editor = ImageEditorApi(self._ctx)
         self.video_sync = VideoSyncApi(self._ctx)
         self.video_to_gif = VideoToGifApi(self._ctx)

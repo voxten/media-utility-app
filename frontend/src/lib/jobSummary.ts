@@ -90,6 +90,7 @@ function summarise(t: TFunction, kind: string, r: Result): (string | undefined)[
     }
     case "instagram":
       return [countParts(t, "jobs.summary.files", fileList(r)), failedPart(t, r), bytes(r.size)];
+    case "image_editor":
     case "compressor":
     case "gif_editor.render":
       return [
@@ -103,8 +104,6 @@ function summarise(t: TFunction, kind: string, r: Result): (string | undefined)[
         sizeChange(r.inputBytes, r.outputBytes),
         failedPart(t, r),
       ];
-    case "image_editor":
-      return [countParts(t, "jobs.summary.files", num(r.processed)), failedPart(t, r)];
     case "pdf.merge":
     case "pdf.from_images":
       return [countParts(t, "jobs.summary.pages", positive(r.pageCount)), bytes(r.bytes)];

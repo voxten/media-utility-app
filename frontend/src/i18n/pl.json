@@ -57,17 +57,9 @@
       "name": "Edytor GIF",
       "description": "Optymalizuj, zmieniaj rozmiar, kadruj, przyspieszaj i odwracaj animacje."
     },
-    "compressor": {
-      "name": "Kompresor obrazów",
-      "description": "Zmniejszaj rozmiar plików PNG, JPEG i WebP z podglądem na żywo i dopasowaniem do limitu."
-    },
     "image_tools": {
-      "name": "Narzędzia obrazu",
-      "description": "Zmieniaj rozmiar, kadruj, obracaj i odbijaj lustrzanie jedno zdjęcie lub wiele naraz."
-    },
-    "converter": {
-      "name": "Konwerter obrazów",
-      "description": "Konwertuj całe foldery obrazów między formatami."
+      "name": "Edycja obrazów",
+      "description": "Kadruj, zmieniaj wymiary i format, zmniejszaj pliki: jedno zdjęcie, wiele albo cały folder."
     },
     "rembg": {
       "name": "Usuwanie tła AI",
@@ -431,71 +423,6 @@
     "executables": "Programy",
     "cookies": "Cookies",
     "all": "Wszystkie pliki"
-  },
-  "converter": {
-    "status": {
-      "scanning": "Wyszukiwanie plików…",
-      "noFiles": "Nie znaleziono pasujących plików.",
-      "converting": "Konwertowanie: {{file}}",
-      "done": "Konwersja zakończona."
-    },
-    "log": {
-      "converted": "{{src}} → {{dst}} ({{kb}} KB)",
-      "failed": "Nie udało się przekonwertować {{src}}: {{error}}"
-    },
-    "fromFormat": "Format źródłowy",
-    "matching_one": "Znaleziono {{count}} plik {{format}}.",
-    "matching_few": "Znaleziono {{count}} pliki {{format}}.",
-    "matching_many": "Znaleziono {{count}} plików {{format}}.",
-    "matching_other": "Znaleziono {{count}} pliku {{format}}.",
-    "dropTitle": "Upuść obrazy tutaj",
-    "dropHint": "Obsługiwane: {{formats}}",
-    "output": "Wynik",
-    "toFormat": "Format docelowy",
-    "quality": "Jakość",
-    "method": "Kompresja WebP",
-    "methodHint": "0 = najszybciej, 6 = najlepsza kompresja.",
-    "start": "Konwertuj",
-    "toast": {
-      "error": "Konwersja nie powiodła się"
-    },
-    "pickFolder": "Cały folder",
-    "done": "Przekonwertowano {{converted}} z {{total}}"
-  },
-  "compressor": {
-    "sizeTitle": "Rozmiar",
-    "status": {
-      "processing": "Kompresja: {{file}} ({{index}}/{{total}})",
-      "done": "Kompresja zakończona pomyślnie."
-    },
-    "log": {
-      "done": "{{name}} skompresowano ({{saved}})",
-      "error": "Błąd kompresji {{file}}: {{error}}",
-      "noGain": "{{name}}: bez zysku, zostawiono oryginał",
-      "targetMissed": "{{name}}: nie udało się zejść do docelowego rozmiaru, najmniejszy wynik to {{size}}"
-    },
-    "mode": "Tryb kompresji",
-    "modeLossless": "Bezstratna",
-    "modeTargetShort": "Do limitu",
-    "quality": "Jakość",
-    "before": "Oryginał",
-    "compressAction": "Kompresuj i zapisz",
-    "summary": "{{processed}}/{{total}} plików · zaoszczędzono {{saved}} (−{{percent}}%)",
-    "toast": {
-      "success": "Skompresowano obraz",
-      "error": "Nie udało się skompresować pliku"
-    },
-    "dropTitle": "Upuść obrazy do kompresji",
-    "dropHint": "Jeden lub więcej plików: {{formats}}",
-    "compressAll": "Kompresuj pliki ({{count}})",
-    "noGain": "Bez zysku",
-    "sizeOf": "z {{size}}",
-    "compression": "Kompresja",
-    "targetSize": "Najwyżej",
-    "compressedCount_one": "Skompresowano {{count}} obraz",
-    "compressedCount_few": "Skompresowano {{count}} obrazy",
-    "compressedCount_many": "Skompresowano {{count}} obrazów",
-    "compressedCount_other": "Skompresowano {{count}} obrazu"
   },
   "pdf": {
     "status": {
@@ -1303,34 +1230,53 @@
     "flipH": "Odbij w poziomie",
     "flipV": "Odbij w pionie",
     "copyClipboard": "Kopiuj do schowka",
-    "copied": "Skopiowano obraz do schowka!",
+    "copied": "Skopiowano obraz",
     "saveAction": "Zapisz obraz",
     "applyToAll": "Zastosuj do wszystkich",
-    "appliedToAll": "Zastosowano ustawienia do wszystkich obrazów w kolejce",
-    "processBatch": "Przetwórz i zapisz ({{count}})",
+    "appliedToAll": "Zastosowano zmiany do wszystkich obrazów",
     "status": {
-      "starting": "Rozpoczynanie przetwarzania…",
-      "processing": "Przetwarzanie obrazu {{index}}/{{total}}…",
-      "done": "Przetwarzanie zakończone."
+      "processing": "Zapisywanie: {{file}}",
+      "done": "Obrazy zapisane."
     },
     "log": {
-      "missing": "Nie znaleziono pliku: {{file}}",
-      "failed": "Nie udało się przetworzyć {{file}}: {{error}}"
+      "failed": "Nie udało się przetworzyć {{file}}: {{error}}",
+      "noGain": "{{file}}: bez zysku, zostawiono oryginał",
+      "targetMissed": "{{file}}: nie udało się zejść do limitu, najmniejszy wynik to {{size}}"
     },
     "toast": {
-      "saveSuccess": "Zapisano zmodyfikowany obraz",
-      "batchSuccess": "Pomyślnie przetworzono {{count}} obrazów",
-      "copyError": "Nie udało się skopiować obrazu do schowka",
-      "error": "Błąd podczas modyfikacji obrazu"
+      "saveSuccess": "Zapisano obraz",
+      "batchSuccess_one": "Zapisano {{count}} obraz",
+      "batchSuccess_few": "Zapisano {{count}} obrazy",
+      "batchSuccess_many": "Zapisano {{count}} obrazów",
+      "batchSuccess_other": "Zapisano {{count}} obrazu",
+      "copyError": "Nie udało się skopiować obrazu",
+      "error": "Nie udało się zapisać obrazów"
     },
-    "dropTitle": "Upuść obrazy do edycji",
-    "dropHint": "Jeden lub więcej plików: {{formats}}",
+    "dropTitle": "Upuść obrazy tutaj",
+    "dropHint": "Obsługiwane: {{formats}}",
     "crop": "Kadrowanie",
     "cropStart": "Kadruj",
-    "size": "Rozmiar",
+    "size": "Wymiary",
     "filterHint": "Sposób uśredniania pikseli przy zmianie rozmiaru",
     "turn": "Obrót i odbicie",
-    "reset": "Cofnij zmiany"
+    "reset": "Cofnij zmiany",
+    "fileSize": "Rozmiar pliku",
+    "sizeOf": "z {{size}}",
+    "compression": "Kompresja",
+    "quality": "Jakość",
+    "modeTarget": "Do limitu",
+    "modeLossless": "Bezstratna",
+    "modeColors": "256 kolorów",
+    "targetSize": "Najwyżej",
+    "original": "Oryginał",
+    "edited": "Po zmianach",
+    "noGain": "Bez zysku",
+    "pickFolder": "Cały folder",
+    "folderEmpty": "W tym folderze nie ma obrazów.",
+    "saveAll_one": "Zapisz {{count}} obraz",
+    "saveAll_few": "Zapisz {{count}} obrazy",
+    "saveAll_many": "Zapisz {{count}} obrazów",
+    "saveAll_other": "Zapisz {{count}} obrazu"
   },
   "clipboard": {
     "found": "Skopiowany link",
@@ -1348,9 +1294,7 @@
     "noCompatibleTools": "Żadne narzędzie nie otwiera takich plików.",
     "toastLoaded": "Plik został pomyślnie załadowany do narzędzia",
     "toastLoadedFrom": "Załadowano plik z narzędzia: {{source}}",
-    "convertedTitle": "Przekonwertowane obrazy",
-    "compressedTitle": "Skompresowane obrazy",
-    "processedTitle": "Wyniki przetwarzania"
+    "processedTitle": "Zapisane pliki"
   },
   "instagram": {
     "urlPlaceholder": "Wklej link do posta, zdjęcia, relacji lub profilu",
@@ -1609,7 +1553,8 @@
     "ocrNoLanguage": "Windows nie rozpoznaje tekstu w tym języku. Dodaj język z funkcją optycznego rozpoznawania znaków w Ustawieniach Windows → Czas i język → Język i region.",
     "ocrUnavailable": "Rozpoznawanie tekstu wbudowane w Windows nie jest dostępne na tym komputerze.",
     "rerunMissing": "Plik {{file}} już nie istnieje.",
-    "rerunUnsupported": "Ustawienia tego zadania nie zostały zapisane."
+    "rerunUnsupported": "Ustawienia tego zadania nie zostały zapisane.",
+    "animatedImage": "{{file}} to animacja. Otwórz ją w narzędziu Edytor GIF."
   },
   "media_convert": {
     "output": "Wynik",

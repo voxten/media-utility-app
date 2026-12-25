@@ -5,8 +5,6 @@ import {
   ArrowDownload24Regular,
   ArrowMaximize24Filled,
   ArrowMaximize24Regular,
-  ArrowMinimize24Filled,
-  ArrowMinimize24Regular,
   bundleIcon,
   ClosedCaption24Filled,
   ClosedCaption24Regular,
@@ -24,8 +22,6 @@ import {
   VideoSwitch24Regular,
   Gif24Filled,
   Gif24Regular,
-  ImageArrowForward24Filled,
-  ImageArrowForward24Regular,
   ImageEdit24Filled,
   ImageEdit24Regular,
   ImageMultiple24Filled,
@@ -69,9 +65,7 @@ export const TOOLS: ToolDefinition[] = [
   { id: "video_sync", category: "video", icon: bundleIcon(Timeline24Filled, Timeline24Regular), accepts: { video: true }, needsFfmpeg: true },
   { id: "video_to_gif", category: "gif", icon: bundleIcon(FilmstripImage24Filled, FilmstripImage24Regular), accepts: { video: true }, needsFfmpeg: true },
   { id: "gif_editor", category: "gif", icon: bundleIcon(Gif24Filled, Gif24Regular), accepts: { gif: true } },
-  { id: "compressor", category: "image", icon: bundleIcon(ArrowMinimize24Filled, ArrowMinimize24Regular), accepts: { image: true } },
-  { id: "image_tools", category: "image", icon: bundleIcon(Crop24Filled, Crop24Regular), accepts: { image: true } },
-  { id: "converter", category: "image", icon: bundleIcon(ImageArrowForward24Filled, ImageArrowForward24Regular), accepts: { image: true, gif: true } },
+  { id: "image_tools", category: "image", icon: bundleIcon(Crop24Filled, Crop24Regular), accepts: { image: true, gif: true } },
   { id: "rembg", category: "image", icon: bundleIcon(Wand24Filled, Wand24Regular), accepts: { image: true } },
   { id: "upscale", category: "image", icon: bundleIcon(ArrowMaximize24Filled, ArrowMaximize24Regular), accepts: { image: true } },
   { id: "watermark", category: "image", icon: bundleIcon(ImageEdit24Filled, ImageEdit24Regular), accepts: { image: true } },
@@ -99,7 +93,8 @@ export const TOOLS: ToolDefinition[] = [
 
 export const toolById = (id: string) => TOOLS.find((tool) => tool.id === id);
 
-// Job kinds whose prefix is not the id of the tool that started them.
+// Job kinds whose prefix is not the id of the tool that started them; the converter and the compressor
+// were tools of their own up to 0.19.0 and remain in saved histories.
 const JOB_KIND_TOOLS: Record<string, string> = {
   "pdf.compress": "pdf_compress",
   "pdf.split": "pdf_split",
@@ -107,6 +102,8 @@ const JOB_KIND_TOOLS: Record<string, string> = {
   "pdf.from_images": "pdf_convert",
   "pdf.extract_text": "pdf_extract",
   image_editor: "image_tools",
+  converter: "image_tools",
+  compressor: "image_tools",
 };
 
 export const toolForJob = (kind: string) => toolById(JOB_KIND_TOOLS[kind] ?? kind.split(".")[0]);

@@ -223,7 +223,7 @@ export interface HistoryEntry {
   replay?: JobReplay;
 }
 
-/** A bridge call as `{ method: "converter.start", args: [options] }`. */
+/** A bridge call as `{ method: "image_editor.start", args: [params] }`. */
 export interface JobReplay {
   method: string;
   args: unknown[];

@@ -105,13 +105,13 @@ export const doneWithThumb = (): JobState =>
 export const done = (): JobState =>
   makeJob({
     id: "done",
-    kind: "compressor",
+    kind: "image_editor",
     title: "IMG_2041.png",
     status: "done",
     percent: 100,
     startedAt: earlierToday(35),
     finishedAt: earlierToday(34),
-    message: "compressor.status.done",
+    message: "imageTools.status.done",
     result: { outPath: `${PICTURES}\\IMG_2041.webp`, inBytes: 1_258_291, outBytes: 319_488, savedPercent: 74.6 },
   });
 

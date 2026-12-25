@@ -1,6 +1,6 @@
 // Typed access to the Python backend (window.pywebview.api) plus the Python → JS event bus.
 //
-// Calls:  await api.converter.start(opts)  → job id; progress arrives as "job:*" events.
+// Calls:  await api.image_editor.start(params)  → job id; progress arrives as "job:*" events.
 // Events: const off = on("job:progress", (e) => ...);
 //
 // Outside pywebview (plain `npm run dev` in a browser) a mock backend is used so the UI
@@ -173,18 +173,6 @@ export const api = {
     removeHistory: (id: JobId) => call<boolean>("jobs", "remove_history", id),
     clearHistory: () => call<void>("jobs", "clear_history"),
   },
-  converter: {
-    countFiles: (inputDir: string, inFormat: string) => call<number>("converter", "count_files", inputDir, inFormat),
-    start: (options: {
-      outputDir: string;
-      outFormat: string;
-      inFormat?: string;
-      inputDir?: string;
-      files?: string[];
-      quality?: number;
-      method?: number;
-    }) => call<JobId>("converter", "start", options),
-  },
   pdf: {
     inspect: (paths: string[]) => call<JobId>("pdf", "inspect", paths),
     renderPage: (path: string, page: number) => call<string>("pdf", "render_page", path, page),
@@ -278,44 +266,6 @@ export const api = {
     remove: (params: RemBgOptions) => call<JobId>("rembg", "remove", params),
     save: (resultPath: string, outPath: string) => call<string>("rembg", "save", resultPath, outPath),
   },
-  compressor: {
-    loadPreview: (path: string) =>
-      call<{
-        path: string;
-        fileName: string;
-        size: number;
-        width: number;
-        height: number;
-        format: string;
-        hasAlpha: boolean;
-        dataUrl: string;
-      }>("compressor", "load_preview", path),
-    preview: (
-      path: string,
-      params: {
-        format?: string;
-        mode?: string;
-        quality?: number;
-        targetKb?: number;
-      },
-    ) =>
-      call<{
-        compressedBytes: number;
-        savedBytes: number;
-        savedPercent: number;
-        dataUrl: string;
-      }>("compressor", "preview", path, params),
-    start: (params: {
-      files?: string[];
-      path?: string;
-      outputDir?: string;
-      outPath?: string;
-      format: string;
-      mode: string;
-      quality?: number;
-      targetKb?: number;
-    }) => call<JobId>("compressor", "start", params),
-  },
   image_editor: {
     thumbnail: (path: string) =>
       call<{ width: number; height: number; format: string; size: number; dataUrl: string }>("image_editor", "thumbnail", path),
@@ -341,26 +291,28 @@ export const api = {
         hasAlpha: boolean;
         dataUrl: string;
       }>("image_editor", "preview_transform", path, operations),
-    saveTransformed: (
-      srcPath: string,
-      targetPath: string,
-      operations: Record<string, unknown>,
-      outFmt?: string,
-      quality?: number,
-    ) =>
+    /** The finished file of one image; `params` as in `start`, with this file's `operations`. */
+    previewResult: (path: string, params: Record<string, unknown>) =>
       call<{
-        outPath: string;
         width: number;
         height: number;
-        bytes: number;
-      }>("image_editor", "save_transformed", srcPath, targetPath, operations, outFmt, quality ?? 90),
-    startBatch: (
-      files: string[],
-      outputDir: string,
-      operations: Record<string, unknown> | Record<string, Record<string, unknown>>,
-      outFmt?: string,
-      quality?: number,
-    ) => call<JobId>("image_editor", "start_batch", files, outputDir, operations, outFmt, quality ?? 90),
+        inBytes: number;
+        outBytes: number;
+        savedPercent: number;
+        dataUrl: string | null;
+      }>("image_editor", "preview_result", path, params),
+    folderImages: (folder: string) => call<string[]>("image_editor", "folder_images", folder),
+    /** `operations` holds the edits of each edited file by its path. */
+    start: (params: {
+      files: string[];
+      outputDir: string;
+      operations: Record<string, Record<string, unknown>>;
+      format: string;
+      mode: string;
+      pngMode: string;
+      quality: number;
+      targetKb?: number;
+    }) => call<JobId>("image_editor", "start", params),
   },
   video_sync: {
     probe: (path: string) => call<VideoInfo>("video_sync", "probe", path),

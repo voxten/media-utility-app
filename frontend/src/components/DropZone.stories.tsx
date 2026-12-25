@@ -8,8 +8,8 @@ function Zone({ compact }: { compact?: boolean }) {
   return (
     <DropZone
       compact={compact}
-      title={t("compressor.dropTitle")}
-      hint={t("compressor.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
+      title={t("imageTools.dropTitle")}
+      hint={t("imageTools.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
       accept={IMAGE_EXTENSIONS}
       onFiles={() => undefined}
       onBrowse={() => undefined}

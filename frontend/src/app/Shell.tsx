@@ -25,9 +25,7 @@ const HomePage = lazy(() => import("../features/home/HomePage"));
 const SettingsPage = lazy(() => import("../features/settings/SettingsPage"));
 
 const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
-  compressor: lazy(() => import("../features/compressor/CompressorPage")),
   image_tools: lazy(() => import("../features/image_tools/ImageToolsPage")),
-  converter: lazy(() => import("../features/converter/ConverterPage")),
   rembg: lazy(() => import("../features/rembg/RemBgPage")),
   upscale: lazy(() => import("../features/upscale/UpscalePage")),
   pdf: lazy(() => import("../features/pdf/PdfPage")),

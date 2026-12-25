@@ -24,9 +24,10 @@ const useStyles = makeStyles({
     userSelect: "none",
   },
   image: {
-    width: "100%",
-    height: "100%",
-    display: "block",
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    maxWidth: "none",
     userSelect: "none",
     pointerEvents: "none",
     borderRadius: "4px",
@@ -35,8 +36,11 @@ const useStyles = makeStyles({
 
 interface ImageCanvasStageProps {
   imageSrc: string | null;
+  /** Size of the picture as it is seen, after `turn`. */
   naturalWidth: number;
   naturalHeight: number;
+  /** How to turn the picture: clockwise first, then flipped. */
+  turn?: { rotation: number; flipH: boolean; flipV: boolean };
   cropping: boolean;
   crop: CropRect;
   cropPreset: string;
@@ -51,6 +55,7 @@ export function ImageCanvasStage({
   imageSrc,
   naturalWidth,
   naturalHeight,
+  turn,
   cropping,
   crop,
   cropPreset,
@@ -87,6 +92,9 @@ export function ImageCanvasStage({
     return () => observer.disconnect();
   }, [naturalWidth, naturalHeight]);
 
+  const { rotation = 0, flipH = false, flipV = false } = turn ?? {};
+  const onSide = rotation % 180 !== 0;
+
   return (
     <div ref={stageRef} className={styles.stage}>
       {isLoading && !imageSrc ? (
@@ -103,7 +111,11 @@ export function ImageCanvasStage({
             className={styles.image}
             src={imageSrc}
             alt=""
-            style={{ width: `${displaySize.w}px`, height: `${displaySize.h}px` }}
+            style={{
+              width: onSide ? displaySize.h : displaySize.w,
+              height: onSide ? displaySize.w : displaySize.h,
+              transform: `translate(-50%, -50%) scale(${flipH ? -1 : 1}, ${flipV ? -1 : 1}) rotate(${rotation}deg)`,
+            }}
           />
 
           {cropping && (

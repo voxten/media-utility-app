@@ -25,13 +25,13 @@ function FileTool({ job, initialFiles = FILES }: { job?: JobState; initialFiles?
 
   return (
     <Workbench
-      toolId="converter"
+      toolId="image_tools"
       empty={
         !files.length && (
           <DropZone
             fill
-            title={t("converter.dropTitle")}
-            hint={t("converter.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
+            title={t("imageTools.dropTitle")}
+            hint={t("imageTools.dropHint", { formats: formatList(IMAGE_EXTENSIONS) })}
             accept={IMAGE_EXTENSIONS}
             onFiles={setFiles}
             onBrowse={() => setFiles(FILES)}
@@ -41,17 +41,17 @@ function FileTool({ job, initialFiles = FILES }: { job?: JobState; initialFiles?
       onBrowse={() => undefined}
       onFiles={setFiles}
       settings={
-        <SettingsGroup title={t("converter.output")}>
-          <SettingsRow label={t("converter.toFormat")}>
+        <SettingsGroup title={t("imageTools.fileSize")}>
+          <SettingsRow label={t("common.format")}>
             <UiSelect
               options={formatOptions(["WEBP", "PNG", "JPEG"])}
               value={format}
-              ariaLabel={t("converter.toFormat")}
+              ariaLabel={t("common.format")}
               onChange={setFormat}
             />
           </SettingsRow>
           <UiSlider
-            label={t("converter.quality")}
+            label={t("imageTools.quality")}
             value={quality}
             min={1}
             max={100}
@@ -61,10 +61,10 @@ function FileTool({ job, initialFiles = FILES }: { job?: JobState; initialFiles?
         </SettingsGroup>
       }
     >
-      <FileList files={files} toolId="converter" onChange={setFiles} />
+      <FileList files={files} toolId="image_tools" onChange={setFiles} />
       <ActionBar job={job} fields={<OutputFields dir={dir} onDirChange={setDir} />} onCancel={() => undefined}>
         <RunButton disabled={job?.status === "running"} onClick={() => undefined}>
-          {t("converter.start")}
+          {t("imageTools.saveAll", { count: files.length })}
         </RunButton>
       </ActionBar>
     </Workbench>

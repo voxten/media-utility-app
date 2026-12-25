@@ -10,7 +10,7 @@ const notify = { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn
 vi.mock("../components/notify", () => ({ useNotify: () => notify }));
 
 function Compressor({ onAccept }: { onAccept: (files: string[]) => void }) {
-  useIncomingTransfer("compressor", onAccept);
+  useIncomingTransfer("image_tools", onAccept);
   return null;
 }
 
@@ -21,13 +21,13 @@ describe("useIncomingTransfer", () => {
     act(() => root.render(<Compressor onAccept={onAccept} />));
     expect(onAccept).not.toHaveBeenCalled();
 
-    act(() => useTransferStore.getState().sendToTool("compressor", ["C:/a.jpg"]));
+    act(() => useTransferStore.getState().sendToTool("image_tools", ["C:/a.jpg"]));
     expect(onAccept).toHaveBeenCalledWith(["C:/a.jpg"], undefined);
     expect(useTransferStore.getState().pendingTransfer).toBeNull();
 
-    act(() => useTransferStore.getState().sendToTool("converter", ["C:/b.jpg"]));
+    act(() => useTransferStore.getState().sendToTool("upscale", ["C:/b.jpg"]));
     expect(onAccept).toHaveBeenCalledTimes(1);
-    expect(useTransferStore.getState().pendingTransfer?.targetToolId).toBe("converter");
+    expect(useTransferStore.getState().pendingTransfer?.targetToolId).toBe("upscale");
     act(() => root.unmount());
   });
 });

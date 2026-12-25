@@ -6,7 +6,7 @@ settings when the job starts.
 """
 
 from pathlib import Path
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 from backend.core.errors import AppError
 
@@ -45,10 +45,8 @@ def _no_files(args: Args) -> List[str]:
 
 
 INPUTS: Dict[str, Callable[[Args], List[str]]] = {
-    "converter.start": _params("files", "inputDir"),
     "media_convert.start": _params("paths"),
-    "image_editor.start_batch": _first_arg,
-    "compressor.start": _params("files", "path"),
+    "image_editor.start": _params("files"),
     "pdf.merge": _merge_pages,
     "pdf.compress": _first_arg,
     "pdf.split": _first_arg,
@@ -73,6 +71,70 @@ INPUTS: Dict[str, Callable[[Args], List[str]]] = {
 def call(method: str, *args: Any) -> Dict[str, Any]:
     """The saved form of a bridge call, passed to ``JobManager.submit(replay=...)``."""
     return {"method": method, "args": list(args)}
+
+
+def _from_converter(args: Args) -> Optional[Dict[str, Any]]:
+    old = args[0]
+    files = _paths(old.get("files"))
+    if not files and old.get("inputDir"):
+        fmt = str(old.get("inFormat") or "").lower()
+        suffixes = {"jpeg": {".jpeg", ".jpg"}, "tiff": {".tiff", ".tif"}}.get(fmt, {f".{fmt}"})
+        files = sorted(str(p) for p in Path(old["inputDir"]).iterdir() if p.suffix.lower() in suffixes)
+    return {
+        "files": files,
+        "outputDir": old["outputDir"],
+        "format": str(old["outFormat"]).lower(),
+        "mode": "quality",
+        "pngMode": "lossless",
+        "quality": old.get("quality", 80),
+    }
+
+
+def _from_compressor(args: Args) -> Optional[Dict[str, Any]]:
+    old = args[0]
+    mode = old.get("mode", "smart")
+    return {
+        "files": _paths(old.get("files")) or _paths(old.get("path")),
+        "outputDir": old.get("outputDir") or str(Path(old["outPath"]).parent),
+        "format": old.get("format", "original"),
+        "mode": "quality" if mode == "smart" else mode,
+        "pngMode": "colors" if mode == "smart" else mode,
+        "quality": 95 if mode == "lossless" else old.get("quality", 80),
+        **({"targetKb": old["targetKb"]} if old.get("targetKb") else {}),
+    }
+
+
+def _from_image_batch(args: Args) -> Optional[Dict[str, Any]]:
+    files, output_dir, operations, out_fmt, quality = [*args, None, None][:5]
+    return {
+        "files": _paths(files),
+        "outputDir": output_dir,
+        "operations": {file: ops for file, ops in operations.items() if ops},
+        "format": out_fmt or "original",
+        "mode": "quality",
+        "pngMode": "lossless",
+        "quality": quality or 90,
+    }
+
+
+# The converter, the compressor and the image tools were three tools up to 0.19.0.
+_RENAMED = {
+    "converter.start": _from_converter,
+    "compressor.start": _from_compressor,
+    "image_editor.start_batch": _from_image_batch,
+}
+
+
+def upgrade(saved: Any) -> Any:
+    """A call saved by an earlier version as today's call; None when it cannot be carried over."""
+    convert = _RENAMED.get(saved.get("method")) if isinstance(saved, dict) else None
+    if convert is None:
+        return saved
+    try:
+        params = convert(saved["args"])
+    except (AttributeError, IndexError, KeyError, OSError, TypeError, ValueError):
+        return None
+    return call("image_editor.start", params) if params and params["files"] else None
 
 
 def rerun(api: Any, replay: Any) -> str:

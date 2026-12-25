@@ -62,8 +62,8 @@ def test_a_large_or_non_json_call_is_not_saved(tmp_path):
         {"method": "system.restart", "args": []},
         {"method": "duplicates.trash", "args": [["C:/a.png"]]},
         {"method": "watermark.remove", "args": ["C:/a.png", "data:", "telea"]},
-        {"method": "converter.start"},
-        "converter.start",
+        {"method": "image_editor.start"},
+        "image_editor.start",
     ],
 )
 def test_an_unknown_call_is_refused(saved):
@@ -94,7 +94,8 @@ def test_a_job_runs_again_after_a_restart(app_dirs):
     out = app_dirs / "wyniki"
     first = _bridge(app_dirs)
     try:
-        job_id = first.converter.start({"files": [str(src)], "outputDir": str(out), "outFormat": "WEBP"})
+        params = {"files": [str(src)], "outputDir": str(out), "format": "webp"}
+        job_id = first.image_editor.start(params)
         assert _wait(first, job_id)["status"] == "done"
     finally:
         first._shutdown()
@@ -105,29 +106,29 @@ def test_a_job_runs_again_after_a_restart(app_dirs):
         new_id = second.jobs.rerun(job_id)
         entry = _wait(second, new_id)
         assert entry["status"] == "done"
-        assert entry["replay"] == {"method": "converter.start", "args": [{"files": [str(src)], "outputDir": str(out), "outFormat": "WEBP"}]}
+        assert entry["replay"] == {"method": "image_editor.start", "args": [params]}
     finally:
         second._shutdown()
     assert sorted(p.name for p in out.iterdir()) == ["żółw (1).webp", "żółw.webp"]
 
 
 def test_retry_of_an_earlier_run_uses_the_saved_call(app_dirs, monkeypatch):
-    from backend.services import converter
+    from backend.services import image_editor
 
-    real_convert = converter.convert
+    real_process = image_editor.process
     broken = {"on": True}
 
-    def flaky_convert(ctx, opts):
+    def flaky_process(ctx, params):
         if broken["on"]:
             raise AppError("errors.diskFull")
-        return real_convert(ctx, opts)
+        return real_process(ctx, params)
 
-    monkeypatch.setattr(converter, "convert", flaky_convert)
+    monkeypatch.setattr(image_editor, "process", flaky_process)
     src = _image(app_dirs / "zdjęcie.png")
     out = app_dirs / "wyniki"
     first = _bridge(app_dirs)
     try:
-        job_id = first.converter.start({"files": [str(src)], "outputDir": str(out), "outFormat": "WEBP"})
+        job_id = first.image_editor.start({"files": [str(src)], "outputDir": str(out), "format": "webp"})
         assert _wait(first, job_id)["status"] == "error"
     finally:
         first._shutdown()
@@ -197,3 +198,45 @@ def test_a_painted_background_mask_is_not_saved(app_dirs, monkeypatch):
         assert "replay" not in _wait(bridge, painted)
     finally:
         bridge._shutdown()
+
+
+def test_calls_of_the_three_old_image_tools_become_one(tmp_path):
+    for name in ("b.jpg", "a.jpeg", "c.png"):
+        _image(tmp_path / name)
+    out = str(tmp_path / "out")
+
+    def params(method, *args):
+        saved = replay.upgrade(replay.call(method, *args))
+        assert saved["method"] == "image_editor.start"
+        return saved["args"][0]
+
+    folder = params("converter.start", {"inputDir": str(tmp_path), "inFormat": "JPEG", "outputDir": out, "outFormat": "WEBP", "quality": 65, "method": 4})
+    assert folder["files"] == [str(tmp_path / "a.jpeg"), str(tmp_path / "b.jpg")]
+    assert (folder["format"], folder["quality"], folder["pngMode"]) == ("webp", 65, "lossless")
+
+    smart = params("compressor.start", {"path": "C:/a.png", "outPath": str(tmp_path / "out" / "x.png"), "format": "original", "mode": "smart", "quality": 70})
+    assert (smart["files"], smart["outputDir"], smart["mode"], smart["pngMode"]) == (["C:/a.png"], out, "quality", "colors")
+    limit = params("compressor.start", {"files": ["C:/a.png"], "outputDir": out, "mode": "target", "targetKb": 200})
+    assert (limit["mode"], limit["pngMode"], limit["targetKb"]) == ("target", "target", 200)
+
+    batch = params("image_editor.start_batch", ["C:/a.png", "C:/b.png"], out, {"C:/a.png": {"rotate": 90}, "C:/b.png": {}}, None, 90)
+    assert batch["operations"] == {"C:/a.png": {"rotate": 90}}
+    assert (batch["format"], batch["quality"]) == ("original", 90)
+
+
+def test_an_old_call_that_cannot_be_carried_over_is_dropped(tmp_path):
+    gone = {"inputDir": str(tmp_path / "gone"), "inFormat": "PNG", "outputDir": "C:/out", "outFormat": "WEBP"}
+    assert replay.upgrade(replay.call("converter.start", gone)) is None
+    assert replay.upgrade({"method": "compressor.start"}) is None
+    other = replay.call("tts.synthesize", {"text": "hi"})
+    assert replay.upgrade(other) is other
+
+
+def test_the_history_loads_old_calls_in_todays_form(tmp_path):
+    path = tmp_path / "history.json"
+    old = JobHistory(path)
+    old.record(_history_job("kept"), replay=replay.call("converter.start", {"files": ["C:/a.png"], "outputDir": "C:/out", "outFormat": "PNG"}))
+    old.record(_history_job("dropped"), replay={"method": "compressor.start", "args": [{}]})
+    entries = {entry["id"]: entry for entry in JobHistory(path, upgrade=replay.upgrade).entries()}
+    assert entries["kept"]["replay"]["method"] == "image_editor.start"
+    assert "replay" not in entries["dropped"]

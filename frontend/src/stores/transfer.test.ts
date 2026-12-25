@@ -7,8 +7,8 @@ beforeEach(() => useTransferStore.setState(initial, true));
 
 describe("transfer store", () => {
   it("opens the dialog with a single path or a list, ignoring empty entries", () => {
-    useTransferStore.getState().openModal("C:\\a.png", "converter");
-    expect(useTransferStore.getState()).toMatchObject({ isModalOpen: true, modalFiles: ["C:\\a.png"], sourceToolId: "converter" });
+    useTransferStore.getState().openModal("C:\\a.png", "image_tools");
+    expect(useTransferStore.getState()).toMatchObject({ isModalOpen: true, modalFiles: ["C:\\a.png"], sourceToolId: "image_tools" });
 
     useTransferStore.getState().openModal(["", "C:\\b.png"]);
     expect(useTransferStore.getState().modalFiles).toEqual(["C:\\b.png"]);
@@ -27,14 +27,14 @@ describe("transfer store", () => {
 
   it("hands a transfer only to its target tool, once", () => {
     const store = useTransferStore.getState();
-    store.openModal("C:\\a.png", "converter");
-    store.sendToTool("compressor", ["C:\\a.png"], "batch");
+    store.openModal("C:\\a.png", "image_tools");
+    store.sendToTool("upscale", ["C:\\a.png"], "batch");
 
     expect(useTransferStore.getState().isModalOpen).toBe(false);
-    expect(useTransferStore.getState().consumeTransfer("upscale")).toBeNull();
+    expect(useTransferStore.getState().consumeTransfer("image_tools")).toBeNull();
 
-    const payload = useTransferStore.getState().consumeTransfer("compressor");
-    expect(payload).toMatchObject({ files: ["C:\\a.png"], sourceToolId: "converter", targetToolId: "compressor", targetSubTab: "batch" });
-    expect(useTransferStore.getState().consumeTransfer("compressor")).toBeNull();
+    const payload = useTransferStore.getState().consumeTransfer("upscale");
+    expect(payload).toMatchObject({ files: ["C:\\a.png"], sourceToolId: "image_tools", targetToolId: "upscale", targetSubTab: "batch" });
+    expect(useTransferStore.getState().consumeTransfer("upscale")).toBeNull();
   });
 });

@@ -32,12 +32,12 @@ describe("jobs store", () => {
 
   it("applies progress, logs and partial results", () => {
     emitLocal("job:started", started("a"));
-    emitLocal("job:progress", { jobId: "a", percent: 40, message: "converter.status.converting", params: { name: "x" }, speed: 12 });
+    emitLocal("job:progress", { jobId: "a", percent: 40, message: "imageTools.status.processing", params: { name: "x" }, speed: 12 });
     emitLocal("job:log", { jobId: "a", message: "log.line", params: {}, level: "info", time: 1 });
     emitLocal("job:partial", { jobId: "a", data: { index: 0 } });
 
     const job = useJobs.getState().jobs.a;
-    expect(job).toMatchObject({ percent: 40, message: "converter.status.converting", params: { name: "x" }, extra: { speed: 12 } });
+    expect(job).toMatchObject({ percent: 40, message: "imageTools.status.processing", params: { name: "x" }, extra: { speed: 12 } });
     expect(job.logs).toHaveLength(1);
     expect(job.partials).toEqual([{ index: 0 }]);
   });

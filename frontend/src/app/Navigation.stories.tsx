@@ -28,7 +28,7 @@ function NavigationDemo({ jobs, startCollapsed = false }: { jobs: () => JobState
     const list = jobs();
     useJobs.setState({ jobs: Object.fromEntries(list.map((job) => [job.id, job])), order: list.map((job) => job.id) });
   });
-  return <Navigation route="compressor" collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />;
+  return <Navigation route="image_tools" collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />;
 }
 
 const meta = {

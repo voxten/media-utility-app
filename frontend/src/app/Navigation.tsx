@@ -47,7 +47,7 @@ const GROUP_ICONS: Record<RailGroupId, ReactNode> = {
   system: <LayersIcon size={18} />,
 };
 
-const FALLBACK_RECENT = ["compressor", "download", "media_convert", "tts"];
+const FALLBACK_RECENT = ["image_tools", "download", "media_convert", "tts"];
 
 const SETTINGS_TAB_ICONS: Record<SettingsTab, ReactNode> = {
   general: <PaletteIcon size={17} />,

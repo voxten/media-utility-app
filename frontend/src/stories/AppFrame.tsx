@@ -20,26 +20,26 @@ const FILES = ["C:\\Users\\demo\\Pictures\\IMG_2041.png", "C:\\Users\\demo\\Pict
 
 const ignore = () => undefined;
 
-function ConverterPage() {
+function ImagePage() {
   const { t } = useTranslation();
   const [files, setFiles] = useState(FILES);
   const [quality, setQuality] = useState(80);
   return (
     <Workbench
-      toolId="converter"
+      toolId="image_tools"
       onBrowse={ignore}
       settings={
-        <SettingsGroup title={t("converter.output")}>
-          <SettingsRow label={t("converter.toFormat")}>
+        <SettingsGroup title={t("imageTools.fileSize")}>
+          <SettingsRow label={t("common.format")}>
             <UiSelect
               options={[{ value: "WEBP", label: "WebP" }]}
               value="WEBP"
-              ariaLabel={t("converter.toFormat")}
+              ariaLabel={t("common.format")}
               onChange={ignore}
             />
           </SettingsRow>
           <UiSlider
-            label={t("converter.quality")}
+            label={t("imageTools.quality")}
             value={quality}
             min={1}
             max={100}
@@ -49,12 +49,12 @@ function ConverterPage() {
         </SettingsGroup>
       }
     >
-      <FileList files={files} toolId="converter" onChange={setFiles} />
+      <FileList files={files} toolId="image_tools" onChange={setFiles} />
       <ActionBar
         fields={<OutputFields dir={"C:\\Users\\demo\\Pictures\\webp"} onDirChange={ignore} />}
         onCancel={ignore}
       >
-        <RunButton onClick={ignore}>{t("converter.start")}</RunButton>
+        <RunButton onClick={ignore}>{t("imageTools.saveAll", { count: files.length })}</RunButton>
       </ActionBar>
     </Workbench>
   );
@@ -86,7 +86,7 @@ export function AppFrame({ session, history, children }: AppFrameProps) {
   return (
     <div className={`story-window${collapsed ? " is-collapsed" : ""}`}>
       <div className="app-shell">
-        <Navigation route="converter" collapsed={collapsed} onToggleCollapse={() => setCollapsed((value) => !value)} />
+        <Navigation route="image_tools" collapsed={collapsed} onToggleCollapse={() => setCollapsed((value) => !value)} />
         <main className="app-workspace">
           <header className="app-topbar">
             <nav className="app-breadcrumb">
@@ -94,11 +94,11 @@ export function AppFrame({ session, history, children }: AppFrameProps) {
               <span className="app-breadcrumb-sep">
                 <ChevronRightIcon size={13} />
               </span>
-              <span className="app-breadcrumb-current">{t("tools.converter.name")}</span>
+              <span className="app-breadcrumb-current">{t("tools.image_tools.name")}</span>
             </nav>
           </header>
           <div className="app-workspace-body">
-            <ConverterPage />
+            <ImagePage />
           </div>
         </main>
       </div>

@@ -1,19 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useConverterForm } from "../features/converter/store";
 import { DEFAULT_TEMPLATE, probedForm, useDownloadForm } from "../features/download/store";
 import type { ProbeResult } from "../features/download/types";
+import { compileOps } from "../features/image_tools/operations";
+import { useImageToolsForm } from "../features/image_tools/store";
 import { useMediaConvertForm } from "../features/media_convert/store";
 import { usePdfMergeForm } from "../features/pdf/store";
+import { api } from "../lib/bridge";
 import { useSettings } from "../stores/settings";
 import { openWithSettings, replayTool } from "./replay";
 
-const converter = useConverterForm.getState();
+const images = useImageToolsForm.getState();
 const media = useMediaConvertForm.getState();
 const download = useDownloadForm.getState();
 const merge = usePdfMergeForm.getState();
 
 beforeEach(() => {
-  useConverterForm.setState(converter, true);
+  useImageToolsForm.setState(images, true);
   useMediaConvertForm.setState(media, true);
   useDownloadForm.setState(download, true);
   usePdfMergeForm.setState(merge, true);
@@ -23,34 +25,47 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("open with these settings", () => {
-  it("fills the image converter and opens it", async () => {
+  it("fills the image tools with the files, their edits and the compression", async () => {
+    vi.spyOn(api.image_editor, "sizes").mockResolvedValue([{ width: 400, height: 300 }]);
     await openWithSettings({
-      method: "converter.start",
-      args: [{ files: ["C:\\a.png", "C:\\b.png"], outputDir: "C:\\out", outFormat: "JPEG", quality: 55, method: 3 }],
+      method: "image_editor.start",
+      args: [
+        {
+          files: ["C:\\a.png", "C:\\b.png"],
+          outputDir: "C:\\out",
+          operations: { "C:\\b.png": { rotate: 90, flip_h: true, resize: { percent: 50, filter: "nearest" } } },
+          format: "jpeg",
+          mode: "target",
+          pngMode: "target",
+          quality: 55,
+          targetKb: 200,
+        },
+      ],
     });
-    expect(useConverterForm.getState()).toMatchObject({
-      source: "files",
+    const form = useImageToolsForm.getState();
+    expect(form).toMatchObject({
       files: ["C:\\a.png", "C:\\b.png"],
       outputDir: "C:\\out",
-      outFormat: "JPEG",
+      format: "jpeg",
+      mode: "target",
       quality: 55,
-      method: 3,
+      targetKb: "200",
     });
-    expect(window.location.hash).toBe("#/converter");
+    expect(form.opsByFile["C:\\a.png"]).toBeUndefined();
+    expect(compileOps(form.opsByFile["C:\\b.png"], 400, 300)).toEqual({
+      rotate: 90,
+      flip_h: true,
+      resize: { percent: 50, filter: "nearest" },
+    });
+    expect(window.location.hash).toBe("#/image_tools");
   });
 
-  it("restores a folder conversion and ignores values the form does not know", async () => {
+  it("ignores image settings the form does not know", async () => {
     await openWithSettings({
-      method: "converter.start",
-      args: [{ inputDir: "C:\\photos", inFormat: "BMP", outFormat: "RAW", outputDir: "C:\\out", quality: "high" }],
+      method: "image_editor.start",
+      args: [{ files: ["C:\\a.png"], outputDir: "C:\\out", format: "raw", mode: "smart", quality: "high" }],
     });
-    expect(useConverterForm.getState()).toMatchObject({
-      source: "folder",
-      inputDir: "C:\\photos",
-      inFormat: "BMP",
-      outFormat: "WEBP",
-      quality: 80,
-    });
+    expect(useImageToolsForm.getState()).toMatchObject({ format: "original", mode: "quality", pngMode: "lossless", quality: 80 });
   });
 
   it("puts a trim and a target size back into the video converter", async () => {
@@ -128,7 +143,7 @@ describe("open with these settings", () => {
 
   it("knows which saved calls a form can take", () => {
     expect(replayTool({ method: "pdf.split", args: [] })).toBe("pdf_split");
-    expect(replayTool({ method: "image_editor.start_batch", args: [] })).toBeNull();
+    expect(replayTool({ method: "image_editor.start", args: [] })).toBe("image_tools");
     expect(replayTool({ method: "system.restart", args: [] })).toBeNull();
     expect(replayTool(undefined)).toBeNull();
   });

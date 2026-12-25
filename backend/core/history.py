@@ -5,7 +5,7 @@ import json
 import logging
 import threading
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from backend.core.paths import app_data_dir
 
@@ -136,9 +136,16 @@ def _with_availability(entry: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class JobHistory:
-    def __init__(self, path: Optional[Path] = None, temp_dir: Optional[Path] = None) -> None:
+    def __init__(
+        self,
+        path: Optional[Path] = None,
+        temp_dir: Optional[Path] = None,
+        upgrade: Optional[Callable[[Any], Any]] = None,
+    ) -> None:
+        """``upgrade`` turns a call saved by an earlier version into today's, or None when it cannot run again."""
         self.path = path or app_data_dir() / "job_history.json"
         self._temp_dir = temp_dir
+        self._upgrade = upgrade
         self._lock = threading.Lock()
         self._entries = self._load()
 
@@ -149,7 +156,14 @@ class JobHistory:
             return []
         if not isinstance(stored, list):
             return []
-        return [e for e in stored if isinstance(e, dict) and isinstance(e.get("id"), str)][:MAX_ENTRIES]
+        entries = [e for e in stored if isinstance(e, dict) and isinstance(e.get("id"), str)][:MAX_ENTRIES]
+        if self._upgrade:
+            for entry in entries:
+                if "replay" in entry and (current := self._upgrade(entry["replay"])) is not entry["replay"]:
+                    entry["replay"] = current
+                    if current is None:
+                        del entry["replay"]
+        return entries
 
     def _save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

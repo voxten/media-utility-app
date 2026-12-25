@@ -13,8 +13,7 @@ from backend.bridge import api
 from backend.core import system
 from backend.core.errors import AppError
 from backend.core.settings import Settings
-from backend.services import compressor, pdf
-from backend.services.converter import ConvertOptions, convert
+from backend.services import image_editor, pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 BRIDGE_TS = ROOT / "frontend" / "src" / "lib" / "bridge.ts"
@@ -165,29 +164,15 @@ def _pdf(path, pages):
     return path
 
 
-def test_converter_handles_polish_paths(polish_dir, ctx):
-    src = _image(polish_dir / "żółw na plaży.png")
+def test_image_tools_handle_polish_paths(polish_dir, ctx):
+    _image(polish_dir / "żółw na plaży.png")
+    _image(polish_dir / "źdźbło 1.png", (300, 300))
+    files = image_editor.folder_images(str(polish_dir))
     out = polish_dir / "wynik ęą"
-    result = convert(ctx, ConvertOptions(files=[str(src)], output_dir=str(out), out_fmt="WEBP"))
-    assert result["converted"] == 1 and result["failed"] == 0
-    assert (out / "żółw na plaży.webp").is_file()
-
-
-def test_converter_folder_mode_handles_polish_paths(polish_dir, ctx):
-    _image(polish_dir / "źdźbło 1.png")
-    out = polish_dir / "wyniki"
-    result = convert(ctx, ConvertOptions(input_dir=str(polish_dir), in_fmt="PNG", output_dir=str(out), out_fmt="JPEG"))
-    assert result["converted"] == 1
-    assert (out / "źdźbło 1.jpg").is_file()
-
-
-def test_compressor_handles_polish_paths(polish_dir, ctx):
-    src = _image(polish_dir / "ćma nocą.png", (300, 300))
-    out = polish_dir / "skompresowane śń"
-    result = compressor.compress(ctx, {"files": [str(src)], "outputDir": str(out), "format": "webp", "mode": "smart"})
-    assert result["processed"] == 1
-    assert list(out.glob("*.webp"))
-    assert compressor.load_preview(str(src))
+    result = image_editor.process(ctx, {"files": files, "outputDir": str(out), "format": "webp"})
+    assert (result["processed"], result["failed"]) == (2, 0)
+    assert sorted(p.name for p in out.iterdir()) == ["źdźbło 1.webp", "żółw na plaży.webp"]
+    assert image_editor.load_preview(files[0])
 
 
 def test_pdf_tools_handle_polish_paths(polish_dir, ctx):

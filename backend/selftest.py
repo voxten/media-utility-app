@@ -36,19 +36,6 @@ MODULES = [
 ]
 
 
-def _check_converter(tmp: Path) -> Any:
-    from PIL import Image
-
-    from backend.services import converter
-
-    src = tmp / "conv"
-    src.mkdir()
-    Image.new("RGBA", (32, 32), (255, 0, 0, 128)).save(src / "a.png")
-    result = converter.convert(JobContext(), converter.ConvertOptions(input_dir=str(src), in_fmt="PNG", output_dir=str(tmp / "conv_out"), out_fmt="WEBP"))
-    assert result["converted"] == 1, result
-    return result["converted"]
-
-
 def _check_pdf(tmp: Path) -> Any:
     import fitz
 
@@ -149,20 +136,6 @@ def _check_tray(_: Path) -> Any:
     return True
 
 
-def _check_compressor(tmp: Path) -> Any:
-    from PIL import Image
-
-    from backend.services import compressor
-
-    path = tmp / "comp.png"
-    Image.new("RGB", (64, 64), (100, 150, 200)).save(path)
-    res = compressor.load_preview(str(path))
-    assert res["width"] == 64
-    preview = compressor.preview_compress(str(path), {"mode": "lossless"})
-    assert preview["compressedBytes"] > 0
-    return True
-
-
 def _check_image_editor(tmp: Path) -> Any:
     from PIL import Image
 
@@ -177,7 +150,11 @@ def _check_image_editor(tmp: Path) -> Any:
     alpha = tmp / "alpha.png"
     Image.new("RGBA", (80, 80), (0, 0, 0, 0)).save(alpha)
     assert image_editor.thumbnail(str(alpha))["dataUrl"].startswith("data:image/webp")
-    return True
+    params = {"format": "webp", "operations": {"resize": {"percent": 50}}}
+    assert image_editor.preview_result(str(path), params)["outBytes"] > 0
+    result = image_editor.process(JobContext(), {"files": [str(path), str(alpha)], "outputDir": str(tmp / "edited"), "format": "webp"})
+    assert result["processed"] == 2, result
+    return result["processed"]
 
 
 def _check_system_info(_: Path) -> Any:
@@ -309,11 +286,9 @@ CHECKS: Dict[str, Callable[[Path], Any]] = {
     "icon": _check_icon,
     "tray": _check_tray,
     "mediainfo": _check_mediainfo,
-    "converter": _check_converter,
     "pdf": _check_pdf,
     "duplicates": _check_duplicates,
     "watermark": _check_watermark,
-    "compressor": _check_compressor,
     "image_editor": _check_image_editor,
     "system_info": _check_system_info,
     "video_sync": _check_video_sync,

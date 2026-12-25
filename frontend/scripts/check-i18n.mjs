@@ -163,9 +163,7 @@ for (const file of pyFiles) {
 const tools = [
   "download",
   "video_sync",
-  "compressor",
   "image_tools",
-  "converter",
   "rembg",
   "upscale",
   "watermark",

@@ -31,7 +31,7 @@ const HANDLE_OFFSET = "-5px";
 const HANDLE_CENTER = "calc(50% - 5px)";
 
 const useStyles = makeStyles({
-  root: { position: "absolute", top: 0, left: 0, cursor: "crosshair", userSelect: "none", touchAction: "none", overflow: "hidden" },
+  root: { position: "absolute", top: 0, left: 0, cursor: "crosshair", userSelect: "none", touchAction: "none" },
   shroud: { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", fill: SHROUD },
   box: {
     position: "absolute",

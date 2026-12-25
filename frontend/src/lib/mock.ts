@@ -48,8 +48,8 @@ const mockHistory = (now: number): HistoryEntry[] => [
     id: "hist1", kind: "converter", title: "WEBP", status: "done", startedAt: now - 2 * HOUR - 40, finishedAt: now - 2 * HOUR,
     error: null, outputs: ["C:\\Users\\demo\\Pictures\\converted\\holiday.webp"], available: true, singleFile: true,
     replay: {
-      method: "converter.start",
-      args: [{ files: ["C:\\Users\\demo\\Pictures\\holiday.png"], outputDir: "C:\\Users\\demo\\Pictures\\converted", outFormat: "WEBP", quality: 65, method: 4 }],
+      method: "image_editor.start",
+      args: [{ files: ["C:\\Users\\demo\\Pictures\\holiday.png"], outputDir: "C:\\Users\\demo\\Pictures\\converted", format: "webp", mode: "quality", pngMode: "lossless", quality: 65 }],
     },
   },
   {
@@ -81,15 +81,15 @@ const mockHistory = (now: number): HistoryEntry[] => [
     id: "hist3", kind: "compressor", title: "", status: "error", startedAt: now - 50 * HOUR - 5, finishedAt: now - 50 * HOUR,
     error: "cannot identify image file", outputs: [], available: false,
     replay: {
-      method: "compressor.start",
-      args: [{ files: ["C:\\Users\\demo\\Pictures\\scan.png"], outputDir: "C:\\Users\\demo\\Pictures", format: "webp", mode: "smart", quality: 70 }],
+      method: "image_editor.start",
+      args: [{ files: ["C:\\Users\\demo\\Pictures\\scan.png"], outputDir: "C:\\Users\\demo\\Pictures", format: "webp", mode: "quality", pngMode: "lossless", quality: 70 }],
     },
   },
 ];
 
 /** Bridge calls the mock saves with a job, as the backend does (backend/bridge/replay.py INPUTS). */
 const REPLAYABLE = new Set([
-  "converter.start", "media_convert.start", "image_editor.start_batch", "compressor.start", "pdf.merge", "pdf.compress",
+  "image_editor.start", "media_convert.start", "pdf.merge", "pdf.compress",
   "pdf.split", "pdf.pdf_to_images", "pdf.images_to_pdf", "pdf.extract_text", "tts.synthesize", "video_to_gif.start",
   "gif_editor.start", "video_sync.start", "transcribe.start", "upscale.start", "rembg.remove", "download.start",
   "download.batch", "instagram.start", "ocr.images", "ocr.pdf",
@@ -138,6 +138,41 @@ function fakePhoto(seed: number): string {
   const grounds = ["#4f7a3a", "#a0522d", "#2e6f8e"];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="${skies[seed % 3]}"/><circle cx="${240 - seed * 40}" cy="60" r="26" fill="#fff6c8"/><path d="M0 150 L80 90 L150 140 L230 80 L320 140 L320 200 L0 200Z" fill="${grounds[seed % 3]}"/></svg>`;
   return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
+/** Size of the 1920×1080 sample photo after the given edits. */
+function mockSize(ops: unknown): { width: number; height: number } {
+  const o = (ops ?? {}) as { crop?: { width: number; height: number }; rotate?: number; resize?: { percent?: number; width?: number; height?: number } };
+  let [width, height] = [o.crop?.width ?? 1920, o.crop?.height ?? 1080];
+  if ((o.rotate ?? 0) % 180 !== 0) [width, height] = [height, width];
+  if (!o.resize) return { width, height };
+  const scale = (o.resize.percent ?? 100) / 100;
+  return { width: Math.round(o.resize.width ?? width * scale), height: Math.round(o.resize.height ?? height * scale) };
+}
+
+/** The 1920×1080 sample photo after the given edits. */
+function mockPicture(seed: number, ops?: unknown): string {
+  const o = (ops ?? {}) as { crop?: { x: number; y: number; width: number; height: number }; rotate?: number; flip_h?: boolean; flip_v?: boolean };
+  const { x, y, width: w, height: h } = o.crop ?? { x: 0, y: 0, width: 1920, height: 1080 };
+  const angle = o.rotate ?? 0;
+  const [tw, th] = angle % 180 ? [h, w] : [w, h];
+  const turn: Record<number, string> = { 90: `translate(${h} 0) rotate(90)`, 180: `translate(${w} ${h}) rotate(180)`, 270: `translate(0 ${w}) rotate(270)` };
+  const flip = `${o.flip_h ? `translate(${tw} 0) scale(-1 1)` : ""} ${o.flip_v ? `translate(0 ${th}) scale(1 -1)` : ""}`;
+  const size = mockSize(ops);
+  const sky = ["#8fb8dc", "#e8b27a", "#a9cfc6"][seed % 3];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${tw} ${th}" preserveAspectRatio="none"><g transform="${flip} ${turn[angle] ?? ""} translate(${-x} ${-y})"><rect width="1920" height="1080" fill="${sky}"/><circle cx="1480" cy="250" r="95" fill="#fbf1cf"/><path d="M0 700 L420 330 L760 640 L1120 260 L1560 660 L1920 440 V1080 H0Z" fill="#5d7f8f"/><path d="M0 820 L520 640 L1100 830 L1920 660 V1080 H0Z" fill="#41683f"/><path d="M300 870 V720 L400 630 L500 720 V870Z" fill="#c8553d"/><path d="M370 870 V790 H430 V870Z" fill="#5a2a20"/></g></svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
+function mockImageFile(path: string, params: Record<string, unknown>, ops: unknown) {
+  const { width, height } = mockSize(ops);
+  const inBytes = 2_400_000;
+  const png = params.format === "png" || (params.format === "original" && /\.png$/i.test(path));
+  const mode = png ? params.pngMode : params.mode;
+  const share = mode === "lossless" ? 0.92 : mode === "colors" ? 0.34 : 0.03 + (Number(params.quality) / 100) ** 2 * 0.3;
+  const full = Math.round(inBytes * share * ((width * height) / (1920 * 1080)));
+  const outBytes = mode === "target" ? Math.min(full, Number(params.targetKb) * 1000) : full;
+  return { width, height, inBytes, outBytes, savedPercent: Math.round((1 - outBytes / inBytes) * 1000) / 10 };
 }
 
 export function createMockBackend(emit: Emit) {
@@ -475,10 +510,6 @@ export function createMockBackend(emit: Emit) {
         return ok(undefined);
       },
     },
-    converter: {
-      count_files: () => ok(12),
-      start: () => simulateJob("converter", "WEBP", { total: 12, converted: 12, failed: 0, inputBytes: 9_000_000, outputBytes: 2_100_000, outputDir: "C:\\out" }),
-    },
     pdf: {
       inspect: (paths: string[]) => {
         const pages = paths.flatMap((file, f) =>
@@ -725,52 +756,15 @@ export function createMockBackend(emit: Emit) {
         }, 1500),
       save: (_r: string, out: string) => ok(out),
     },
-    compressor: {
-      load_preview: (path: string) =>
+    image_editor: {
+      thumbnail: (path: string) =>
         ok({
-          path,
-          fileName: path.split(/[\\/]/).pop() || "image.png",
-          size: 3_500_000,
           width: 1920,
           height: 1080,
           format: "PNG",
-          hasAlpha: false,
-          dataUrl: fakePhoto(0),
+          size: 2_400_000,
+          dataUrl: /\.pdf$/i.test(path) ? fakePageThumb(0, 0) : fakePhoto(path.length),
         }),
-      preview: (_path: string, _params: unknown) =>
-        ok({
-          compressedBytes: 650_000,
-          savedBytes: 2_850_000,
-          savedPercent: 81.4,
-          dataUrl: fakePhoto(1),
-        }),
-      start: (params: { files?: string[]; path?: string; outPath?: string; outputDir?: string }) => {
-        const files = params.files ?? (params.path ? [params.path] : []);
-        const outputDir = params.outputDir ?? "C:\\out";
-        const results = files.map((file) => ({
-          file,
-          dest: params.outPath ?? `${outputDir}\\${file.split("\\").pop()}`,
-          inBytes: 3_500_000,
-          outBytes: 650_000,
-          savedPercent: 81.4,
-        }));
-        return simulateJob("compressor", files.length === 1 ? files[0].split("\\").pop() ?? "" : `${files.length} files`, {
-          total: files.length,
-          processed: files.length,
-          failed: 0,
-          inBytes: 3_500_000 * files.length,
-          outBytes: 650_000 * files.length,
-          savedBytes: 2_850_000 * files.length,
-          savedPercent: 81.4,
-          outputDir,
-          outPath: files.length === 1 ? params.outPath : undefined,
-          files: results.map((r) => r.dest),
-          results,
-        }, 1200);
-      },
-    },
-    image_editor: {
-      thumbnail: (_path: string) => ok({ width: 1920, height: 1080, format: "PNG", size: 2_400_000, dataUrl: fakePhoto(0) }),
       sizes: (paths: string[]) => ok(paths.map(() => ({ width: 1920, height: 1080 }))),
       load_preview: (path: string) =>
         ok({
@@ -781,35 +775,36 @@ export function createMockBackend(emit: Emit) {
           height: 1080,
           format: "PNG",
           hasAlpha: false,
-          dataUrl: fakePhoto(0),
+          dataUrl: mockPicture(path.length),
         }),
-      preview_transform: (_path: string, _ops: unknown) =>
-        ok({
-          width: 1280,
-          height: 720,
-          hasAlpha: false,
-          dataUrl: fakePhoto(1),
-        }),
-      save_transformed: (_src: string, target: string, _ops: unknown) =>
-        ok({
-          outPath: target,
-          width: 1280,
-          height: 720,
-          bytes: 1_200_000,
-        }),
-      start_batch: (files: string[], outDir: string, _ops: unknown) => {
-        const results = files.map((file) => ({
-          file,
-          dest: `${outDir}\\${file.split("\\").pop()}`,
-          width: 1280,
-          height: 720,
-          bytes: 640_000,
-        }));
-        return simulateJob("image_editor", `${files.length} files`, {
-          total: files.length,
-          processed: files.length,
+      preview_transform: (path: string, ops: unknown) => ok({ ...mockSize(ops), hasAlpha: false, dataUrl: mockPicture(path.length, ops) }),
+      preview_result: (path: string, params: Record<string, unknown>) => {
+        const file = mockImageFile(path, params, params.operations);
+        return ok({ ...file, dataUrl: ["tiff", "pdf"].includes(String(params.format)) ? null : mockPicture(path.length, params.operations) });
+      },
+      folder_images: (folder: string) => ok([1, 2, 3, 4].map((n) => `${folder}\\IMG_204${n}.png`)),
+      start: (params: Record<string, unknown> & { files: string[]; outputDir: string }) => {
+        const operations = (params.operations ?? {}) as Record<string, unknown>;
+        const results = params.files.map((file) => {
+          const name = (file.split("\\").pop() ?? "").replace(/\.[^.]+$/, "");
+          const kept = params.format === "original";
+          return {
+            file,
+            dest: `${params.outputDir}\\${name}${kept ? `_edited${file.match(/\.[^.]+$/)?.[0] ?? ""}` : `.${String(params.format)}`}`,
+            ...mockImageFile(file, params, operations[file]),
+            noGain: false,
+          };
+        });
+        const title = results.length === 1 ? (params.files[0].split("\\").pop() ?? "") : `common.filesTitle|{"count":${results.length}}`;
+        return simulateJob("image_editor", title, {
+          total: results.length,
+          processed: results.length,
           failed: 0,
-          outputDir: outDir,
+          inBytes: results.reduce((sum, r) => sum + r.inBytes, 0),
+          outBytes: results.reduce((sum, r) => sum + r.outBytes, 0),
+          savedPercent: results[0].savedPercent,
+          outputDir: params.outputDir,
+          outPath: results.length === 1 ? results[0].dest : null,
           files: results.map((r) => r.dest),
           results,
         }, 1200);

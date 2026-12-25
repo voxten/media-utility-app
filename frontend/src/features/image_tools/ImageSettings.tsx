@@ -11,6 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
 import { UiButton, UiPillGroup, UiSelect } from "../../design/controls";
+import { croppedSize, withLock, withQuarterTurn, withResolution, withScale, withSide, type Size } from "./operations";
 import type { ImageOperations } from "./types";
 
 const SCALE_PERCENTS = [25, 50, 75, 100, 200];
@@ -25,8 +26,9 @@ const RESOLUTIONS: Record<string, [number, number]> = {
 
 interface ImageSettingsProps {
   ops: ImageOperations;
-  naturalWidth: number;
-  naturalHeight: number;
+  /** Size of the file. */
+  size: Size;
+  cropPreset: string;
   cropping: boolean;
   onOpsChange: (updater: (prev: ImageOperations) => ImageOperations) => void;
   onCropStart: () => void;
@@ -35,77 +37,32 @@ interface ImageSettingsProps {
 
 export function ImageSettings({
   ops,
-  naturalWidth,
-  naturalHeight,
+  size,
+  cropPreset,
   cropping,
   onOpsChange,
   onCropStart,
   onCropPresetChange,
 }: ImageSettingsProps) {
   const { t } = useTranslation();
-  const width = ops.targetWidth ?? naturalWidth;
-  const height = ops.targetHeight ?? naturalHeight;
-
-  const setWidth = (value: number) =>
-    onOpsChange((prev) => ({
-      ...prev,
-      resizeActive: true,
-      scalePercent: undefined,
-      targetWidth: value,
-      targetHeight: prev.lockAspect && prev.aspectRatio ? Math.max(1, Math.round(value / prev.aspectRatio)) : prev.targetHeight,
-    }));
-
-  const setHeight = (value: number) =>
-    onOpsChange((prev) => ({
-      ...prev,
-      resizeActive: true,
-      scalePercent: undefined,
-      targetHeight: value,
-      targetWidth: prev.lockAspect && prev.aspectRatio ? Math.max(1, Math.round(value * prev.aspectRatio)) : prev.targetWidth,
-    }));
-
-  const setScale = (percent: number) =>
-    onOpsChange((prev) => ({
-      ...prev,
-      resizeActive: true,
-      scalePercent: percent,
-      targetWidth: Math.max(1, Math.round((naturalWidth * percent) / 100)),
-      targetHeight: Math.max(1, Math.round((naturalHeight * percent) / 100)),
-      aspectRatio: naturalWidth / naturalHeight,
-    }));
-
-  const setResolution = (key: string) => {
-    const [w, h] = RESOLUTIONS[key];
-    onOpsChange((prev) => ({
-      ...prev,
-      resizeActive: true,
-      scalePercent: undefined,
-      targetWidth: w,
-      targetHeight: h,
-      aspectRatio: w / h,
-    }));
-  };
-
-  const toggleLock = () =>
-    onOpsChange((prev) => ({
-      ...prev,
-      lockAspect: !prev.lockAspect,
-      aspectRatio:
-        !prev.lockAspect && prev.targetHeight ? (prev.targetWidth || naturalWidth) / prev.targetHeight : prev.aspectRatio,
-    }));
+  const own = croppedSize(ops, size);
+  const width = (ops.resizeActive && ops.targetWidth) || own.width;
+  const height = (ops.resizeActive && ops.targetHeight) || own.height;
+  const setSide = (side: "width" | "height", value: string) =>
+    onOpsChange((prev) => withSide(prev, size, side, Math.max(1, Number(value) || 1)));
 
   const turns = [
     {
       label: t("imageTools.rotateLeft"),
       icon: <ArrowRotateCounterclockwise20Regular />,
       on: false,
-      apply: (prev: ImageOperations) => ({ ...prev, rotation: (prev.rotation + 270) % 360 }),
+      apply: (prev: ImageOperations) => withQuarterTurn(prev, false),
     },
     {
       label: t("imageTools.rotateRight"),
       icon: <ArrowRotateClockwise20Regular />,
       on: false,
-      apply: (prev: ImageOperations) => ({ ...prev, rotation: (prev.rotation + 90) % 360 }),
+      apply: (prev: ImageOperations) => withQuarterTurn(prev, true),
     },
     {
       label: t("imageTools.flipH"),
@@ -146,7 +103,7 @@ export function ImageSettings({
               { value: "4_3", label: t("imageTools.crop4_3") },
               { value: "3_2", label: t("imageTools.crop3_2") },
             ]}
-            value={ops.cropPreset}
+            value={cropPreset}
             ariaLabel={t("imageTools.cropPreset")}
             onChange={onCropPresetChange}
           />
@@ -162,7 +119,7 @@ export function ImageSettings({
             title={t("imageTools.width")}
             min={1}
             value={String(width)}
-            onChange={(e) => setWidth(Math.max(1, Number(e.target.value) || 1))}
+            onChange={(e) => setSide("width", e.target.value)}
           />
           <UiButton
             size="sm"
@@ -172,7 +129,7 @@ export function ImageSettings({
             title={lockLabel}
             aria-label={lockLabel}
             aria-pressed={ops.lockAspect}
-            onClick={toggleLock}
+            onClick={() => onOpsChange((prev) => withLock(prev, !prev.lockAspect))}
           >
             {ops.lockAspect ? <Link16Regular /> : <LinkDismiss16Regular />}
           </UiButton>
@@ -183,7 +140,7 @@ export function ImageSettings({
             title={t("imageTools.height")}
             min={1}
             value={String(height)}
-            onChange={(e) => setHeight(Math.max(1, Number(e.target.value) || 1))}
+            onChange={(e) => setSide("height", e.target.value)}
           />
           <span className="ui-muted">px</span>
         </div>
@@ -191,7 +148,7 @@ export function ImageSettings({
           size="sm"
           options={SCALE_PERCENTS.map((p) => ({ value: String(p), label: `${p}%` }))}
           value={ops.resizeActive ? String(ops.scalePercent ?? "") : "100"}
-          onChange={(v) => setScale(Number(v))}
+          onChange={(v) => onOpsChange((prev) => withScale(prev, size, Number(v)))}
         />
         <SettingsRow label={t("imageTools.presets")}>
           <UiSelect
@@ -205,7 +162,7 @@ export function ImageSettings({
             value={Object.keys(RESOLUTIONS).find((key) => RESOLUTIONS[key][0] === width && RESOLUTIONS[key][1] === height)}
             placeholder={t("common.choose")}
             ariaLabel={t("imageTools.presets")}
-            onChange={setResolution}
+            onChange={(key) => onOpsChange((prev) => withResolution(prev, size, { width: RESOLUTIONS[key][0], height: RESOLUTIONS[key][1] }))}
           />
         </SettingsRow>
         <SettingsRow label={t("imageTools.filter")} hint={t("imageTools.filterHint")}>

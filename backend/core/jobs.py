@@ -87,7 +87,7 @@ class JobContext:
     ) -> None:
         """Report progress (0-100, or None for indeterminate). Throttled to ~10 events/s unless ``force``.
 
-        ``message`` is an i18n key (e.g. ``"converter.status.converting"``) and ``params``
+        ``message`` is an i18n key (e.g. ``"imageTools.status.processing"``) and ``params``
         its interpolation values, so the UI can render it in the user's language.
         """
         params = params or {}
@@ -209,7 +209,7 @@ class JobManager:
         """Start ``fn`` in the background. ``retryable`` jobs that fail can be run again with :meth:`retry`.
 
         ``limited`` jobs share the ``maxConcurrency`` slots; pass False for quick lookups the UI waits on.
-        ``replay`` is the bridge call (``{"method": "converter.start", "args": [...]}``) that started the job,
+        ``replay`` is the bridge call (``{"method": "image_editor.start", "args": [...]}``) that started the job,
         saved with the history so the job can run again after a restart; left out when it is not JSON or too large.
         """
         job_id = uuid.uuid4().hex[:12]

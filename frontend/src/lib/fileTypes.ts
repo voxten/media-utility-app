@@ -74,7 +74,8 @@ export function formatList(extensions: string[]) {
   return Array.from(new Set(extensions.map(formatName))).join(", ");
 }
 
-export type ImageOutputFormat = "original" | "png" | "jpeg" | "webp";
+export const IMAGE_OUTPUT_FORMATS = ["original", "png", "jpeg", "webp", "gif", "tiff", "bmp", "pdf"] as const;
+export type ImageOutputFormat = (typeof IMAGE_OUTPUT_FORMATS)[number];
 
 export function imageFormatLabel(t: TFunction, format: ImageOutputFormat) {
   return format === "original" ? t("common.formatOriginal") : formatName(format);

@@ -1,10 +1,10 @@
 // "Open with these settings": puts the bridge call a job was started with back into its tool's form.
 
-import { useCompressorForm, type CompressMode } from "../features/compressor/store";
-import { FORMATS as IMAGE_FORMATS, INPUT_FORMATS, useConverterForm } from "../features/converter/store";
 import { restoredTemplate, useDownloadForm } from "../features/download/store";
 import { editsFromOperations, useGifEditorForm, useVideoToGifForm } from "../features/gif/store";
 import { setGifOutput } from "../features/gif/useGifOutput";
+import { opsFromOperations } from "../features/image_tools/operations";
+import { useImageToolsForm } from "../features/image_tools/store";
 import { useInstagramForm } from "../features/instagram/store";
 import { BITRATES, HEIGHTS, QUALITIES, useMediaConvertForm, AUDIO_FORMATS, VIDEO_FORMATS } from "../features/media_convert/store";
 import { useOcrForm } from "../features/ocr/store";
@@ -24,6 +24,7 @@ import { FORMATS as AUDIO_OUTPUTS, useTtsForm } from "../features/tts/store";
 import { useUpscaleForm } from "../features/upscale/store";
 import { useVideoSyncForm } from "../features/video_sync/store";
 import { api } from "../lib/bridge";
+import { IMAGE_OUTPUT_FORMATS } from "../lib/fileTypes";
 import { dirName, fileName, formatDuration } from "../lib/format";
 import { navigate } from "../lib/router";
 import type { GifOperations, GifOutputOptions, JobReplay } from "../lib/types";
@@ -70,20 +71,28 @@ interface Target {
 }
 
 const TARGETS: Record<string, Target> = {
-  "converter.start": {
-    tool: "converter",
-    open: ([options]) => {
+  "image_editor.start": {
+    tool: "image_tools",
+    open: async ([options]) => {
       const o = params(options);
-      const inputDir = text(o.inputDir);
-      useConverterForm.getState().set({
-        source: inputDir ? "folder" : "files",
-        inputDir,
-        files: texts(o.files),
-        inFormat: pick(o.inFormat, INPUT_FORMATS, "PNG"),
-        outFormat: pick(o.outFormat, IMAGE_FORMATS, "WEBP"),
-        outputDir: text(o.outputDir),
+      const files = texts(o.files);
+      const operations = params(o.operations);
+      const edited = files.filter((file) => file in operations);
+      const found = edited.length ? await api.image_editor.sizes(edited) : [];
+      const sizes = Object.fromEntries(edited.flatMap((file, i) => (found[i] ? [[file, found[i]]] : [])));
+      useImageToolsForm.getState().set({
+        files,
+        selected: 0,
+        sizes,
+        opsByFile: Object.fromEntries(
+          Object.entries(sizes).map(([file, size]) => [file, opsFromOperations(params(operations[file]), size.width, size.height)]),
+        ),
+        format: pick(o.format, IMAGE_OUTPUT_FORMATS, "original"),
+        mode: pick(o.mode, ["quality", "target", "lossless"] as const, "quality"),
+        pngMode: pick(o.pngMode, ["lossless", "colors", "target"] as const, "lossless"),
         quality: num(o.quality, 80),
-        method: num(o.method, 6),
+        targetKb: String(num(o.targetKb, 500)),
+        outputDir: text(o.outputDir),
       });
     },
   },
@@ -107,22 +116,6 @@ const TARGETS: Record<string, Target> = {
         normalize: o.normalize === true,
         range: end > start ? { start, end } : null,
         outputDir: text(o.outputDir),
-      });
-    },
-  },
-  "compressor.start": {
-    tool: "compressor",
-    open: ([options]) => {
-      const o = params(options);
-      const path = text(o.path);
-      useCompressorForm.getState().set({
-        files: o.files ? texts(o.files) : path ? [path] : [],
-        selected: 0,
-        mode: pick<CompressMode>(o.mode, ["smart", "lossless", "target"], "smart"),
-        format: pick(o.format, ["original", "png", "jpeg", "webp"] as const, "original"),
-        quality: num(o.quality, 80),
-        targetKb: String(num(o.targetKb, 500)),
-        outputDir: text(o.outputDir, dirName(text(o.outPath))),
       });
     },
   },

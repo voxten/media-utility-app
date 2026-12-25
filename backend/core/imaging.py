@@ -1,4 +1,4 @@
-"""Image helpers shared by the tools: Pillow formats (converter, compressor, image editor) and OpenCV channels."""
+"""Image helpers shared by the tools: Pillow formats and OpenCV channels."""
 
 from contextlib import contextmanager
 from pathlib import Path
@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 ALPHA_FORMATS = {"png", "webp", "gif", "tiff"}
 # Output formats that store an ICC colour profile.
 ICC_FORMATS = {"jpeg", "png", "webp", "tiff"}
+
+_ANIMATED_FORMATS = {"GIF", "WEBP", "PNG"}
 
 # Pillow reports many camera JPEGs (Samsung, Sony, Fujifilm) as "MPO": a JPEG with extra frames.
 _FORMAT_ALIASES = {"jpg": "jpeg", "tif": "tiff", "mpo": "jpeg"}
@@ -57,6 +59,12 @@ def prepare_for_format(img: Image.Image, fmt: str) -> Image.Image:
         background.paste(rgba, mask=rgba.getchannel("A"))
         return background
     return img if img.mode == "RGB" else img.convert("RGB")
+
+
+def is_animation(path: Union[str, Path]) -> bool:
+    """A moving GIF, WebP or PNG; a camera's MPO also has several frames but is one photo."""
+    with Image.open(path) as img:
+        return img.format in _ANIMATED_FORMATS and bool(getattr(img, "is_animated", False))
 
 
 @contextmanager

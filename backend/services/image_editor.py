@@ -1,18 +1,20 @@
-"""Image Editor service (Pillow).
+"""Image editing (Pillow): crop, rotation, flips, size, file format and compression, for one file or many."""
 
-Supports single-file & batch resizing, cropping, rotation, flipping,
-format preservation and live preview generation.
-"""
-
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from PIL import Image, ImageOps
 
-from backend.core.errors import MissingFile
-from backend.core import imaging, thumbs
+from backend.core.errors import AppError, MissingFile, describe
+from backend.core import imaging, media_server, thumbs
 from backend.core.jobs import JobContext
-from backend.core.paths import unique_path
+from backend.core.paths import cache_dir, unique_path
+from backend.services.image_encode import Encoding, encode
+
+IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif"})
+# Formats the window can display.
+_SHOWN_FORMATS = {"png", "jpeg", "webp", "gif", "bmp"}
 
 RESAMPLE_FILTERS = {
     "lanczos": Image.Resampling.LANCZOS,
@@ -94,6 +96,7 @@ def thumbnail(path: str, max_side: int = 256) -> Dict[str, Any]:
 
     return {"width": w, "height": h, "format": fmt, "size": p.stat().st_size, "dataUrl": data_url}
 
+
 def apply_operations(img: Image.Image, ops: Dict[str, Any]) -> Image.Image:
     """Applies crop, rotate, flip, and resize in the correct order."""
     result = img.copy()
@@ -171,104 +174,124 @@ def preview_transform(path: str, ops: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def save_transformed(
-    src_path: str,
-    target_path: str,
-    ops: Dict[str, Any],
-    out_fmt: Optional[str] = None,
-    quality: int = 90,
-) -> Dict[str, Any]:
-    """Applies operations and saves the resulting image to disk."""
-    src = Path(src_path)
-    if not src.is_file():
-        raise MissingFile(src_path)
+def folder_images(folder: str) -> List[str]:
+    """Every image directly in ``folder``, by name."""
+    try:
+        found = [p for p in Path(folder).iterdir() if p.suffix.lower() in IMAGE_SUFFIXES and p.is_file()]
+    except OSError as exc:
+        raise MissingFile(folder) from exc
+    return [str(p) for p in sorted(found, key=lambda p: p.name.lower())]
 
-    target = unique_path(Path(target_path))
-    target.parent.mkdir(parents=True, exist_ok=True)
 
+def _render(src: Path, operations: Dict[str, Any], encoding: Encoding) -> Dict[str, Any]:
+    """The finished file of one source, in memory."""
+    fmt = encoding.format_for(src)
+    same_format = fmt == imaging.normalize_format(src.suffix)
+    if same_format and imaging.is_animation(src):
+        # Only the first frame would be left of it.
+        raise AppError("errors.animatedImage", file=src.name)
     with imaging.open_image(src) as img:
-        orig_format = (img.format or src.suffix.lstrip(".")).lower()
-        transformed = apply_operations(img, ops)
+        edited = apply_operations(img, operations) if operations else img
+        data, reached = encode(edited, fmt, encoding)
+        width, height = edited.width, edited.height
 
-        fmt = imaging.normalize_format(out_fmt or orig_format or "png")
-        work_img = imaging.prepare_for_format(transformed, fmt)
-
-        save_kwargs: Dict[str, Any] = imaging.color_profile(img, fmt)
-        if fmt in ("jpeg", "webp"):
-            save_kwargs["quality"] = quality
-
-        work_img.save(target, imaging.pil_format(fmt), **save_kwargs)
-
+    size = src.stat().st_size
+    # In its own format, an unedited picture that did not get smaller is worse than the file itself.
+    no_gain = same_format and not operations and len(data) >= size
+    if no_gain:
+        data = src.read_bytes()
     return {
-        "outPath": str(target),
-        "width": work_img.width,
-        "height": work_img.height,
-        "bytes": target.stat().st_size,
+        "data": data,
+        "format": fmt,
+        "width": width,
+        "height": height,
+        "inBytes": size,
+        "outBytes": len(data),
+        "savedPercent": round(max(0, size - len(data)) / size * 100, 1) if size else 0.0,
+        "noGain": no_gain,
+        "reached": reached or no_gain,
     }
 
 
-def batch_process(
-    ctx: JobContext,
-    files: List[str],
-    output_dir: str,
-    ops: Any,
-    out_fmt: Optional[str] = None,
-    quality: int = 90,
-) -> Dict[str, Any]:
-    """Batch processes a list of image files applying transforms (global or per-file)."""
-    ctx.progress(0, "imageTools.status.starting")
-    out_dir = Path(output_dir)
+def preview_result(path: str, params: Dict[str, Any]) -> Dict[str, Any]:
+    """The finished file of one image: its size and, for formats the window can show, its picture."""
+    src = Path(path)
+    if not src.is_file():
+        raise MissingFile(path)
+    result = _render(src, params.get("operations") or {}, Encoding.from_params(params))
+    data, fmt = result.pop("data"), result.pop("format")
+    url = None
+    if fmt in _SHOWN_FORMATS:
+        shown = cache_dir() / f"image_{uuid.uuid4().hex[:10]}.{imaging.extension(fmt)}"
+        shown.write_bytes(data)
+        url = media_server.slot_url("image_editor.preview", shown)
+    return {**result, "dataUrl": url}
+
+
+def _target(src: Path, out_dir: Path, encoding: Encoding) -> Path:
+    """A new file next to earlier results; "_edited" only when the name would be the source's own."""
+    ext = encoding.extension_for(src)
+    suffix = "_edited" if f".{ext}" == src.suffix.lower() else ""
+    return unique_path(out_dir / f"{src.stem}{suffix}.{ext}")
+
+
+def process(ctx: JobContext, params: Dict[str, Any]) -> Dict[str, Any]:
+    """Edit and save every file in ``files``; ``operations`` holds the edits of each file by its path."""
+    files = [str(f) for f in params.get("files") or []]
+    if not files:
+        raise ValueError("No files to process")
+    operations: Dict[str, Any] = params.get("operations") or {}
+    encoding = Encoding.from_params(params)
+    out_dir = Path(params["outputDir"])
     out_dir.mkdir(parents=True, exist_ok=True)
 
     total = len(files)
-    processed = 0
     failed = 0
     results: List[Dict[str, Any]] = []
 
-    for idx, f in enumerate(files):
+    def report(index: int, status: str, **extra: Any) -> None:
+        if total > 1:
+            ctx.partial({"index": index, "name": Path(files[index]).name, "status": status, **extra})
+
+    for index in range(total):
+        report(index, "pending")
+    for index, file in enumerate(files):
         ctx.check_cancelled()
-        src = Path(f)
-        if not src.is_file():
-            failed += 1
-            ctx.log("imageTools.log.missing", "error", file=f)
-            continue
-
-        ctx.progress(int((idx / total) * 100), "imageTools.status.processing", {"index": idx + 1, "total": total})
-
-        # Resolve operations for this specific file
-        file_ops: Dict[str, Any] = {}
-        if isinstance(ops, dict) and str(src) in ops:
-            file_ops = ops[str(src)]
-        elif isinstance(ops, dict) and src.name in ops:
-            file_ops = ops[src.name]
-        elif isinstance(ops, list) and idx < len(ops):
-            file_ops = ops[idx]
-        elif isinstance(ops, dict):
-            file_ops = ops
-
-        ext = imaging.extension(out_fmt or src.suffix or "png")
-        target = unique_path(out_dir / f"{src.stem}_edited.{ext}")
-
+        src = Path(file)
+        report(index, "running")
+        ctx.progress(index / total * 100, "imageTools.status.processing", {"file": src.name})
         try:
-            res = save_transformed(str(src), str(target), file_ops, out_fmt=out_fmt, quality=quality)
-            results.append({
-                "file": str(src),
-                "dest": str(target),
-                "width": res["width"],
-                "height": res["height"],
-                "bytes": res["bytes"],
-            })
-            processed += 1
-        except Exception as e:
+            if not src.is_file():
+                raise MissingFile(file)
+            result = _render(src, operations.get(file) or {}, encoding)
+            dest = _target(src, out_dir, encoding)
+            dest.write_bytes(result.pop("data"))
+        except Exception as exc:  # noqa: BLE001 - one broken file must not stop the batch
+            if total == 1:
+                raise
             failed += 1
-            ctx.log("imageTools.log.failed", "error", file=src.name, error=str(e))
+            ctx.log("imageTools.log.failed", "error", file=src.name, error=describe(exc))
+            report(index, "error", error=describe(exc))
+            continue
+        if result["noGain"]:
+            ctx.log("imageTools.log.noGain", "warning", file=src.name)
+        elif not result["reached"]:
+            ctx.log("imageTools.log.targetMissed", "warning", file=src.name, size=f"{result['outBytes'] // 1024} KB")
+        results.append({"file": file, "dest": str(dest), **result})
+        report(index, "done")
 
     ctx.progress(100, "imageTools.status.done")
+    in_bytes = sum(r["inBytes"] for r in results)
+    out_bytes = sum(r["outBytes"] for r in results)
     return {
         "total": total,
-        "processed": processed,
+        "processed": len(results),
         "failed": failed,
+        "inBytes": in_bytes,
+        "outBytes": out_bytes,
+        "savedPercent": round((1 - out_bytes / in_bytes) * 100, 1) if in_bytes else 0.0,
         "outputDir": str(out_dir),
+        "outPath": results[0]["dest"] if total == 1 else None,
         "files": [r["dest"] for r in results],
         "results": results,
     }

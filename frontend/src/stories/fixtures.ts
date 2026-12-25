@@ -4,14 +4,14 @@ import type { JobState } from "../stores/jobs";
 export function makeJob(fields: Partial<JobState> = {}): JobState {
   return {
     id: "story-job",
-    kind: "compressor",
+    kind: "image_editor",
     title: "IMG_2041.png",
     status: "running",
     startedAt: Date.now() / 1000 - 42,
     finishedAt: null,
     error: null,
     percent: 64,
-    message: "compressor.status.processing",
+    message: "imageTools.status.processing",
     params: { file: "IMG_2041.png", index: 7, total: 12 },
     logs: [],
     partials: [],

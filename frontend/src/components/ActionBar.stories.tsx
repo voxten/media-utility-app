@@ -12,7 +12,7 @@ function Bar({ job, result }: { job?: JobState; result?: ActionBarResult }) {
   return (
     <ActionBar job={job} fields={<OutputFields dir="C:\\Users\\demo\\Pictures" onDirChange={() => undefined} />} result={result} onCancel={() => undefined}>
       <RunButton icon={<ArrowMinimize16Regular />} disabled={job?.status === "running"} onClick={() => undefined}>
-        {t("compressor.compressAction")}
+        {t("imageTools.saveAction")}
       </RunButton>
     </ActionBar>
   );
@@ -33,11 +33,11 @@ export const Running: Story = { args: { job: makeJob() } };
 export const Indeterminate: Story = { args: { job: makeJob({ percent: null, message: "download.status.probing" }) } };
 
 export const Done: Story = {
-  args: { job: makeJob({ status: "done", percent: 100, message: "compressor.status.done", finishedAt: Date.now() / 1000 }) },
+  args: { job: makeJob({ status: "done", percent: 100, message: "imageTools.status.done", finishedAt: Date.now() / 1000 }) },
 };
 
 export const Failed: Story = {
-  args: { job: makeJob({ status: "error", error: "compressor.toast.error", finishedAt: Date.now() / 1000 }) },
+  args: { job: makeJob({ status: "error", error: "imageTools.toast.error", finishedAt: Date.now() / 1000 }) },
 };
 
 export const WithResult: Story = {
@@ -46,11 +46,11 @@ export const WithResult: Story = {
       title: "IMG_2041.webp",
       detail: "1.4 MB → 312 KB",
       path: "C:\\Users\\demo\\Pictures\\compressed\\IMG_2041.webp",
-      sourceToolId: "compressor",
+      sourceToolId: "image_tools",
     },
   },
 };
 
 export const WithFolderResult: Story = {
-  args: { result: { title: "compressed", path: "C:\\Users\\demo\\Pictures\\compressed", folder: true, sourceToolId: "compressor" } },
+  args: { result: { title: "compressed", path: "C:\\Users\\demo\\Pictures\\compressed", folder: true, sourceToolId: "image_tools" } },
 };

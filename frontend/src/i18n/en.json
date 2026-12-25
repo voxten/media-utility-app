@@ -55,17 +55,9 @@
       "name": "GIF editor",
       "description": "Optimize, resize, crop, speed up or reverse animated GIFs."
     },
-    "compressor": {
-      "name": "Image compressor",
-      "description": "Reduce PNG, JPEG and WebP file sizes with live comparison and target-size matching."
-    },
     "image_tools": {
-      "name": "Image tools",
-      "description": "Resize, crop, rotate and mirror one image or many at once."
-    },
-    "converter": {
-      "name": "Image converter",
-      "description": "Convert whole folders of images between formats."
+      "name": "Image editor",
+      "description": "Crop, resize, change the format and shrink files: one image, many or a whole folder."
     },
     "rembg": {
       "name": "AI background remover",
@@ -417,67 +409,6 @@
     "executables": "Programs",
     "cookies": "Cookies",
     "all": "All files"
-  },
-  "converter": {
-    "status": {
-      "scanning": "Looking for files…",
-      "noFiles": "No matching files found.",
-      "converting": "Converting: {{file}}",
-      "done": "Conversion finished."
-    },
-    "log": {
-      "converted": "{{src}} → {{dst}} ({{kb}} KB)",
-      "failed": "Failed to convert {{src}}: {{error}}"
-    },
-    "fromFormat": "Source format",
-    "matching_one": "Found {{count}} {{format}} file.",
-    "matching_other": "Found {{count}} {{format}} files.",
-    "dropTitle": "Drop images here",
-    "dropHint": "Supported: {{formats}}",
-    "output": "Output",
-    "toFormat": "Target format",
-    "quality": "Quality",
-    "method": "WebP compression effort",
-    "methodHint": "0 = fastest, 6 = best compression.",
-    "start": "Convert",
-    "toast": {
-      "error": "Conversion failed"
-    },
-    "pickFolder": "Whole folder",
-    "done": "Converted {{converted}} of {{total}}"
-  },
-  "compressor": {
-    "sizeTitle": "Size",
-    "status": {
-      "processing": "Compressing: {{file}} ({{index}}/{{total}})",
-      "done": "Compression completed successfully."
-    },
-    "log": {
-      "done": "{{name}} compressed ({{saved}})",
-      "error": "Compression error for {{file}}: {{error}}",
-      "noGain": "{{name}}: no gain, original kept",
-      "targetMissed": "{{name}}: target size not reached, smallest result is {{size}}"
-    },
-    "mode": "Compression mode",
-    "modeLossless": "Lossless",
-    "modeTargetShort": "Target size",
-    "quality": "Quality",
-    "before": "Original",
-    "compressAction": "Compress & save",
-    "summary": "{{processed}}/{{total}} files · saved {{saved}} (−{{percent}}%)",
-    "toast": {
-      "success": "Image compressed",
-      "error": "Could not compress image"
-    },
-    "dropTitle": "Drop images to compress",
-    "dropHint": "One or more files: {{formats}}",
-    "compressAll": "Compress {{count}} files",
-    "noGain": "No gain",
-    "sizeOf": "of {{size}}",
-    "compression": "Compression",
-    "targetSize": "Largest size",
-    "compressedCount_one": "{{count}} image compressed",
-    "compressedCount_other": "{{count}} images compressed"
   },
   "pdf": {
     "status": {
@@ -1213,34 +1144,49 @@
     "flipH": "Flip horizontal",
     "flipV": "Flip vertical",
     "copyClipboard": "Copy to clipboard",
-    "copied": "Image copied to clipboard!",
+    "copied": "Image copied",
     "saveAction": "Save image",
     "applyToAll": "Apply to all",
-    "appliedToAll": "Settings applied to all images in queue",
-    "processBatch": "Process and save ({{count}})",
+    "appliedToAll": "Edits applied to all images",
     "status": {
-      "starting": "Starting processing…",
-      "processing": "Processing image {{index}}/{{total}}…",
-      "done": "Processing completed."
+      "processing": "Saving: {{file}}",
+      "done": "Images saved."
     },
     "log": {
-      "missing": "File not found: {{file}}",
-      "failed": "Could not process {{file}}: {{error}}"
+      "failed": "Could not process {{file}}: {{error}}",
+      "noGain": "{{file}}: no gain, original kept",
+      "targetMissed": "{{file}}: size limit not reached, smallest result is {{size}}"
     },
     "toast": {
-      "saveSuccess": "Modified image saved",
-      "batchSuccess": "Successfully processed {{count}} images",
-      "copyError": "Could not copy image to clipboard",
-      "error": "Error modifying image"
+      "saveSuccess": "Image saved",
+      "batchSuccess_one": "{{count}} image saved",
+      "batchSuccess_other": "{{count}} images saved",
+      "copyError": "Could not copy the image",
+      "error": "Could not save the images"
     },
-    "dropTitle": "Drop images to edit",
-    "dropHint": "One or more files: {{formats}}",
+    "dropTitle": "Drop images here",
+    "dropHint": "Supported: {{formats}}",
     "crop": "Crop",
     "cropStart": "Crop",
-    "size": "Size",
+    "size": "Dimensions",
     "filterHint": "How pixels are averaged when the size changes",
     "turn": "Rotate and flip",
-    "reset": "Undo edits"
+    "reset": "Undo edits",
+    "fileSize": "File size",
+    "sizeOf": "of {{size}}",
+    "compression": "Compression",
+    "quality": "Quality",
+    "modeTarget": "Size limit",
+    "modeLossless": "Lossless",
+    "modeColors": "256 colors",
+    "targetSize": "At most",
+    "original": "Original",
+    "edited": "Edited",
+    "noGain": "No gain",
+    "pickFolder": "Whole folder",
+    "folderEmpty": "There are no images in this folder.",
+    "saveAll_one": "Save {{count}} image",
+    "saveAll_other": "Save {{count}} images"
   },
   "clipboard": {
     "found": "Copied link",
@@ -1256,9 +1202,7 @@
     "noCompatibleTools": "No tool opens files of this kind.",
     "toastLoaded": "File successfully loaded into tool",
     "toastLoadedFrom": "Loaded file from: {{source}}",
-    "convertedTitle": "Converted images",
-    "compressedTitle": "Compressed images",
-    "processedTitle": "Processing results"
+    "processedTitle": "Saved files"
   },
   "instagram": {
     "urlPlaceholder": "Paste a link to a post, photo, story or profile",
@@ -1501,7 +1445,8 @@
     "ocrNoLanguage": "Windows cannot recognize text in this language. Add the language with optical character recognition in Windows Settings → Time & language → Language & region.",
     "ocrUnavailable": "Text recognition built into Windows is not available on this computer.",
     "rerunMissing": "{{file}} no longer exists.",
-    "rerunUnsupported": "The settings of this task were not saved."
+    "rerunUnsupported": "The settings of this task were not saved.",
+    "animatedImage": "{{file}} is an animation. Open it in the GIF editor."
   },
   "media_convert": {
     "output": "Result",

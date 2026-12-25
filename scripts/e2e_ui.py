@@ -1,4 +1,4 @@
-# Usage: python scripts/e2e_ui.py [converter pdf duplicates watermark progress tts download]
+# Usage: python scripts/e2e_ui.py [images pdf duplicates watermark progress tts download]
 # Requires a production build (cd frontend && npm run build). Opens a real window.
 """Drives every tool page of the production build in a real pywebview window against the real backend.
 Native dialogs are replaced in-page with fixed test paths; everything else goes through the UI."""
@@ -87,12 +87,14 @@ def scenario(w):
     try:
         wait("!!document.querySelector('.home-tools')", 20); js(HELPERS)
 
-        if want("converter"):
-            goto("converter")
+        if want("images"):
+            goto("image_tools")
             js(f"__t.stub('dialogs','open_files', {json.dumps([str(p) for p in sorted(src.glob('*.png'))])})"); js("__t.click('Przeglądaj')")
-            wait("document.querySelectorAll('.ui-file-row').length === 4", 10)
+            wait("document.querySelectorAll('.ui-strip-item').length === 4", 10); time.sleep(1)
             js("__t.run()")
-            report["converter"] = wait("__t.has('Przekonwertowano 4 z 4')", 30) and sorted(p.name for p in out.glob("*.webp"))
+            wait("__t.has('Zapisano 4 obrazy')", 30)
+            report["images"] = {p.name: Image.open(p).size for p in sorted(out.glob("c*"))}
+
 
         if want("pdf"):
             goto("pdf")
