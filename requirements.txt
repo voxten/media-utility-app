@@ -1,0 +1,29 @@
+# Runtime dependencies (native window + backend services).
+pywebview
+yt-dlp[default,curl-cffi]>=2026.8.19  # yt-dlp-ejs for YouTube JS challenges, curl_cffi for TikTok impersonation
+gallery-dl>=1.32.19  # Instagram stories and profile feeds (GraphQL)
+requests
+Pillow
+PyMuPDF
+opencv-python
+numpy
+imagehash
+pymediainfo
+edge-tts>=7.4.2  # older versions are refused by the Edge voice service (403)
+pyttsx3
+audioop-lts; python_version >= "3.13"
+pywin32; sys_platform == "win32"
+pystray  # tray icon (close-to-tray) and system notifications
+send2trash
+# Windows text recognition (OCR tool). Runtime and projections are released together and must match.
+winrt-runtime==4.2.0; sys_platform == "win32"
+winrt-Windows.Media.Ocr==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Storage.Streams==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Globalization==4!10.0.28000.2957; sys_platform == "win32"
+
+# Optional: AI watermark removal (LaMa) – large download, install only if needed:
+#   pip install iopaint torch torchvision
+
+# Optional: AI background removal (BiRefNet / rembg) – install only if needed:
+#   pip install "rembg[cpu]>=2.0.59" onnxruntime pymatting

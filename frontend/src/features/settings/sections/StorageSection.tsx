@@ -1,0 +1,115 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNotify } from "../../../components/notify";
+import { SettingGroup, SettingRow } from "../../../components/SettingRow";
+import { UiButton } from "../../../design/controls";
+import { api } from "../../../lib/bridge";
+import { errorMessage } from "../../../lib/errors";
+import { formatBytes } from "../../../lib/format";
+import type { StorageInfo } from "../../../lib/types";
+import { useOpenPath } from "../../../lib/useOpenPath";
+
+export function StorageSection() {
+  const { t } = useTranslation();
+  const { openPath } = useOpenPath();
+  const notify = useNotify();
+  const [storage, setStorage] = useState<StorageInfo | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [archiveCount, setArchiveCount] = useState(0);
+
+  const loadStorage = useCallback(async () => {
+    try {
+      const data = await api.system.storageInfo();
+      setStorage(data);
+    } catch {
+      // Storage stats are optional; the section renders without them.
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStorage();
+    api.download.archiveCount().then(setArchiveCount).catch(() => setArchiveCount(0));
+  }, [loadStorage]);
+
+  const handleClearArchive = async () => {
+    try {
+      await api.download.clearArchive();
+      setArchiveCount(0);
+      notify.success(t("settings.storage.archiveCleared"));
+    } catch (err) {
+      notify.error(errorMessage(t, err));
+    }
+  };
+
+  const handleClearCache = async () => {
+    setClearing(true);
+    try {
+      const res = await api.system.clearCache();
+      notify.success(t("settings.storage.cacheCleared", { size: formatBytes(res.freedBytes) }));
+      await loadStorage();
+    } catch (err) {
+      notify.error(errorMessage(t, err));
+    } finally {
+      setClearing(false);
+    }
+  };
+
+  const handleOpenAppData = async () => {
+    try {
+      await api.system.openAppData();
+    } catch (err) {
+      notify.error(errorMessage(t, err));
+    }
+  };
+
+  const handleOpenLogs = () => api.system.openLogs().catch((err) => notify.error(errorMessage(t, err)));
+
+  return (
+    <SettingGroup title={t("settings.storage.title")}>
+      <SettingRow
+        title={t("settings.storage.cacheTitle")}
+        description={
+          storage && t("settings.storage.usage", { size: formatBytes(storage.cacheBytes), count: storage.cacheFiles })
+        }
+      >
+        <UiButton size="sm" disabled={clearing || !storage?.cacheBytes} onClick={handleClearCache}>
+          {clearing ? t("settings.storage.clearingCache") : t("settings.storage.clear")}
+        </UiButton>
+      </SettingRow>
+      <SettingRow
+        title={t("settings.storage.archiveTitle")}
+        description={t("settings.storage.archiveDesc", { count: archiveCount })}
+      >
+        <UiButton size="sm" disabled={!archiveCount} onClick={handleClearArchive}>
+          {t("settings.storage.clear")}
+        </UiButton>
+      </SettingRow>
+      {storage && (
+        <SettingRow
+          title={t("settings.storage.modelsTitle")}
+          description={`${t("settings.storage.usage", { size: formatBytes(storage.modelsBytes), count: storage.modelsFiles })} · ${storage.modelsDir}`}
+        >
+          <UiButton size="sm" onClick={() => openPath(storage.modelsDir)}>
+            {t("common.openFolder")}
+          </UiButton>
+        </SettingRow>
+      )}
+      <SettingRow
+        title={t("settings.storage.appDataTitle")}
+        description={
+          storage &&
+          `${t("settings.storage.usage", { size: formatBytes(storage.totalAppDataBytes), count: storage.totalAppDataFiles })} · ${storage.appDataDir}`
+        }
+      >
+        <UiButton size="sm" onClick={handleOpenAppData}>
+          {t("common.openFolder")}
+        </UiButton>
+      </SettingRow>
+      <SettingRow title={t("settings.storage.logsTitle")} description={t("settings.storage.logsDesc")}>
+        <UiButton size="sm" onClick={handleOpenLogs}>
+          {t("common.openFolder")}
+        </UiButton>
+      </SettingRow>
+    </SettingGroup>
+  );
+}

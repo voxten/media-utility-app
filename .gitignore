@@ -51,6 +51,7 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 cover/
+report.json
 
 # Translations
 *.mo
@@ -180,3 +181,9 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# Frontend sources (the generic "lib/" rule above targets Python build dirs)
+!frontend/src/lib/
+!packaging/*.spec
+
+# Session cookies for YouTube, X and Instagram (never commit)
+cookies/

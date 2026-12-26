@@ -1,0 +1,128 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--ui-font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+}
+
+/* Ensure Fluent UI Fields and controls never overflow panels */
+.fui-Field {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+.fui-Input,
+.fui-Dropdown,
+.fui-Combobox,
+.fui-SpinButton {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+/* Let the text part shrink in narrow fields so the chevron stays inside the field. */
+.fui-Combobox__input,
+.fui-Dropdown__button {
+  min-width: 0;
+}
+
+.fui-Slider,
+.fui-Slider.horizontal {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+html {
+  color-scheme: dark;
+}
+
+/* Thin Windows 11-style overlay scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-resizer,
+textarea::-webkit-resizer {
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: bottom 2px right 2px;
+  background-size: 10px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M9 1L1 9M9 5L5 9M9 8.5L8.5 9' stroke='rgba(255,255,255,0.45)' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+::-webkit-resizer:hover,
+textarea::-webkit-resizer:hover {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M9 1L1 9M9 5L5 9M9 8.5L8.5 9' stroke='rgba(255,255,255,0.85)' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+html[style*="color-scheme: light"] ::-webkit-resizer,
+html[style*="color-scheme: light"] textarea::-webkit-resizer {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M9 1L1 9M9 5L5 9M9 8.5L8.5 9' stroke='rgba(0,0,0,0.4)' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+html[style*="color-scheme: light"] ::-webkit-resizer:hover,
+html[style*="color-scheme: light"] textarea::-webkit-resizer:hover {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M9 1L1 9M9 5L5 9M9 8.5L8.5 9' stroke='rgba(0,0,0,0.8)' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(128, 128, 128, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Animations turned off in Settings → Appearance, whatever Windows says. */
+html[data-motion="off"] * {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-animation {
+  animation: spin 0.85s linear infinite;
+  transform-origin: center;
+}
+
