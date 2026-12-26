@@ -716,8 +716,7 @@
       "saving": "Saving the PDF…",
       "done": "Done"
     },
-    "recognition": "Recognition",
-    "placeholder": "The text will appear here"
+    "recognition": "Recognition"
   },
   "download": {
     "optionsTitle": "Options",

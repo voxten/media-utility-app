@@ -5,6 +5,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { api } from "../../lib/bridge";
 import { reportError } from "../../lib/errors";
+import type { VideoInfo } from "../../lib/types";
 
 const PIECE_DELAY_MS = 250;
 
@@ -30,6 +31,9 @@ export interface Film {
 }
 
 const EMPTY: FilmState = { url: null, base: 0, time: 0, playing: false, loading: false, failed: false };
+
+/** Whether there is a film to show; otherwise only the sound is played. */
+export const hasPicture = (media: VideoInfo) => media.hasVideo && media.width > 0 && media.height > 0;
 
 export function createFilm(): Film {
   const store = createStore<FilmState>(() => EMPTY);

@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { confirm } from "../../components/ConfirmDialog";
 import { DropZone } from "../../components/DropZone";
+import { hasPicture } from "../../components/film/film";
 import { FilmView, useFilm } from "../../components/film/FilmView";
+import { SoundControls, SoundSource, SoundWave } from "../../components/film/SoundPlayer";
 import { ModelInstall } from "../../components/ModelBanner";
 import { useNotify } from "../../components/notify";
 import { useOutputDir } from "../../components/outputDir";
@@ -41,6 +43,7 @@ const FORMATS: TranscriptFormat[] = ["srt", "vtt", "txt"];
 const DEFAULTS: TranscribeOptions = { model: "small", language: "", format: "srt", translate: false };
 const WAVE_POINTS_PER_SECOND = 12;
 const MAX_WAVE_POINTS = 40_000;
+const NO_WAVE: WaveformData = { points: [], sampleCount: 0, duration: 0, startSec: 0, maxPeak: 0 };
 
 /** Asks before corrections that are not in the saved file are lost. */
 async function discardEdits(t: (key: string) => string): Promise<boolean> {
@@ -67,6 +70,7 @@ export default function TranscribePage() {
   const outputDir = useOutputDir(form.outputDir);
   const [models, setModels] = useState<WhisperModelInfo[]>([]);
 
+  /** null while the sound is being read. */
   const [wave, setWave] = useState<WaveformData | null>(null);
   const film = useFilm();
 
@@ -105,7 +109,10 @@ export default function TranscribePage() {
     api.video_sync
       .waveform(media.path, points)
       .then((loaded) => current && setWave(loaded))
-      .catch((err) => reportError("waveform", err));
+      .catch((err) => {
+        reportError("waveform", err);
+        if (current) setWave(NO_WAVE);
+      });
     return () => {
       current = false;
     };
@@ -235,38 +242,37 @@ export default function TranscribePage() {
     );
   }
 
-  const formatRow = (
-    <SettingsRow label={t("common.format")}>
-      <UiSelect
-        options={FORMATS.map((f) => ({ value: f, label: formatName(f) }))}
-        value={options.format}
-        ariaLabel={t("common.format")}
-        onChange={(format) => setOption({ format })}
-      />
-    </SettingsRow>
+  const picture = hasPicture(media);
+  const formatSelect = (
+    <UiSelect
+      options={FORMATS.map((f) => ({ value: f, label: formatName(f) }))}
+      value={options.format}
+      ariaLabel={t("common.format")}
+      onChange={(format) => setOption({ format })}
+    />
   );
+  const formatRow = <SettingsRow label={t("common.format")}>{formatSelect}</SettingsRow>;
+  const lineList = lines && <LineList film={film} lines={lines} onText={setText} onRemove={removeLine} />;
 
-  const editing = lines && (
+  const editing = (
     <SettingsGroup>
-      {media.hasVideo && (
-        <div className="ui-set-tabs">
-          <UiSegmented
-            value={side}
-            onChange={(next) => form.set({ side: next })}
-            ariaLabel={t("transcribe.output")}
-            options={[
-              { value: "lines", label: t("transcribe.text") },
-              { value: "look", label: t("transcribe.look.title") },
-            ]}
-          />
-        </div>
-      )}
-      {side === "look" && media.hasVideo ? (
+      <div className="ui-set-tabs">
+        <UiSegmented
+          value={side}
+          onChange={(next) => form.set({ side: next })}
+          ariaLabel={t("transcribe.output")}
+          options={[
+            { value: "lines", label: t("transcribe.text") },
+            { value: "look", label: t("transcribe.look.title") },
+          ]}
+        />
+      </div>
+      {side === "look" ? (
         <LookFields look={look} media={media} onChange={(next) => form.set({ look: next })} />
       ) : (
         <>
           {formatRow}
-          <LineList film={film} lines={lines} onText={setText} onRemove={removeLine} />
+          {lineList}
         </>
       )}
     </SettingsGroup>
@@ -321,7 +327,7 @@ export default function TranscribePage() {
       onBrowse={browse}
       browseLabel={t("transcribe.changeFile")}
       onFiles={(files) => files[0] && load(files[0])}
-      settings={editing || recognition}
+      settings={!lines ? recognition : picture && editing}
       logs={burn.job?.logs}
     >
       <SingleFileHead
@@ -347,13 +353,26 @@ export default function TranscribePage() {
           </>
         )}
       </SingleFileHead>
-      <div className="ui-wb-preview">
-        <FilmView film={film} media={media}>
-          {lines && <Caption film={film} lines={lines} look={look} />}
-        </FilmView>
-      </div>
+      {!picture && <SoundSource film={film} />}
+      {picture ? (
+        <div className="ui-wb-preview">
+          <FilmView film={film} media={media}>
+            {lines && <Caption film={film} lines={lines} look={look} />}
+          </FilmView>
+        </div>
+      ) : lines ? (
+        <div className="ui-wb-scroll ui-transcript">{lineList}</div>
+      ) : (
+        <div className="ui-wb-preview">
+          <div className="ui-sound">
+            <SoundWave film={film} duration={media.duration} wave={wave} />
+            <SoundControls film={film} duration={media.duration} />
+          </div>
+        </div>
+      )}
       {lines && (
         <div className="ui-wb-strip">
+          {!picture && <SoundControls film={film} duration={media.duration} />}
           <SubtitleTimeline film={film} duration={media.duration} lines={lines} wave={wave} onRetime={patchLine} />
         </div>
       )}
@@ -366,10 +385,12 @@ export default function TranscribePage() {
       >
         {lines ? (
           <>
-            {media.hasVideo && (
+            {picture ? (
               <UiButton disabled={!canSave} onClick={burnIn}>
                 {t("transcribe.burn")}
               </UiButton>
+            ) : (
+              formatSelect
             )}
             <RunButton disabled={!canSave} onClick={save}>
               {t("transcribe.save")}

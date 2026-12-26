@@ -3550,6 +3550,58 @@ button.ui-save-field:hover {
   background: rgba(0, 0, 0, 0.8);
 }
 
+/* A recording without a picture: the wave of the whole sound with the player under it. */
+.ui-sound {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ui-sound-wave {
+  position: relative;
+  width: 100%;
+  height: clamp(96px, 26vh, 200px);
+  border-radius: 6px;
+}
+
+.ui-sound-wave:has(:focus-visible) {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 6px;
+}
+
+.ui-sound-wave svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--ui-ink-3);
+}
+
+.ui-sound-wave svg.is-played {
+  fill: var(--ui-accent);
+  clip-path: inset(0 calc(100% - var(--played, 0%)) 0 0);
+}
+
+.ui-sound-wave.is-loading svg {
+  animation: ui-sound-wait 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes ui-sound-wait {
+  to { opacity: 0.35; }
+}
+
+.ui-sound-seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 /* Matches the style in backend/services/subtitles.py. */
 .ui-caption {
   position: absolute;
@@ -3680,6 +3732,37 @@ button.ui-save-field:hover {
 .ui-line:hover .ui-line-remove,
 .ui-line-remove:focus-visible {
   opacity: 1;
+}
+
+/* The same lines as the main content of the page, at reading size. */
+.ui-transcript {
+  scrollbar-width: auto;
+}
+
+.ui-transcript .ui-lines {
+  width: min(100%, 820px);
+  margin: 0 auto;
+}
+
+.ui-transcript .ui-line {
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding: 9px 34px 9px 12px;
+  scroll-margin: 72px 0;
+}
+
+.ui-transcript .ui-line-time {
+  font-size: 13px;
+  line-height: 24px;
+}
+
+.ui-transcript .ui-line textarea {
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.ui-transcript .ui-line-remove {
+  right: 9px;
+  top: 11px;
 }
 
 /* Short list of things to pick from in the settings. */

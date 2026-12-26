@@ -766,8 +766,7 @@
       "saving": "Zapisywanie PDF…",
       "done": "Gotowe"
     },
-    "recognition": "Rozpoznawanie",
-    "placeholder": "Tu pojawi się tekst"
+    "recognition": "Rozpoznawanie"
   },
   "download": {
     "optionsTitle": "Opcje",

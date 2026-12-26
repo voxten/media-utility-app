@@ -1032,7 +1032,7 @@ export function createMockBackend(emit: Emit) {
           size: 18_000_000,
           format: "mp4",
           duration: 95.4,
-          hasVideo: true,
+          hasVideo: !/\.(mp3|wav|m4a|flac|ogg|opus|aac)$/i.test(path),
           hasAudio: true,
           width: 1280,
           height: 720,

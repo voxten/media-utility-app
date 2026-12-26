@@ -44,7 +44,7 @@ const useStyles = makeStyles({
   resultTitle: { display: "flex", alignItems: "center", gap: "6px", minWidth: 0, fontWeight: 600 },
   okIcon: { color: "var(--ui-sage)", flexShrink: 0 },
   resultDetail: { fontSize: "12px", color: "var(--ui-ink-2)" },
-  actions: { display: "flex", gap: "8px", flexShrink: 0, flexWrap: "wrap" },
+  actions: { display: "flex", alignItems: "center", gap: "8px", flexShrink: 0, flexWrap: "wrap" },
 });
 
 /** What the last run wrote; the bar shows it with "Show in folder" and "Send to" while nothing runs. */
