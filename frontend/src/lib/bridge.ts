@@ -194,6 +194,8 @@ export const api = {
   duplicates: {
     scan: (folder: string, mode: "video" | "image", threshold?: number) =>
       call<JobId>("duplicates", "scan", folder, mode, threshold ?? 12),
+    /** Data URL of a large picture of one found file; null when it cannot be read. */
+    preview: (path: string, mode: "video" | "image") => call<string | null>("duplicates", "preview", path, mode),
     exportCsv: (groups: unknown[][], outPath: string) => call<string>("duplicates", "export_csv", groups, outPath),
     trash: (paths: string[]) => call<JobId>("duplicates", "trash", paths),
   },

@@ -572,6 +572,7 @@ export function createMockBackend(emit: Emit) {
         );
         return simulateJob(`duplicates.${mode}`, "Pictures", { groups, scanned: 148, failed: 1, mode }, 1500);
       },
+      preview: (path: string) => ok(fakePhoto((Number(/IMG_(\d+)/.exec(path)?.[1]) - 1040) / 7)),
       export_csv: (_groups: unknown, outPath: string) => ok(outPath),
       trash: (paths: string[]) => simulateJob("duplicates.trash", "Pictures", { removed: paths, count: paths.length, failed: 0, errors: [] }, 1500),
     },

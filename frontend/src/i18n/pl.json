@@ -611,10 +611,12 @@
     },
     "scannedOf_few": "z {{count}} przeanalizowanych plików",
     "scannedOf_many": "z {{count}} przeanalizowanych plików",
-    "groupTitle_one": "Grupa {{index}} · {{count}} plik",
-    "groupTitle_few": "Grupa {{index}} · {{count}} pliki",
-    "groupTitle_many": "Grupa {{index}} · {{count}} plików",
-    "groupTitle_other": "Grupa {{index}} · {{count}} pliku",
+    "column": {
+      "file": "Plik",
+      "dimensions": "Wymiary",
+      "length": "Długość",
+      "size": "Rozmiar"
+    },
     "allSelected": "Zaznaczono wszystkie kopie",
     "confirmAllCopies_one": "W {{count}} grupie zaznaczono wszystkie kopie, więc nie zostanie żadna.",
     "confirmAllCopies_few": "W {{count}} grupach zaznaczono wszystkie kopie, więc nie zostanie z nich żadna.",

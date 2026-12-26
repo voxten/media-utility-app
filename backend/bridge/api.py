@@ -386,6 +386,9 @@ class DuplicatesApi(_Namespace):
             f"duplicates.{mode}", lambda ctx: duplicates.scan(ctx, folder, mode, float(threshold)), title=Path(folder).name
         )
 
+    def preview(self, path: str, mode: str) -> Optional[str]:
+        return duplicates.preview(path, mode)
+
     def export_csv(self, groups: List[List[Dict[str, Any]]], out_path: str) -> str:
         return duplicates.export_csv(groups, out_path)
 

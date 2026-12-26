@@ -1,9 +1,14 @@
+import base64
 import codecs
 import csv
+import io
+import subprocess
 
 import numpy as np
+import pytest
 from PIL import Image, ImageDraw
 
+from backend.core import ffmpeg
 from backend.services import duplicates
 from backend.services.duplicates import MediaItem, group_similar
 
@@ -36,6 +41,47 @@ def test_image_scan_groups_resized_copies(tmp_path, ctx):
     names = sorted(item["filename"] for item in result["groups"][0])
     assert names == ["photo.png", "photo_copy.webp", "photo_small.jpg"]
     assert all(item["thumb"].startswith("data:image/jpeg") for item in result["groups"][0])
+
+
+def _shape(data_url: str):
+    return Image.open(io.BytesIO(base64.b64decode(data_url.split(",", 1)[1]))).size
+
+
+def test_pictures_of_a_phone_photo_are_upright(tmp_path, ctx):
+    upright = _pattern(3, (300, 400))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    turned = tmp_path / "phone.jpg"
+    upright.transpose(Image.Transpose.ROTATE_90).save(turned, quality=95, exif=exif)
+    upright.save(tmp_path / "copy.jpg", quality=95)
+
+    group = duplicates.scan(ctx, str(tmp_path), "image")["groups"][0]
+
+    assert [(item["width"], item["height"]) for item in group] == [(300, 400)] * 2
+    assert [_shape(item["thumb"]) for item in group] == [(120, 160)] * 2
+    assert _shape(duplicates.preview(str(turned), "image")) == (300, 400)
+
+
+@pytest.mark.skipif(not ffmpeg.has_binary("ffmpeg"), reason="ffmpeg not installed")
+def test_upright_film_has_the_dimensions_it_is_shown_in(tmp_path):
+    film, turned = tmp_path / "film.mp4", tmp_path / "phone.mp4"
+    source = ["-f", "lavfi", "-i", "testsrc2=s=320x180:d=1:r=10", "-pix_fmt", "yuv420p", str(film)]
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *source], check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-display_rotation", "90", "-i", str(film), "-c", "copy", str(turned)], check=True)
+
+    lying, upright = (duplicates.VideoHasher().analyze(path) for path in (film, turned))
+
+    assert (lying.width, lying.height) == (320, 180)
+    assert (upright.width, upright.height) == (180, 320)
+    assert _shape(duplicates.preview(str(turned), "video")) == (180, 320)
+
+
+def test_preview_is_larger_than_the_thumbnail_and_none_for_a_missing_file(tmp_path):
+    photo = tmp_path / "photo.png"
+    _pattern(4, (3000, 1500)).save(photo)
+    assert _shape(duplicates.preview(str(photo), "image")) == (1000, 500)
+    assert duplicates.preview(str(tmp_path / "gone.png"), "image") is None
+    assert duplicates.preview(str(tmp_path / "gone.mp4"), "video") is None
 
 
 def test_video_duration_tolerance_blocks_grouping():

@@ -17,6 +17,7 @@ from PIL import Image
 
 from backend.core import system, thumbs
 from backend.core.jobs import JobContext
+from backend.services import image_editor
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,8 @@ IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tiff", ".tif", "
 DURATION_TOLERANCE_MS = 1000
 HASH_THRESHOLD = 12
 SAMPLE_POINTS = [0.1, 0.3, 0.5, 0.7, 0.9]
-THUMB_SIZE = (240, 160)
+# Longer side of the small picture in the list and of the large one beside it, in pixels.
+THUMB_SIDE, PREVIEW_SIDE = 160, 1000
 # Share of the progress bar: reading files, then comparing them, then thumbnails of the found groups.
 SCAN_SHARE, GROUP_SHARE = 90.0, 5.0
 
@@ -103,11 +105,9 @@ class ImageHasher:
         except Exception:  # noqa: BLE001 - corrupted files are reported by the caller
             return None
 
-    def thumbnail(self, path: Path) -> Optional[str]:
+    def picture(self, path: Path, max_side: int) -> Optional[str]:
         try:
-            with Image.open(path) as img:
-                img.draft("RGB", (THUMB_SIZE[0] * 2, THUMB_SIZE[1] * 2))
-                return thumbs.to_data_url(img.convert("RGB"), THUMB_SIZE)
+            return image_editor.thumbnail(str(path), max_side)["dataUrl"]
         except Exception:  # noqa: BLE001 - the group is still shown, without a picture
             return None
 
@@ -125,11 +125,11 @@ class VideoHasher:
                 if track.track_type == "Video":
                     if not track.duration:
                         return None
-                    return {
-                        "duration": int(float(track.duration)),
-                        "width": track.width,
-                        "height": track.height,
-                    }
+                    width, height = track.width, track.height
+                    # Phones store upright films lying down, with the turn to show them at.
+                    if round(float(track.rotation or 0)) % 180 == 90:
+                        width, height = height, width
+                    return {"duration": int(float(track.duration)), "width": width, "height": height}
         except Exception:  # noqa: BLE001
             return None
         return None
@@ -157,12 +157,12 @@ class VideoHasher:
         ok, frame = cap.read()
         return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)) if ok else None
 
-    def thumbnail(self, path: Path) -> Optional[str]:
+    def picture(self, path: Path, max_side: int) -> Optional[str]:
         cap = cv2.VideoCapture(str(path))
         try:
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) if cap.isOpened() else 0
             middle = self._frame(cap, total_frames, 0.5) if total_frames > 0 else None
-            return thumbs.to_data_url(middle, THUMB_SIZE) if middle is not None else None
+            return thumbs.to_data_url(middle, (max_side, max_side)) if middle is not None else None
         finally:
             cap.release()
 
@@ -279,7 +279,7 @@ def scan(ctx: JobContext, folder: str, mode: str, threshold: float = HASH_THRESH
     for idx, item in enumerate(found):
         ctx.check_cancelled()
         ctx.progress(thumbs_start + idx / len(found) * (100 - thumbs_start), "duplicates.status.thumbnails")
-        item.thumb = hasher.thumbnail(Path(item.path))
+        item.thumb = hasher.picture(Path(item.path), THUMB_SIDE)
     ctx.progress(100, "duplicates.status.done", {"groups": len(groups)})
     return {
         "groups": [[item.to_dict() for item in group] for group in groups],
@@ -287,6 +287,11 @@ def scan(ctx: JobContext, folder: str, mode: str, threshold: float = HASH_THRESH
         "failed": failed,
         "mode": mode,
     }
+
+
+def preview(path: str, mode: str) -> Optional[str]:
+    """A picture of one found file large enough to compare it with another; None when it cannot be read."""
+    return HASHERS[mode]().picture(Path(path), PREVIEW_SIDE)
 
 
 def export_csv(groups: List[List[Dict[str, Any]]], out_path: str) -> str:

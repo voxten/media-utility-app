@@ -569,8 +569,12 @@
       "trashError_one": "Could not move {{count}} file",
       "trashError_other": "Could not move {{count}} files"
     },
-    "groupTitle_one": "Group {{index}} · {{count}} file",
-    "groupTitle_other": "Group {{index}} · {{count}} files",
+    "column": {
+      "file": "File",
+      "dimensions": "Dimensions",
+      "length": "Length",
+      "size": "Size"
+    },
     "allSelected": "All copies selected",
     "confirmAllCopies_one": "In {{count}} group every copy is selected, so no copy of it will be left.",
     "confirmAllCopies_other": "In {{count}} groups every copy is selected, so no copy of them will be left.",
