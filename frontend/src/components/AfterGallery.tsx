@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { UiButton } from "../design/controls";
 import { fileName, formatBytes } from "../lib/format";
 import { useOpenPath } from "../lib/useOpenPath";
+import { previewFile } from "./FilePreview";
 import { FileThumbnail } from "./FileThumbnail";
 import { FileHead } from "./Workbench";
 
@@ -43,9 +44,9 @@ function ResultTile({ item }: { item: AfterGalleryItem }) {
 
   return (
     <div className="ui-result">
-      <div className="ui-result-thumb">
+      <button type="button" className="ui-result-thumb" title={t("common.preview")} aria-label={t("common.preview")} onClick={() => previewFile(item.file)}>
         {item.dataUrl ? <img src={item.dataUrl} alt="" loading="lazy" /> : <FileThumbnail path={item.file} />}
-      </div>
+      </button>
       <div className="ui-result-line">
         <span className="ui-truncate" title={item.file}>
           {name}

@@ -81,7 +81,7 @@ export interface PageMark {
   label: string;
 }
 
-interface PdfPageGridProps {
+export interface PdfPageGridProps {
   pages: PdfPageInfo[];
   loading?: boolean;
   /** 0-based indexes of picked pages; only used together with `onToggle`. */
@@ -138,8 +138,8 @@ export function PdfPageGrid({ pages, loading, selected, marks, onToggle, onPrevi
                 <UiButton
                   size="sm"
                   iconOnly
-                  title={t("pdf.preview")}
-                  aria-label={t("pdf.preview")}
+                  title={t("common.preview")}
+                  aria-label={t("common.preview")}
                   onClick={(e) => {
                     e.stopPropagation();
                     onPreview(p);

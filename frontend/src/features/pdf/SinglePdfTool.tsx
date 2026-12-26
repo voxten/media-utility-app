@@ -1,11 +1,10 @@
 // Layout shared by PDF tools that work on one document: its pages, options and the action bar with the result.
 
 import { useMemo, type ReactNode } from "react";
-import { DocumentPdf24Regular, ErrorCircle24Regular } from "@fluentui/react-icons";
+import { DocumentPdf24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar, type ActionBarResult } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
-import { EmptyState } from "../../components/EmptyState";
 import { OutputFields } from "../../components/OutputFields";
 import { RunButton } from "../../components/RunButton";
 import { SingleFileHead, Workbench } from "../../components/Workbench";
@@ -14,8 +13,8 @@ import { dialogFilter, PDF_EXTENSIONS } from "../../lib/fileTypes";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import type { JobState } from "../../stores/jobs";
 import { formatPageRange, parsePageRange } from "./pageRange";
-import { PdfPageGrid, type PageMark } from "./PdfPageGrid";
-import { usePdfPagePreview } from "./PdfPagePreview";
+import type { PageMark } from "./PdfPageGrid";
+import { PdfPagesView } from "./PdfPagesView";
 import { usePdfPages } from "./usePdfPages";
 
 interface SinglePdfToolProps {
@@ -34,6 +33,8 @@ interface SinglePdfToolProps {
   onOutputDirChange: (dir: string) => void;
   /** Result of the last run, shown in the action bar. */
   result?: ActionBarResult | null | false;
+  /** Files saved by the last run, shown instead of the pages until they are closed. */
+  gallery?: ReactNode;
   settings?: ReactNode;
   /** Page range text ("1-3, 5") that the page grid shows and edits by clicking pages. */
   pageRange?: { value: string; onChange: (range: string) => void };
@@ -56,13 +57,13 @@ export function SinglePdfTool({
   outputDir,
   onOutputDirChange,
   result,
+  gallery,
   settings,
   pageRange,
   pageMarks,
 }: SinglePdfToolProps) {
   const { t } = useTranslation();
   const { pages, loading, error } = usePdfPages(file);
-  const preview = usePdfPagePreview();
 
   const range = pageRange?.value ?? "";
   const selected = useMemo(() => new Set(parsePageRange(range, pages.length)), [range, pages.length]);
@@ -104,31 +105,26 @@ export function SinglePdfTool({
       onFiles={open}
       settings={settings}
     >
-      {file && (
-        <SingleFileHead
-          path={file}
-          toolId={toolId}
-          info={pages.length && !loading ? t("pdf.pageCount", { count: pages.length }) : undefined}
-          onRemove={() => onFileChange(null)}
-        />
-      )}
-      {error ? (
-        <div className="ui-wb-preview">
-          <EmptyState icon={ErrorCircle24Regular} title={error} />
-        </div>
-      ) : (
-        <div className="ui-wb-scroll">
-          <PdfPageGrid
+      {gallery || (
+        <>
+          {file && (
+            <SingleFileHead
+              path={file}
+              toolId={toolId}
+              info={pages.length && !loading ? t("pdf.pageCount", { count: pages.length }) : undefined}
+              onRemove={() => onFileChange(null)}
+            />
+          )}
+          <PdfPagesView
+            error={error}
             pages={pages}
             loading={loading}
             selected={pageRange ? selected : undefined}
             marks={pageMarks?.marks}
             onToggle={pageMarks?.onToggle ?? (pageRange ? togglePage : undefined)}
-            onPreview={preview.show}
           />
-        </div>
+        </>
       )}
-      {preview.dialog}
 
       <ActionBar
         job={job}

@@ -15,6 +15,7 @@ import { errorMessage } from "../lib/errors";
 import type { HistoryEntry } from "../lib/types";
 import { useOpenPath } from "../lib/useOpenPath";
 import { historyJob, rerunCancelled, retryJob, useJobs, type JobState } from "../stores/jobs";
+import { FileThumbnail } from "./FileThumbnail";
 import { BatchFiles } from "./jobRow/BatchFiles";
 import { IconButton } from "./jobRow/IconButton";
 import { JobMenu } from "./jobRow/JobMenu";
@@ -44,8 +45,9 @@ export const JobRow = memo(function JobRow({ job, entry, saved = false, onNaviga
     () => jobView(t, i18n.language, job, saved ? entry : undefined),
     [t, i18n.language, job, saved, entry],
   );
-  const { phase, name, Icon, percent, openPath, revealPath, subtasks } = view;
+  const { phase, name, Icon, thumb, picturePath, percent, openPath, revealPath, subtasks } = view;
 
+  const icon = Icon && <Icon />;
   const active = phase === "running" || phase === "queued";
   const failed = phase === "error";
   const batch = subtasks.length > 0;
@@ -67,7 +69,7 @@ export const JobRow = memo(function JobRow({ job, entry, saved = false, onNaviga
     <li className={`app-job is-${phase}`}>
       <div className="app-job-head">
         <span className="app-job-picture" title={view.toolName}>
-          {view.thumb ? <img src={view.thumb} alt="" /> : Icon && <Icon />}
+          {thumb ? <img src={thumb} alt="" /> : picturePath ? <FileThumbnail path={picturePath} fallback={icon} /> : icon}
         </span>
         <div className="app-job-main">
           <div className="app-job-line">

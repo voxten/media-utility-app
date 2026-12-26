@@ -784,6 +784,7 @@ export function createMockBackend(emit: Emit) {
           size: 2_400_000,
           dataUrl: /\.pdf$/i.test(path) ? fakePageThumb(0, 0) : mockPicture(path.length),
         }),
+      picture: (path: string) => ok({ url: /\.pdf$/i.test(path) ? fakePageThumb(0, 0) : mockPicture(path.length) }),
       sizes: (paths: string[]) => ok(paths.map(() => ({ width: 1920, height: 1080 }))),
       load_preview: (path: string) =>
         ok({

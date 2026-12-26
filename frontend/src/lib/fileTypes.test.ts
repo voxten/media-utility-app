@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileExtension, formatList, formatName, mediaKind } from "./fileTypes";
+import { fileExtension, formatList, formatName, hasPicture, mediaKind } from "./fileTypes";
 import { matchesExtensions } from "./drop";
 
 describe("fileExtension", () => {
@@ -23,6 +23,13 @@ describe("mediaKind", () => {
     expect(mediaKind("a.mkv")).toBe("video");
     expect(mediaKind("a.mp3")).toBe("audio");
     expect(mediaKind("a.txt")).toBeNull();
+  });
+});
+
+describe("hasPicture", () => {
+  it("leaves out sound and files no tool opens", () => {
+    expect(["a.png", "a.gif", "a.pdf", "a.mp4"].map(hasPicture)).toEqual([true, true, true, true]);
+    expect(["a.mp3", "a.txt", "folder"].map(hasPicture)).toEqual([false, false, false]);
   });
 });
 

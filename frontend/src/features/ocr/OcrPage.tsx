@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@fluentui/react-components";
-import { ClipboardPaste16Regular, Copy16Regular, DocumentPdf24Regular, Save16Regular, ScanText24Regular } from "@fluentui/react-icons";
+import { ClipboardPaste16Regular, Copy16Regular, Save16Regular, ScanText24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
@@ -25,6 +25,8 @@ import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { useJobRunner } from "../../lib/useJobRunner";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { useSettings } from "../../stores/settings";
+import { PdfPagesView } from "../pdf/PdfPagesView";
+import { usePdfPages } from "../pdf/usePdfPages";
 import { defaultLanguage, isPdf, languageOptions, OCR_EXTENSIONS, pickSources } from "./sources";
 import { useOcrForm } from "./store";
 
@@ -67,6 +69,7 @@ export default function OcrPage() {
   const language = defaultLanguage(languages ?? [], savedLanguage, i18n.language);
   const options = useMemo(() => languageOptions(languages ?? [], i18n.language), [languages, i18n.language]);
   const pdf = sources.length === 1 && isPdf(sources[0]);
+  const pdfPages = usePdfPages(pdf ? sources[0] : null);
   const ready = languages !== null && !languagesError;
 
   const run = (paths: string[]) => {
@@ -272,14 +275,14 @@ export default function OcrPage() {
           aria-label={t("ocr.text")}
           onChange={(e) => form.set({ text: e.target.value })}
         />
+      ) : pdf && !result ? (
+        <PdfPagesView {...pdfPages} />
       ) : (
         <div className="ui-wb-preview">
           {result ? (
             <EmptyState icon={ScanText24Regular} title={t("ocr.noText")} />
           ) : job.running ? (
             <Spinner />
-          ) : pdf ? (
-            <EmptyState icon={DocumentPdf24Regular} title={t("ocr.placeholder")} />
           ) : (
             <span className="ui-wb-thumb">
               <FileThumbnail path={sources[selected]} />

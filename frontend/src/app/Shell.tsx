@@ -6,6 +6,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { EngineUpdateHost } from "../components/EngineUpdateHost";
 import { DropOverlay } from "../components/DropOverlay";
 import { useClipboardLinks } from "../lib/clipboardLink";
+import { FilePreviewHost } from "../components/FilePreview";
 import { TransferModal } from "../components/TransferModal";
 import { WhatsNewHost } from "../components/WhatsNewDialog";
 import { TOASTER_ID } from "../components/notify";
@@ -179,6 +180,7 @@ export function Shell() {
       <Toaster toasterId={TOASTER_ID} position="bottom-end" offset={{ horizontal: 20, vertical: 84 }} pauseOnHover />
       <ConfirmHost />
       <TransferModal />
+      <FilePreviewHost />
       <DropOverlay />
       <WhatsNewHost />
       <EngineUpdateHost />

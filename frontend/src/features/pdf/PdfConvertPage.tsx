@@ -1,22 +1,26 @@
-import { Image16Regular, ImageArrowForward24Regular } from "@fluentui/react-icons";
+import { Delete16Regular, Eye16Regular, ImageArrowForward24Regular } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "../../components/ActionBar";
+import { AfterGallery } from "../../components/AfterGallery";
 import { DropZone } from "../../components/DropZone";
-import { FileList } from "../../components/FileList";
+import { previewFile } from "../../components/FilePreview";
+import { FileThumbnail } from "../../components/FileThumbnail";
 import { useNotify } from "../../components/notify";
 import { useOutputDir } from "../../components/outputDir";
 import { OutputFields } from "../../components/OutputFields";
 import { RunButton } from "../../components/RunButton";
 import { SettingsGroup, SettingsRow } from "../../components/SettingsPanel";
-import { Workbench } from "../../components/Workbench";
-import { UiSegmented, UiSelect } from "../../design/controls";
+import { PictureTile, SortableTiles } from "../../components/SortableTiles";
+import { FileHead, Workbench } from "../../components/Workbench";
+import { UiButton, UiSegmented, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
 import { errorMessage } from "../../lib/errors";
 import { addUnique } from "../../lib/fileList";
 import { ALL_IMAGE_EXTENSIONS, dialogFilter, formatList, formatOptions } from "../../lib/fileTypes";
-import { joinPath } from "../../lib/format";
+import { fileName, joinPath } from "../../lib/format";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
 import { useJobRunner } from "../../lib/useJobRunner";
+import { useResultView } from "../../lib/useResultView";
 import { useToolShortcuts } from "../../lib/useToolShortcuts";
 import { pdfName } from "./pdfName";
 import { SinglePdfTool } from "./SinglePdfTool";
@@ -51,6 +55,9 @@ export default function PdfConvertPage() {
   const fromImages = useJobRunner<ImagesToPdfResult>("pdf.from_images", {
     onError: (error) => notify.error(t("pdf.toast.fromImagesError"), { body: error }),
   });
+
+  const savedImages = toImages.result?.files ?? [];
+  const saved = useResultView(toImages, savedImages.length > 0);
 
   const changePdf = (next: string | null) => {
     form.set({ pdfFile: next, pageRange: "" });
@@ -154,13 +161,18 @@ export default function PdfConvertPage() {
             </SettingsRow>
           </SettingsGroup>
         }
+        gallery={
+          saved.open && (
+            <AfterGallery title={t("transfer.processedTitle")} items={savedImages.map((file) => ({ file }))} onClose={saved.close} />
+          )
+        }
         result={
           toImages.result &&
-          toImages.result.files?.length > 0 && {
+          savedImages.length > 0 && {
             title: t("pdf.toast.toImagesSuccess", { count: toImages.result.count }),
             path: toImages.result.outDir,
             folder: true,
-            files: toImages.result.files,
+            files: savedImages,
             sourceToolId: "pdf_convert",
           }
         }
@@ -188,7 +200,46 @@ export default function PdfConvertPage() {
       onBrowse={browseImages}
       onFiles={addImages}
     >
-      <FileList files={imageFiles} icon={() => <Image16Regular />} onChange={changeImages} toolId="pdf_convert" sortable />
+      <FileHead
+        name={t("common.filesTitle", { count: imageFiles.length })}
+        send={{ files: imageFiles, toolId: "pdf_convert" }}
+        onRemove={() => changeImages([])}
+        removeLabel={t("common.clearAll")}
+      />
+      <div className="ui-wb-scroll">
+        <SortableTiles
+          items={imageFiles}
+          idOf={(file) => file}
+          labelOf={fileName}
+          onChange={changeImages}
+          renderTile={(file, index, overlay) => (
+            <PictureTile
+              index={index}
+              name={fileName(file)}
+              title={file}
+              overlay={overlay}
+              onOpen={() => previewFile(file)}
+              picture={<FileThumbnail path={file} />}
+              actions={
+                <>
+                  <UiButton size="sm" iconOnly title={t("common.preview")} aria-label={t("common.preview")} onClick={() => previewFile(file)}>
+                    <Eye16Regular />
+                  </UiButton>
+                  <UiButton
+                    size="sm"
+                    iconOnly
+                    title={t("common.remove")}
+                    aria-label={t("common.remove")}
+                    onClick={() => changeImages(imageFiles.filter((f) => f !== file))}
+                  >
+                    <Delete16Regular />
+                  </UiButton>
+                </>
+              }
+            />
+          )}
+        />
+      </div>
 
       <ActionBar
         job={fromImages.job}

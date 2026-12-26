@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { toolForJob } from "../../app/tools";
 import { FileThumbnail } from "../../components/FileThumbnail";
 import { UiButton } from "../../design/controls";
-import { FileTextIcon } from "../../design/icons";
 import { fileName } from "../../lib/format";
 import { useOpenPath } from "../../lib/useOpenPath";
 import { useJobs } from "../../stores/jobs";
@@ -40,7 +39,7 @@ function RecentTile({ file, now }: { file: RecentFile; now: number }) {
         onClick={() => (file.count > 1 ? reveal(file.path) : openPath(file.path))}
       >
         <span className="home-recent-thumb">
-          {file.files.length ? <FileThumbnail path={file.path} fallback={<FileTextIcon size={22} />} /> : <Folder24Regular />}
+          {file.files.length ? <FileThumbnail path={file.path} /> : <Folder24Regular />}
         </span>
         <span className="home-recent-name ui-truncate">{name}</span>
         <span className="home-recent-info ui-truncate">{info.join(" \u00b7 ")}</span>

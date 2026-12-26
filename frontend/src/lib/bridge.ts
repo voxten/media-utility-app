@@ -275,6 +275,8 @@ export const api = {
   image_editor: {
     thumbnail: (path: string) =>
       call<{ width: number; height: number; format: string; size: number; dataUrl: string }>("image_editor", "thumbnail", path),
+    /** The picture in full, for the preview window; a PDF gives its first page. */
+    picture: (path: string) => call<{ url: string }>("image_editor", "picture", path),
     sizes: (paths: string[]) => call<Array<{ width: number; height: number } | null>>("image_editor", "sizes", paths),
     loadPreview: (path: string) =>
       call<{

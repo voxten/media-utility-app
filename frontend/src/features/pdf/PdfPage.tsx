@@ -1,29 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  closestCenter,
-  DndContext,
-  DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  rectSortingStrategy,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import {
-  Caption1,
-  makeStyles,
-  mergeClasses,
-  Spinner,
-  tokens,
-} from "@fluentui/react-components";
+import { useEffect, useMemo } from "react";
+import { makeStyles, Spinner, tokens } from "@fluentui/react-components";
 import {
   ArrowRotateClockwise16Regular,
   ArrowRotateCounterclockwise16Regular,
@@ -31,15 +7,14 @@ import {
   Delete16Regular,
   DocumentPdf24Regular,
   Eye16Regular,
-  ReOrderDotsVertical16Regular,
 } from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
-import { useSortableAccessibility } from "../../lib/sortableAccessibility";
 import { ActionBar } from "../../components/ActionBar";
 import { DropZone } from "../../components/DropZone";
 import { useNotify } from "../../components/notify";
 import { OutputFields } from "../../components/OutputFields";
 import { RunButton } from "../../components/RunButton";
+import { PictureTile, SortableTiles } from "../../components/SortableTiles";
 import { FileHead, Workbench } from "../../components/Workbench";
 import { UiButton } from "../../design/controls";
 import { api } from "../../lib/bridge";
@@ -48,7 +23,6 @@ import { fileName, joinPath } from "../../lib/format";
 import { useJobRunner } from "../../lib/useJobRunner";
 import { useAcceptFiles } from "../../lib/useAcceptFiles";
 import { useIncomingTransfer } from "../../lib/useIncomingTransfer";
-import { ON_IMAGE } from "../../lib/onImage";
 import { groupColor } from "./groupColors";
 import { usePdfPagePreview } from "./PdfPagePreview";
 import type { PdfPageInfo } from "./usePdfPages";
@@ -82,154 +56,56 @@ function restoredPages(selection: MergePage[], found: PdfPageInfo[]): PdfPageIte
 }
 
 const useStyles = makeStyles({
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
-    gap: "14px",
-  },
-  card: {
-    position: "relative",
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-    padding: "10px",
-    borderRadius: "10px",
-    backgroundColor: "var(--ui-surface-2)",
-    border: "1px solid var(--ui-border)",
-    cursor: "grab",
-    touchAction: "none",
-    transitionProperty: "border-color",
-    transitionDuration: tokens.durationFast,
-    ":hover": { borderTopColor: "var(--ui-border-strong)", borderRightColor: "var(--ui-border-strong)", borderBottomColor: "var(--ui-border-strong)", borderLeftColor: "var(--ui-border-strong)" },
-    ":hover .page-actions": { opacity: 1 },
-    ":focus-within .page-actions": { opacity: 1 },
-  },
-  dragging: { opacity: 0.35 },
-  overlay: { cursor: "grabbing", boxShadow: tokens.shadow28, transform: "rotate(2deg)" },
-  thumbBox: {
-    position: "relative",
-    aspectRatio: "1 / 1.35",
-    display: "grid",
-    placeItems: "center",
-    overflow: "hidden",
-  },
-  thumb: {
-    maxWidth: "100%",
-    maxHeight: "100%",
-    borderRadius: "3px",
-    backgroundColor: ON_IMAGE.paper,
-    transition: "transform 0.2s ease-in-out",
-  },
-  meta: { display: "flex", alignItems: "center", gap: "6px", minWidth: 0 },
-  name: {
-    flexGrow: 1,
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    color: "var(--ui-ink)",
-  },
-  pageNumber: { flexShrink: 0, whiteSpace: "nowrap", color: "var(--ui-ink-2)" },
-  colorBar: { position: "absolute", left: "10px", right: "10px", top: "0", height: "3px", borderRadius: "0 0 3px 3px" },
-  actions: {
-    position: "absolute",
-    bottom: "8px",
-    left: 0,
-    right: 0,
-    display: "flex",
-    justifyContent: "center",
-    gap: "3px",
-    opacity: 0,
-    transitionProperty: "opacity",
-    transitionDuration: tokens.durationFast,
-  },
-  index: {
-    position: "absolute",
-    top: "10px",
-    left: "8px",
-    minWidth: "22px",
-    height: "22px",
-    padding: "0 6px",
-    borderRadius: "11px",
-    display: "grid",
-    placeItems: "center",
-    fontSize: tokens.fontSizeBase100,
-    fontWeight: tokens.fontWeightSemibold,
-    color: "var(--ui-ink)",
-    backgroundColor: "var(--ui-surface)",
-    border: "1px solid var(--ui-border-strong)",
-    boxSizing: "border-box",
-  },
-  muted: { color: tokens.colorNeutralForeground3 },
   streaming: { opacity: 0.6 },
 });
 
-interface CardProps {
-  item: PdfPageItem;
+interface PageTileProps {
+  item: PdfPageInfo & { rotation?: number };
   index: number;
   color: string;
+  overlay?: boolean;
   onRemove?: () => void;
   onPreview?: () => void;
   onRotate?: (degrees: number) => void;
-  overlay?: boolean;
 }
 
-function PageCardView({ item, index, color, onRemove, onPreview, onRotate, overlay }: CardProps) {
-  const styles = useStyles();
+function PageTile({ item, index, color, overlay, onRemove, onPreview, onRotate }: PageTileProps) {
   const { t } = useTranslation();
+  const page = t("pdf.pageShort", { page: item.page + 1 });
   return (
-    <div className={mergeClasses(styles.card, overlay && styles.overlay)}>
-      <span className={styles.colorBar} style={{ backgroundColor: color }} />
-      <div className={styles.thumbBox}>
+    <PictureTile
+      index={index}
+      name={item.fileName}
+      detail={page}
+      title={`${item.fileName} · ${page}`}
+      color={color}
+      overlay={overlay}
+      onOpen={onPreview}
+      picture={
         <img
-          className={styles.thumb}
           style={{ transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined }}
           src={item.thumb}
           alt=""
           draggable={false}
         />
-        {!overlay && (
-          <div className={`${styles.actions} page-actions`}>
-            <UiButton size="sm" iconOnly title={t("pdf.rotateLeft")} aria-label={t("pdf.rotateLeft")} onPointerDown={(e) => e.stopPropagation()} onClick={() => onRotate?.(270)}>
-              <ArrowRotateCounterclockwise16Regular />
-            </UiButton>
-            <UiButton size="sm" iconOnly title={t("pdf.rotateRight")} aria-label={t("pdf.rotateRight")} onPointerDown={(e) => e.stopPropagation()} onClick={() => onRotate?.(90)}>
-              <ArrowRotateClockwise16Regular />
-            </UiButton>
-            <UiButton size="sm" iconOnly title={t("pdf.preview")} aria-label={t("pdf.preview")} onPointerDown={(e) => e.stopPropagation()} onClick={onPreview}>
-              <Eye16Regular />
-            </UiButton>
-            <UiButton size="sm" iconOnly title={t("pdf.removePage")} aria-label={t("pdf.removePage")} onPointerDown={(e) => e.stopPropagation()} onClick={onRemove}>
-              <Delete16Regular />
-            </UiButton>
-          </div>
-        )}
-      </div>
-      <span className={styles.index}>{index + 1}</span>
-      <div className={styles.meta}>
-        <ReOrderDotsVertical16Regular className={styles.muted} />
-        <Caption1 className={styles.name} title={`${item.fileName} · ${t("pdf.pageShort", { page: item.page + 1 })}`}>
-          {item.fileName}
-        </Caption1>
-        <Caption1 className={styles.pageNumber}>{t("pdf.pageShort", { page: item.page + 1 })}</Caption1>
-      </div>
-    </div>
-  );
-}
-
-function SortablePageCard(props: CardProps) {
-  const styles = useStyles();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.item.key });
-  return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={isDragging ? styles.dragging : undefined}
-      {...attributes}
-      {...listeners}
-    >
-      <PageCardView {...props} />
-    </div>
+      }
+      actions={
+        <>
+          <UiButton size="sm" iconOnly title={t("pdf.rotateLeft")} aria-label={t("pdf.rotateLeft")} onClick={() => onRotate?.(270)}>
+            <ArrowRotateCounterclockwise16Regular />
+          </UiButton>
+          <UiButton size="sm" iconOnly title={t("pdf.rotateRight")} aria-label={t("pdf.rotateRight")} onClick={() => onRotate?.(90)}>
+            <ArrowRotateClockwise16Regular />
+          </UiButton>
+          <UiButton size="sm" iconOnly title={t("common.preview")} aria-label={t("common.preview")} onClick={onPreview}>
+            <Eye16Regular />
+          </UiButton>
+          <UiButton size="sm" iconOnly title={t("pdf.removePage")} aria-label={t("pdf.removePage")} onClick={onRemove}>
+            <Delete16Regular />
+          </UiButton>
+        </>
+      }
+    />
   );
 }
 
@@ -240,7 +116,6 @@ export default function PdfPage() {
 
   const { pages, setPages, setOutputDir, outputDir: pickedDir, outputName, setOutputName, restore } = usePdfMergeForm();
   const outputDir = useOutputDir(pickedDir);
-  const [activeKey, setActiveKey] = useState<string | null>(null);
   const preview = usePdfPagePreview();
 
   const inspect = useJobRunner<InspectResult>("pdf.inspect", {
@@ -266,16 +141,6 @@ export default function PdfPage() {
     onError: (error) => notify.error(t("pdf.toast.mergeError"), { body: error }),
   });
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-
-  const pageKeys = useMemo(() => pages.map((p) => p.key), [pages]);
-  const accessibility = useSortableAccessibility(pageKeys, (id) => {
-    const item = pages.find((p) => p.key === id);
-    return item ? `${item.fileName} · ${t("pdf.pageShort", { page: item.page + 1 })}` : String(id);
-  });
   const files = useMemo(() => Array.from(new Set(pages.map((p) => p.file))), [pages]);
   const colorOf = (file: string) => groupColor(Math.max(0, files.indexOf(file)));
   const streaming = (inspect.job?.status === "running" ? inspect.job.partials : []) as PdfPageInfo[];
@@ -296,14 +161,6 @@ export default function PdfPage() {
 
   const browseMerge = async () => addMergeFiles(await api.dialogs.openFiles([dialogFilter(t, "pdf")]));
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    setActiveKey(null);
-    if (!over || active.id === over.id) return;
-    const from = pages.findIndex((p) => p.key === active.id);
-    const to = pages.findIndex((p) => p.key === over.id);
-    setPages(arrayMove(pages, from, to));
-  };
-
   const rotate = (degrees: number, key?: string) => {
     setPages(pages.map((p) => (key === undefined || p.key === key ? { ...p, rotation: ((p.rotation ?? 0) + degrees) % 360 } : p)));
   };
@@ -323,7 +180,6 @@ export default function PdfPage() {
   const sortByFile = () =>
     setPages([...pages].sort((a, b) => files.indexOf(a.file) - files.indexOf(b.file) || a.page - b.page));
 
-  const activeItem = pages.find((p) => p.key === activeKey);
   const busy = inspect.running || merge.running;
   const canMerge = pages.length > 0 && !busy && !!outputDir;
   useToolShortcuts({ run: canMerge && startMerge, open: browseMerge });
@@ -380,50 +236,29 @@ export default function PdfPage() {
         </UiButton>
       </FileHead>
       <div className="ui-wb-scroll">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={(e) => setActiveKey(String(e.active.id))}
-          onDragEnd={onDragEnd}
-          onDragCancel={() => setActiveKey(null)}
-          accessibility={accessibility}
+        <SortableTiles
+          items={pages}
+          idOf={(item) => item.key}
+          labelOf={(item) => `${item.fileName} · ${t("pdf.pageShort", { page: item.page + 1 })}`}
+          onChange={setPages}
+          renderTile={(item, index, overlay) => (
+            <PageTile
+              item={item}
+              index={index}
+              color={colorOf(item.file)}
+              overlay={overlay}
+              onRemove={() => setPages(pages.filter((p) => p.key !== item.key))}
+              onPreview={() => preview.show(item)}
+              onRotate={(degrees) => rotate(degrees, item.key)}
+            />
+          )}
         >
-          <SortableContext items={pageKeys} strategy={rectSortingStrategy}>
-            <div className={styles.grid}>
-              {pages.map((item, index) => (
-                <SortablePageCard
-                  key={item.key}
-                  item={item}
-                  index={index}
-                  color={colorOf(item.file)}
-                  onRemove={() => setPages(pages.filter((p) => p.key !== item.key))}
-                  onPreview={() => preview.show(item)}
-                  onRotate={(degrees) => rotate(degrees, item.key)}
-                />
-              ))}
-              {streaming.map((item, i) => (
-                <div key={`s${i}`} className={styles.streaming}>
-                  <PageCardView
-                    item={{ ...item, key: `s${i}` }}
-                    index={pages.length + i}
-                    color={tokens.colorNeutralStroke1}
-                    overlay
-                  />
-                </div>
-              ))}
+          {streaming.map((item, i) => (
+            <div key={`s${i}`} className={styles.streaming}>
+              <PageTile item={item} index={pages.length + i} color={tokens.colorNeutralStroke1} overlay />
             </div>
-          </SortableContext>
-          <DragOverlay>
-            {activeItem && (
-              <PageCardView
-                item={activeItem}
-                index={pages.indexOf(activeItem)}
-                color={colorOf(activeItem.file)}
-                overlay
-              />
-            )}
-          </DragOverlay>
-        </DndContext>
+          ))}
+        </SortableTiles>
       </div>
 
       <ActionBar

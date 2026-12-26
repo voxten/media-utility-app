@@ -15,7 +15,6 @@ import { TrimTimeline } from "../../components/timeline/TrimTimeline";
 import { SingleFileHead, Workbench } from "../../components/Workbench";
 import { UiButton, UiPillGroup, UiSegmented, UiSelect } from "../../design/controls";
 import { api } from "../../lib/bridge";
-import { matchesExtensions } from "../../lib/drop";
 import { errorMessage } from "../../lib/errors";
 import { addUnique } from "../../lib/fileList";
 import { AUDIO_EXTENSIONS, dialogFilter, formatList, VIDEO_EXTENSIONS } from "../../lib/fileTypes";
@@ -52,7 +51,6 @@ const CODEC_LABELS: Record<VideoCodec, string> = { h264: "H.264", hevc: "H.265",
 const DEVICE_LABELS = { nvenc: "NVENC", qsv: "Quick Sync", amf: "AMF" } as const;
 const TARGET_MB_PRESETS = [10, 25, 50, 100];
 
-const isAudioFile = (path: string) => matchesExtensions(path, AUDIO_EXTENSIONS);
 const isVideoFormat = (format: OutputFormat): format is VideoFormat => (VIDEO_FORMATS as readonly string[]).includes(format);
 
 export default function MediaConvertPage() {
@@ -349,7 +347,6 @@ export default function MediaConvertPage() {
         <FileList
           files={form.files}
           toolId="media_convert"
-          icon={(file) => (isAudioFile(file) ? <MusicNote2Regular /> : <Video24Regular />)}
           onChange={(files) => form.set({ files, range: null })}
         />
       )}

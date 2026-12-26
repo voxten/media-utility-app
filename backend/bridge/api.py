@@ -662,6 +662,9 @@ class ImageEditorApi(_Namespace):
     def thumbnail(self, path: str) -> Dict[str, Any]:
         return file_thumbnail.thumbnail(path)
 
+    def picture(self, path: str) -> Dict[str, str]:
+        return file_thumbnail.picture(path)
+
     def sizes(self, paths: List[str]) -> List[Optional[Dict[str, int]]]:
         return image_editor.image_sizes(paths)
 

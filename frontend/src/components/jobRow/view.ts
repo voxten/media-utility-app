@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import type { FluentIcon } from "@fluentui/react-icons";
 import { jobTimeLeft } from "../../app/jobsProgress";
 import { toolForJob, type ToolDefinition } from "../../app/tools";
+import { hasPicture } from "../../lib/fileTypes";
 import { formatBytes, formatDuration, formatTime } from "../../lib/format";
 import { jobMessage, translateMessage } from "../../lib/jobMessage";
 import { jobSummary } from "../../lib/jobSummary";
@@ -20,6 +21,8 @@ export interface JobView {
   toolName: string;
   Icon: FluentIcon | undefined;
   thumb: string | undefined;
+  /** The first file the job made that can be shown as a picture. */
+  picturePath: string | undefined;
   /** Rounded percent of a running job, or null while it is not known. */
   percent: number | null;
   timeLeft: string;
@@ -82,6 +85,7 @@ export function jobView(t: TFunction, language: string, job: JobState, saved?: H
   const missing = done && !!saved && saved.outputs.length > 0 && !saved.available;
   const result = done && !missing ? job.result : null;
   const subtasks = extractSubtasks(job);
+  const sendPaths = transferTargets(result);
   const left = running ? jobTimeLeft(job, Date.now() / 1000) : null;
 
   return {
@@ -91,6 +95,7 @@ export function jobView(t: TFunction, language: string, job: JobState, saved?: H
     toolName: jobToolName(t, job.kind),
     Icon: tool?.icon,
     thumb: job.meta?.thumb,
+    picturePath: sendPaths.find(hasPicture),
     percent: running && job.percent != null ? Math.round(job.percent) : null,
     timeLeft: left != null ? t("common.eta", { time: formatDuration(left) }) : "",
     time: !running && job.finishedAt != null ? formatTime(job.finishedAt, language) : "",
@@ -99,7 +104,7 @@ export function jobView(t: TFunction, language: string, job: JobState, saved?: H
     subtasks,
     openPath: openTarget(result),
     revealPath: revealTarget(result),
-    sendPaths: transferTargets(result),
+    sendPaths,
     links: jobLinks(job, subtasks),
   };
 }

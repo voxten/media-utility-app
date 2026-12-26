@@ -1,30 +1,14 @@
 import { Dialog, DialogSurface, useArrowNavigationGroup } from "@fluentui/react-components";
-import {
-  Document24Regular,
-  DocumentPdf24Regular,
-  Image24Regular,
-  MusicNote224Regular,
-  Video24Regular,
-  type FluentIcon,
-} from "@fluentui/react-icons";
 import { useTranslation } from "react-i18next";
 import { TOOLS } from "../app/tools";
 import { UiButton } from "../design/controls";
 import { XIcon } from "../design/icons";
-import { mediaKind, type MediaKind } from "../lib/fileTypes";
+import { hasPicture, mediaKind } from "../lib/fileTypes";
 import { fileName, formatBytes } from "../lib/format";
 import { navigate } from "../lib/router";
 import { useThumbnail } from "../lib/useThumbnail";
 import { useTransferStore } from "../stores/transfer";
 import { FileThumbnail } from "./FileThumbnail";
-
-const KIND_ICONS: Record<MediaKind, FluentIcon> = {
-  audio: MusicNote224Regular,
-  gif: Image24Regular,
-  image: Image24Regular,
-  pdf: DocumentPdf24Regular,
-  video: Video24Regular,
-};
 
 export function TransferModal() {
   const { t } = useTranslation();
@@ -41,9 +25,7 @@ export function TransferModal() {
   const firstFile = modalFiles.find((f) => mediaKind(f)) ?? modalFiles[0] ?? "";
   const kind = firstFile ? mediaKind(firstFile) : null;
   const files = kind ? modalFiles.filter((f) => mediaKind(f) === kind) : modalFiles;
-  const hasPicture = kind === "image" || kind === "gif";
-  const thumb = useThumbnail(hasPicture ? firstFile : null);
-  const KindIcon = kind ? KIND_ICONS[kind] : Document24Regular;
+  const thumb = useThumbnail(hasPicture(firstFile) ? firstFile : null);
 
   const targets = TOOLS.flatMap((tool) => {
     const accept = kind && tool.id !== sourceToolId ? tool.accepts?.[kind] : undefined;
@@ -62,7 +44,7 @@ export function TransferModal() {
       <DialogSurface className="ui-pick-dialog is-small" aria-label={title}>
         <header className="ui-pick-head">
           <span className="ui-file-thumb">
-            {hasPicture ? <FileThumbnail path={firstFile} fallback={<KindIcon />} /> : <KindIcon />}
+            <FileThumbnail path={firstFile} />
           </span>
           <div className="ui-pick-title">
             <h2>{title}</h2>

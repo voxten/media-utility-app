@@ -3051,19 +3051,6 @@ button.ui-save-field:hover {
   border-top: 1px solid var(--ui-border);
 }
 
-.ui-file-row.is-dragging {
-  position: relative;
-  z-index: 1;
-  box-shadow: var(--ui-shadow-card);
-}
-
-.ui-file-grip {
-  display: grid;
-  color: var(--ui-ink-3);
-  cursor: grab;
-  touch-action: none;
-}
-
 .ui-file-thumb {
   width: 64px;
   height: 40px;
@@ -3081,6 +3068,26 @@ button.ui-save-field:hover {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* A thumbnail that opens the preview. */
+button.ui-file-thumb,
+button.ui-result-thumb {
+  padding: 0;
+  border: none;
+  font: inherit;
+  cursor: zoom-in;
+}
+
+button.ui-file-thumb:hover,
+button.ui-result-thumb:hover {
+  background: var(--ui-surface-2);
+}
+
+button.ui-file-thumb:focus-visible,
+button.ui-result-thumb:focus-visible {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
 }
 
 .ui-file-row-name {
@@ -3201,7 +3208,6 @@ button.ui-save-field:hover {
   opacity: 1;
 }
 
-.ui-file-grip:focus-visible,
 .ui-strip-items:focus-visible,
 .ui-set-hint:focus-visible {
   outline: 2px solid var(--colorStrokeFocus2);

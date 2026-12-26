@@ -31,6 +31,12 @@ export function mediaKind(path: string): MediaKind | null {
   return null;
 }
 
+/** Whether a file of this type can be shown as a picture: an image, a frame of a film or a page. */
+export function hasPicture(path: string) {
+  const kind = mediaKind(path);
+  return kind !== null && kind !== "audio";
+}
+
 export const FILE_TYPES = {
   images: IMAGE_EXTENSIONS,
   videos: VIDEO_EXTENSIONS,
