@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The app shows this file (and its Polish translation, [CHANGELOG.pl.md](CHANGELOG.pl.md)) under "What's new", so every release goes into both files.
 
+## [0.21.0] - 2026-12-25
+
+### Added
+
+- Clicking a thumbnail opens a large preview: a picture, a film or recording to play, or a page of a PDF. It works in **PDF ↔ images**, in **Video & audio converter** and among saved files.
+
+### Changed
+
+- **Duplicate finder** lists the found files in one table with their dimensions, size and folder, and shows the chosen file large next to the best one of its group. Arrow keys move through the list and Space selects. The scan settings are above the results.
+- **PDF ↔ images** shows the chosen images as large thumbnails instead of icons, and after a PDF is converted it shows the saved images.
+- **Video & audio converter** shows a frame of every film on its list, and **Text from image** shows the pages of a PDF.
+- The task panel and "Send to…" show a thumbnail of the file for PDFs and films too.
+- **Transcription** of a recording without a picture shows the wave of the whole sound; clicking it moves to that place. The recognized text takes the whole page instead of a narrow column.
+
+### Fixed
+
+- **Duplicate finder**: photos taken upright on a phone are no longer shown sideways, and upright films no longer have width and height swapped.
+- For recordings without a picture the play button no longer lands in the corner of an empty panel, in **Transcription** and in the large preview.
+- Enter on a page's buttons in **PDF merger** presses the button instead of picking the page up.
+
 ## [0.20.1] - 2026-12-25
 
 ### Fixed

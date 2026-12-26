@@ -2,6 +2,26 @@
 
 Polskie tłumaczenie [CHANGELOG.md](CHANGELOG.md), pokazywane w aplikacji przy polskim języku. Każde wydanie trzeba dopisać w obu plikach.
 
+## [0.21.0] - 2026-12-25
+
+### Dodano
+
+- Kliknięcie miniatury otwiera duży podgląd: obraz, film lub nagranie do odtworzenia albo stronę PDF. Działa w **PDF ↔ obrazy**, w **Konwerterze wideo i audio** i przy zapisanych plikach.
+
+### Zmieniono
+
+- **Wyszukiwarka duplikatów** pokazuje znalezione pliki w jednej tabeli z wymiarami, rozmiarem i folderem, a wybrany plik w dużym rozmiarze obok najlepszego z jego grupy. Strzałki przechodzą po liście, spacja zaznacza. Ustawienia skanowania są nad wynikami.
+- **PDF ↔ obrazy** pokazuje wybrane obrazy jako duże miniatury zamiast ikonek, a po zamianie PDF na obrazy pokazuje zapisane pliki.
+- **Konwerter wideo i audio** pokazuje kadr z każdego filmu na liście, a **Tekst z obrazu** strony otwartego PDF.
+- Panel zadań i „Prześlij do…” pokazują miniaturę pliku także dla PDF i filmów.
+- **Transkrypcja** nagrania bez obrazu pokazuje falę całego dźwięku, a kliknięcie w nią przenosi do tego miejsca. Rozpoznany tekst zajmuje całą stronę zamiast wąskiej kolumny.
+
+### Naprawiono
+
+- **Wyszukiwarka duplikatów**: zdjęcia zrobione telefonem w pionie nie są już pokazywane na boku, a filmy pionowe nie mają zamienionej szerokości z wysokością.
+- Przy nagraniach bez obrazu przycisk odtwarzania nie ląduje już w rogu pustego panelu, w **Transkrypcji** i w dużym podglądzie.
+- Enter na przyciskach strony w **Łączeniu PDF** naciska przycisk, zamiast podnosić stronę do przeciągania.
+
 ## [0.20.1] - 2026-12-25
 
 ### Naprawiono
